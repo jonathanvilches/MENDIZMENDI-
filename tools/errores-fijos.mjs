@@ -9,6 +9,7 @@ const PRUEBAS = [
   ['tools/sin-declarar.mjs', [], /sin declarar \[\]/, 'nombres sin declarar: el juego parado al acabar cada partido (publicación 179) y el banco de los talleres'],
   ['tools/pelota-acierto.mjs', ['fijo'], /Todo correcto/, 'acertar a la pelota con el botón (20 dic)'],
   ['tools/pelota-no-se-para.mjs', ['2'], /sin parones: todo correcto/, 'ningún partido se queda parado, se juegue como se juegue: a solas, por parejas, sin tocar nada y a lo loco (31 dic)'],
+  ['tools/pelota-repeticion.mjs', [], /repetición: todo correcto/, 'la repetición no deja fuera de la imagen a uno de los dos pelotaris al acercarse al golpe que decide (31 dic)'],
   ['tools/pelota-rey.mjs', [], /Todo correcto/, 'El rey de la pista: rotación, coronas y saque retenido'],
   ['tools/comentario-tapa.mjs', [], /comentario que tapa código: \[\]/, 'ninguna línea de src/ ni de las pruebas con código detrás de un comentario: el pie que no seguía su sitio al dar el paso (24 dic)'],
   ['tools/pelota-saque-falta.mjs', [], /saque con falta y pasa: todo correcto/, 'tu saque puede ser falta (flojo y hacia abajo) o pasa (a tope y hacia arriba); con el joystick quieto, nunca (24 dic)'],

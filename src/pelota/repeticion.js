@@ -4,6 +4,7 @@
 // de velocidad. Aquí van las dos cosas de las que depende que se vea seguida, sin nada del juego dentro, y las usa match.js (stepReplay y camaraRep):
 //   ritmo         la velocidad: una sola para todo el tanto y una sola cámara lenta, en el golpe que lo decide, a la que se llega y de la que se sale poco a poco.
 //   caminoCamara  la cámara: como el tanto ya está grabado, su camino entero se traza antes de empezar, sabiendo lo que va a pasar; ni persigue ni llega tarde.
+//   caminoBajo    el del plano de abajo, el que se acerca al golpe que decide: lo que se pueda sin dejar al otro fuera (tools/pelota-repeticion.mjs).
 // Lo mira tools/prueba-repe.mjs, imagen a imagen.
 
 // (paso: a la mitad larga de lo que fue, como en la tele; lento: la del golpe que decide; toque: con la pelota en la mano, casi quieta. antes y luego: lo que
@@ -52,9 +53,30 @@ export function caminoCamara(T, objetivo, sigma = 0.32) {
   return { mira(k, al = 0) { const a = k * 7, b = Math.min(n - 1, k + 1) * 7; for (let c = 0; c < 7; c++) out[c] = S[a + c] + (S[b + c] - S[a + c]) * al; return out; } };
 }
 /** El plano de abajo, desde el frontis: los pelotaris, enteros y juntos en la imagen, y en el golpe que decide se acerca al que pega y vuelve a abrir para ver a dónde va.
- *  p: dónde está la cámara; Q: los pelotaris en esa imagen; quien: el que da el golpe que decide; t y td, el instante y el de ese golpe; asp, el ancho entre el alto */
-export function planoBajo(p, Q, quien, t, td, asp) {
-  const max = asp < 1 ? 62 : 46, A = encuadra(p, Q, [], asp, 15, max);
+ *  p: dónde está la cámara; Q: los pelotaris en esa imagen; quien: el que da el golpe que decide (null: sin acercarse); t y td, el instante y el de ese golpe; asp, el ancho entre el alto */
+function planoBajo(p, Q, quien, t, td, asp) {
+  const max = asp < 1 ? 72 : 46, A = encuadra(p, Q, [], asp, 15, max);
   if (quien && td != null) { const d = t - td, w = 0.8 * (d < 0 ? suavisimo((d + 1.5) / 1.1) : 1 - suavisimo((d - 0.35) / 1.0)); if (w > 0) { const B = encuadra(p, [quien], [], asp, 13, max); for (const k in A) A[k] += (B[k] - A[k]) * w; } }
   return mirando(p, A);
+}
+/** Cuánto rato de la repetición se ve al que menos se ve, de 0 a 1 */
+function aLaVista(C, T, P, td, asp) {
+  const ve = {}, todo = {};
+  for (let k = 0; k + 1 < T.length; k++) {
+    const c = C.mira(k), dt = (T[k + 1] - T[k]) / ritmo(T[k], td), az = Math.atan2(c[3] - c[0], c[5] - c[2]), h = Math.atan(Math.tan(c[6] / 2 / G) * asp);
+    for (const w in P[k]) { const a = Math.atan2(P[k][w][0] - c[0], P[k][w][1] - c[2]) - az; todo[w] = (todo[w] || 0) + dt; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < h) ve[w] = (ve[w] || 0) + dt; }
+  }
+  return Math.min(1, ...Object.keys(todo).map(w => (ve[w] || 0) / todo[w]));
+}
+/** El camino del plano de abajo, sin perder a nadie: se acerca al que da el golpe que decide lo que se pueda mientras a los demás se les vea al menos VISTO del rato —si están lejos unos
+ *  de otros, acercarse a uno es dejar al otro fuera (31 dic 2026: en uno de cada cien tantos con el móvil tumbado, y en uno de cada seis de pie, más de medio rato)—. P: dónde está cada
+ *  pelotari en cada imagen, [{ quién: [x, z] }…]; quien: el que da ese golpe */
+const VISTO = 0.6;
+export function caminoBajo(p, T, P, quien, td, asp) {
+  const traza = (q) => caminoCamara(T, (k) => { const Q = Object.values(P[k]); return Q.length ? planoBajo(p, Q, (q && P[k][q]) || null, T[k], td, asp) : [...p, 0, 1.05, 12, 46]; });
+  const lejos = traza(null); if (!quien || td == null) return lejos;
+  const cerca = traza(quien), out = new Float64Array(7);
+  const entre = (w) => ({ mira(k, al = 0) { const a = lejos.mira(k, al), b = cerca.mira(k, al); for (let c = 0; c < 7; c++) out[c] = a[c] + (b[c] - a[c]) * w; return out; } });
+  for (const w of [1, 0.75, 0.5, 0.25]) { const C = entre(w); if (aLaVista(C, T, P, td, asp) >= VISTO) return C; }
+  return lejos;
 }

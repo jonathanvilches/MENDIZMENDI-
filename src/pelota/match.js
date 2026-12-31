@@ -2,7 +2,7 @@
 // El juego anfitrión pone el frontón en su escena, llama a update(dt) en cada fotograma y renderiza con su cámara.
 import { cortinillaEl } from './rotulosTele.js';
 import { saltar } from '../ui/saltar.js';
-import { ritmo, enLento, dura, caminoCamara, encuadra, mirando, planoBajo } from './repeticion.js';
+import { ritmo, enLento, dura, caminoCamara, caminoBajo, encuadra, mirando } from './repeticion.js';
 import { RETO_ART } from '../ui/retoArte.js';
 import { verdeDe } from '../ui/temaVerde.js';   // (el color que toca: en Herri Pilota, el verde de cada morado; ui/temaVerde.js)
 import { VENTANA, alEmpezarImagen } from '../util/ventana.js';
@@ -1663,7 +1663,7 @@ export class PelotaMatch {
     const en = (q) => { const v = grp.worldToLocal(this.v3.set(q[0], q[1], q[2])); return [v.x, v.z]; };
     // (0, el de abajo de la tele: junto al frontis, en la contracancha y a ras de suelo, con teleobjetivo, de cara a los pelotaris, como en las repeticiones de
     // Frontón TV —6 dic 2026—. Seguía al que estuviera más cerca de la pelota, y saltaba de uno a otro, con el zoom detrás: ahora caben los dos, y en el golpe que
-    // decide se acerca al que pega. repeticion.js, planoBajo)
+    // decide se acerca al que pega, lo que se pueda sin perder al otro. repeticion.js, caminoBajo)
     const bajo = [COURT.W / 2 + Math.min(0.6, contra * 0.3), 0.85, 1.4];
     // (1, el de la contracancha, como el de la tele en el Altuna III – Laso y la final con Artola que pasó el autor: de lado y alto, desde la grada,
     // mirando a la pared izquierda, con la cancha a lo largo, siguiendo despacio la pelota. Se ve en la repetición y entre tantos, nunca
@@ -1678,16 +1678,16 @@ export class PelotaMatch {
     if (k4 === 0 ? pasa(bajo[0], bajo[2], 4) : k4 === 2 ? pasa(0.9, zMax, 10) : k4 === 3 && pasa(1.2, 0.7, 5)) k4 = 1;
     // (en el 1, el 2 y el 3 caben los pelotaris y, si el zoom da, la pelota por donde va a ir en el medio segundo de antes y de después: antes se seguía solo a la pelota, y el
     // que no la tenía se quedaba fuera de la imagen casi siempre. La que pasa pegada a la cámara no cuenta: la haría girar de golpe)
+    if (k4 === 0 && !R.w) return caminoBajo(bajo, R.F.map(f => f.ts), R.F.map(f => Object.fromEntries(Object.entries(f.P).map(([w, q]) => [w, en(q)]))), R.quien, R.td, asp);
     const T = R.F.map(f => f.ts), bola = (k) => R.B?.[k] || R.F[k].b, cerca = (k) => { const L = []; for (let j = k; j >= 0 && T[k] - T[j] < 0.5; j -= 3) L.push(bola(j)); for (let j = k + 3; j < T.length && T[j] - T[k] < 0.5; j += 3) L.push(bola(j)); return L; };
     return caminoCamara(T, (k) => {
       const f = R.F[k], b = bola(k), Q = Object.values(f.P).map(en), W = R.w && f.P[R.w];
       if (W) { const [wx, wz] = en(W), lp = pie ? [wx + 0.8, 2.7, wz + 3.8] : [wx + 0.7, 2.1, wz + 2.4];   // (de pie, más atrás y más alto: si no, tapa media pantalla)
         const ll = [(b[0] + wx) / 2, Math.max(0.9, Math.min(3.2, b[1])), Math.min(wz - 1.5, b[2])]; this.cabe(lp, ll); return [...lp, ...ll, pie ? 66 : 58]; }
       if (!Q.length) return [...bajo, 0, 1.05, 12, 46];
-      if (k4 === 0) { const P = R.quien && f.P[R.quien]; return planoBajo(bajo, Q, P ? en(P) : null, f.ts, R.td, asp); }
       const zs = Q.map(q => q[1]), medio = Math.max(8.5, Math.min(COURT.L - 5, (Math.min(...zs) + Math.max(...zs)) / 2));
-      const lp = k4 === 1 ? [COURT.W / 2 + contra + TELE.lado, Math.min(TELE.alto, techo), medio + TELE.adelanta] : k4 === 2 ? [0.9, Math.min(7.6, techo), zMax] : [1.2, Math.min(9.6, techo), 0.7];
-      this.cabe(lp); return mirando(lp, encuadra(lp, Q, cerca(k).filter(q => k4 === 1 || (k4 === 2 ? lp[2] - q[2] : q[2] - lp[2]) > 5), asp, 24, k4 === 1 ? (pie ? TELE.fovP : TELE.fov) : pie ? 62 : 52));
+      const lp = k4 < 2 ? [COURT.W / 2 + contra + TELE.lado, Math.min(TELE.alto, techo), medio + TELE.adelanta] : k4 === 2 ? [0.9, Math.min(7.6, techo), zMax] : [1.2, Math.min(9.6, techo), 0.7];
+      this.cabe(lp); return mirando(lp, encuadra(lp, Q, cerca(k).filter(q => k4 < 2 || (k4 === 2 ? lp[2] - q[2] : q[2] - lp[2]) > 5), asp, 24, k4 < 2 ? (pie ? TELE.fovP : TELE.fov) : pie ? 62 : 52));
     });
   }
   // ------------------------------------------------------------ las partes del frontón
