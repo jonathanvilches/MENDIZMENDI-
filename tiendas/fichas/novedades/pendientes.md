@@ -129,3 +129,4 @@ antes ya va dentro.
 - (publicación 255) «Tu frontón» crece mucho más: gradas de dos pisos, público detrás del rebote de cristal, palcos, techo de veinte metros y pantallas gigantes que ponen las repeticiones. Hasta tener el mejor frontón del mundo.
 - (publicación 256) Mikel y Edurne cuentan de dónde viene la música: hay una charanga entre el público.
 - (publicación 257) El Circuito, el uno contra uno, Entrenamiento, Colección y Retos estrenan diseño: el mismo del partido, más grande en el ordenador.
+- (publicación 258) La pelota, de su tamaño de verdad; sombras suaves con la forma de cada pelotari; los campeonatos se juegan siempre en frontones con pared izquierda; en las repeticiones se ve siempre a los dos; y el juego ya no se para en mitad de un partido.
