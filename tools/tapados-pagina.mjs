@@ -31,5 +31,5 @@ export const TAPADOS = () => {
 export const FUERA = () => {
   const vis = (e) => e.getClientRects().length && (!e.checkVisibility || e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
   const caja = [...document.querySelectorAll('.pel-panel, .lg-root:not(.out), .pel-menu.on .pm-hoja, .mnd-ov')].filter(vis).at(-1); if (!caja) return [];
-  return [...caja.querySelectorAll('.pel-go:not(.alt), .lg-btn.go, .c3-jugar, [data-pel-go], [data-sd=jugar]')].filter(vis).filter(e => { const r = e.getBoundingClientRect(), y = r.top + r.height / 2, x = r.left + r.width / 2; return r.width > 12 && (y > innerHeight - 4 || y < 4 || x < 4 || x > innerWidth - 4); }).map(e => `«${e.textContent.trim().slice(0, 30)}» (a ${Math.round(e.getBoundingClientRect().top)} px, la pantalla mide ${innerHeight})`);
+  return [...caja.querySelectorAll('.pel-go:not(.alt), .lg-btn.go, .c3-jugar, [data-pel-go]')].filter(vis).filter(e => { const r = e.getBoundingClientRect(), y = r.top + r.height / 2, x = r.left + r.width / 2; return r.width > 12 && (y > innerHeight - 4 || y < 4 || x < 4 || x > innerWidth - 4); }).map(e => `«${e.textContent.trim().slice(0, 30)}» (a ${Math.round(e.getBoundingClientRect().top)} px, la pantalla mide ${innerHeight})`);
 };

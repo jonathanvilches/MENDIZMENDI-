@@ -28,9 +28,9 @@ export function escudoDe(town) {
 // alto de la carta por cada píxel de ancho (sport.css, .gx-card): quien la encaja en un hueco por su alto lo usa
 // (LO ANCHA QUE PUEDE SER LA CARTA GRANDE de «Elige tu pelotari» y de «Leyendas» —28 dic 2026, la auditoría—: tumbado, lo que da el alto de su sitio. De pie, la carta va encima
 // de la ficha y se contaba el sitio entero: en un móvil pequeño —360 × 640— la carta se salía por arriba y tapaba el título. Ahora se descuenta la ficha. tools/prueba-tamanos.mjs)
-export function anchoCarta(medio, ficha, max) {
+export function anchoCarta(medio, ficha, max, parte = 0.34) {
   const pie = matchMedia('(orientation: portrait)').matches, h = medio.clientHeight - 6 - (pie && ficha ? ficha.offsetHeight + (parseFloat(getComputedStyle(medio).rowGap) || 0) : 0);
-  return Math.round(Math.max(pie ? 70 : 110, Math.min(max, h / CARTA_ALTO, medio.clientWidth * 0.34)));
+  return Math.round(Math.max(pie ? 70 : 110, Math.min(max, h / CARTA_ALTO, medio.clientWidth * parte)));
 }
 export const CARTA_ALTO = 1.48;
 const STAT_NAMES = { es: ['Vel', 'Pot', 'Man'], eu: ['Abi', 'Ind', 'Esk'] };

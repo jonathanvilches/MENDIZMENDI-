@@ -18,7 +18,7 @@ import { getLang, setLang, isEU } from '../i18n.js';
 import { TACTIL } from '../util/tactil.js';
 import { accesible, ponAccesible } from '../util/accesible.js';
 import { duoElegido, ponDuo, subtitulos, ponSubtitulos } from '../util/comentarios.js';
-import { offer, openInstall, instalada } from './install.js';
+import { offer, openInstall, instalada, IOS } from './install.js';
 import { guiaHtml, guiaTitulo, cssGuia, botonConsola } from '../pelota/guia.js';
 import { TEXT } from '../pelota/rules.js';
 import { clave, DESDE_HERRIZ } from '../util/clave.js';
@@ -48,6 +48,7 @@ const ICO = {
   ayuda: SVG('<circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.7 2.6c-.8.3-1.1.8-1.1 1.7M12 16.9v.1"/>'),
   mano: SVG('<path d="M7 12.5V6.8a1.5 1.5 0 0 1 3 0V11M10 10V5a1.5 1.5 0 0 1 3 0v5.5M13 10.5V6a1.5 1.5 0 0 1 3 0v6M16 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1c-2.5 0-4-1-5.3-3L4 14a1.6 1.6 0 0 1 2.7-1.7L8 14"/>', 2.2),
   papel: SVG('<path d="M6 3.5h8l4 4v13H6z"/><path d="M9 12h6M9 16h6"/>', 2.4),
+  tele: SVG('<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8"/>'),
   ir: SVG('<path d="M9 5l7 7-7 7"/>', 3),
   bajar: SVG('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
 };
@@ -72,10 +73,10 @@ const CSS = `
 .ajh-pes{flex:1 1 0;min-width:0;min-height:50px;position:relative;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 6px;border:0;background:none;color:#cdc0ee;cursor:pointer;font:400 clamp(17px,3vh,22px)/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.02em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;transition:color .15s}
 .ajh-pes svg{flex:none;width:22px;height:22px}.ajh-pes:hover{color:#fff}
 .ajh-pes[aria-selected=true]{color:#fff}.ajh-pes[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:4px 4px 0 0;background:linear-gradient(90deg,#ff4fc8,#8a4bff)}
-.ajh-hoja{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column}.ajh-hoja[hidden]{display:none}
+.ajh-hoja{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;justify-content:safe center}.ajh-hoja[hidden]{display:none}
 /* (cada ajuste, una línea: el nombre a la izquierda y el control a la derecha, todos del mismo ancho; y las líneas, repartidas por el alto que hay: en el ordenador se quedaban todas arriba. 31 dic 2026) */
 .ajh-hoja{--mando:clamp(250px,52%,440px)}
-.ajh-fila{flex:1 0 auto;max-height:clamp(76px,16vh,150px);display:flex;align-items:center;justify-content:space-between;gap:8px 18px;min-height:clamp(56px,10.5vh,84px);padding:6px 2px;margin:0;border:0;box-shadow:inset 0 -1px 0 rgba(255,255,255,.1)}
+.ajh-fila{flex:1 0 auto;max-height:clamp(76px,20vh,190px);display:flex;align-items:center;justify-content:space-between;gap:8px 18px;min-height:clamp(56px,10.5vh,84px);padding:6px 2px;margin:0;border:0;box-shadow:inset 0 -1px 0 rgba(255,255,255,.1)}
 .ajh-fila:last-child{box-shadow:none}
 .ajh-n{flex:1 1 0;min-width:0;font:700 clamp(16px,2.6vh,19px)/1.2 var(--f-body,system-ui),sans-serif;color:#fff}
 .ajh-n small{display:block;margin-top:3px;font:400 clamp(13px,2vh,15px)/1.3 var(--f-body,system-ui),sans-serif;color:#cdc0ee}
@@ -118,6 +119,10 @@ const CSS = `
 /* (en el ordenador, más grande: sobraba media pantalla y la letra se quedaba pequeña; y de pie, todo a la vista sin bajar) */
 @media (min-width:1000px) and (min-height:560px){.ajh-con{--lt:clamp(21px,3.2vh,32px);--bot:clamp(46px,7vh,68px)}.ajh-con .ajh-pasos li::before{font-size:clamp(62px,11vh,104px)}.ajh-con .ajh-pasos b{font-size:clamp(23px,3.6vh,36px)}.ajh-con :is(.ajh-pasos small,p){font-size:clamp(18px,2.7vh,27px)}.ajh-con p kbd{min-width:34px;height:34px;font-size:16px}}
 @media (max-width:560px){.ajh-con{gap:clamp(18px,3.4vh,34px)}.ajh-con .ajh-map{gap:clamp(10px,2vh,20px) 12px}}
+/* (jugar en la tele: el dibujo, los tres pasos y una línea) */
+.ajh-dib{flex:0 1 auto;align-self:center;min-height:0;width:min(100%,560px);height:clamp(96px,30vh,300px)}
+.ajh-tele .ajh-pasos{align-items:start}.ajh-tele .ajh-pasos small{text-wrap:balance}
+.ajh-tele>p{text-wrap:balance;text-align:center;line-height:1.45;font-size:clamp(14px,min(2.3vh,4vw),18px)}
 .ajh-mando .ajh-bt{align-self:flex-start;min-height:56px;padding:0 30px;font-size:20px}.ajh-mando .ajh-nota{margin:0}
 /* (los dos bloques de «Privacidad y créditos», web/pilotaLegal.js) */
 .ajh-b{min-width:0;display:flex;flex-direction:column;gap:12px}
@@ -132,6 +137,7 @@ const CSS = `
   .ajh-pes{flex-direction:column;gap:5px;min-height:64px;font-size:17px;padding:0 2px}
   .ajh-fila{flex-wrap:wrap;padding:10px 2px}.ajh-n{flex:1 1 60%}.ajh-seg,.ajh-vol{flex:1 1 100%}.ajh-fila:has(.ajh-seg,.ajh-vol) .ajh-n{flex-basis:100%}.ajh-ir{flex-wrap:nowrap}
   .ajh-pasos{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px) and (orientation:landscape){.ajh-con{gap:clamp(10px,4vh,18px)}.ajh-con .ajh-pasos{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.ajh-con .ajh-pasos b{font-size:16px}.ajh-con .ajh-pasos small{font-size:14px}.ajh-dib{height:84px}}
 `;
 let puesto = false, ultima = '';   // (la pestaña en la que se quedó, mientras el juego siga abierto)
 const css = () => ponEstilo('aj-css', CSS + cssGuia);
@@ -174,7 +180,8 @@ export function abrirAjustesPilota() {
       + sw('ajSub', subtitulos(), T('Subtítulos', 'Azpitituluak'), T('De los comentarios', 'Iruzkinenak'))],
     ['imagen', ICO.imagen, T('Imagen', 'Irudia'), seg('ajQ', S.quality || 'auto', T('Calidad', 'Kalitatea'), [['auto', 'Auto'], ['low', T('Baja', 'Baxua')], ['mid', T('Media', 'Ertaina')], ['high', T('Alta', 'Altua')]], T('Cambia al volver a abrir el juego', 'Jokoa berriro irekitzean aldatuko da'))
       + sw('ajGr', !!A.grandes, T('Textos grandes', 'Testu handiak'), T('En los partidos y en las fichas', 'Partidetan eta fitxetan'))
-      + sw('ajCo', !!A.contraste, T('Alto contraste', 'Kontraste handia'), T('Letra blanca y fondos más oscuros', 'Letra zuria eta hondo ilunagoak'))],
+      + sw('ajCo', !!A.contraste, T('Alto contraste', 'Kontraste handia'), T('Letra blanca y fondos más oscuros', 'Letra zuria eta hondo ilunagoak'))
+      + ir('tele', ICO.tele, T('Jugar en la tele', 'Jokatu telebistan'), T('Sin cable o con cable', 'Kablerik gabe edo kablearekin'))],
     ['ayuda', ICO.ayuda, T('Ayuda', 'Laguntza'), ir('guia', ICO.mano, guiaTitulo(eu), T('Los golpes, en dibujos', 'Kolpeak, marrazkitan')) + (mando ? '' : consola) + inst + ir('legal', ICO.papel, T('Privacidad y créditos', 'Pribatutasuna eta kredituak'), T('Qué se guarda y quién lo ha hecho', 'Zer gordetzen den eta nork egin duen')) + corte() + recarga()],
   ];
   if (!HOJAS.some(h => h[0] === ultima)) ultima = HOJAS[0][0];
@@ -221,6 +228,7 @@ export function abrirAjustesPilota() {
       else if (b.dataset.aj === 'perfiles') import('./pilotaPerfiles.js').then(m => m.abrirPerfilesPilota());   // (varios perfiles en el mismo aparato: web/pilotaPerfiles.js)
       else if (b.dataset.aj === 'guia') abrirHoja(eu, guiaTitulo(eu), guiaHtml(eu ? TEXT.eu : TEXT.es, { eu }));
       else if (b.dataset.aj === 'consola') abrirHoja(eu, T('Mando de consola', 'Kontsolako agintea'), consolaHtml(T), 'ajh-con');
+      else if (b.dataset.aj === 'tele') abrirHoja(eu, T('Jugar en la tele', 'Jokatu telebistan'), teleHtml(T), 'ajh-con ajh-tele');
       else if (b.dataset.aj === 'instalar') openInstall(r, { nombre: 'Herri Pilota', icono: './pilota/portada-180.png', url: './herri-pilota/', texto: T('Pelota a mano: campeonatos y frontones míticos', 'Esku pilota: txapelketak eta frontoi mitikoak') });
     });
   });
@@ -231,7 +239,26 @@ const consolaHtml = (T) => `<ol class="ajh-pasos"><li><b>${T('Enciéndelo para e
     <li><b>${T('Pulsa cualquier botón', 'Sakatu edozein botoi')}</b><small>${T('El juego lo reconoce solo', 'Jokoak bere kabuz ezagutuko du')}</small></li></ol>
   <ul class="ajh-map">${[['x', T('Moverte y apuntar', 'Mugitu eta zuzendu')], [0, T('Golpe', 'Kolpea')], [1, T('Dejada', 'Utzia')], [2, T('Cortada', 'Cortada')], [7, T('Esprint', 'Esprinta')], [3, T('Pedir descanso', 'Atsedena eskatu')], [5, T('Cambiar de pelota', 'Pilota aldatu')], [9, T('Menú del partido', 'Partidako menua')]].map(([b, t]) => `<li>${botonConsola(b)}${t}</li>`).join('')}</ul>
   <p>${T(`En los menús, la palanca o la cruceta van de un botón a otro; ${botonConsola(0)} pulsa, ${botonConsola(1)} vuelve atrás y ${botonConsola(4)} ${botonConsola(5)} cambian de pestaña.`, `Menuetan, palankarekin edo gurutzearekin botoi batetik bestera; ${botonConsola(0)} sakatu, ${botonConsola(1)} atzera itzuli eta ${botonConsola(4)} ${botonConsola(5)} fitxaz aldatu.`)}</p>`;
-/** Una hoja de ayuda en su pantalla: cómo se golpea (pelota/guia.js) o el mando de consola */
+// JUGAR EN LA TELE (31 dic 2026; el autor: «que el juego ofrezca la opción de poder transmitir la imagen a la televisión vía Apple TV, AirPlay, sin necesidad de conexión»). Una página web no puede mandar un juego a la
+// tele por su cuenta: lo hace el dispositivo, duplicando su pantalla. Aquí se dice cómo, con los pasos del que se tiene en la mano, y cuándo conviene el cable: por la wifi, la imagen llega un poco más tarde
+const teleHtml = (T) => {
+  const UA = navigator.userAgent, que = IOS ? 'ios' : /Android/.test(UA) ? 'android' : /Macintosh/.test(UA) ? 'mac' : 'otro', movil = que === 'ios' || que === 'android';
+  const wifi = [T('Elige tu tele', 'Aukeratu zure telebista'), que === 'android' ? T('Tiene que estar en la misma wifi', 'Wifi berean egon behar du') : T('Con Apple TV o con AirPlay, y en la misma wifi', 'Apple TV edo AirPlay duena, eta wifi berean')];
+  const PASOS = { ios: [[T('Abre el Centro de control', 'Ireki «Centro de control»'), T('Desde la esquina de arriba a la derecha, desliza hacia abajo', 'Goiko eskuineko izkinatik, irristatu behera')], [T('Toca «Duplicar pantalla»', 'Sakatu «Duplicar pantalla»'), T('Son dos rectángulos, uno sobre otro', 'Bi laukizuzen dira, bata bestearen gainean')], wifi],
+    mac: [[T('Abre el Centro de control', 'Ireki «Centro de control»'), T('Arriba a la derecha, en la barra de menús', 'Goian eskuinean, menu-barran')], [T('Pulsa «Duplicar pantalla»', 'Sakatu «Duplicar pantalla»'), T('Son dos rectángulos, uno sobre otro', 'Bi laukizuzen dira, bata bestearen gainean')], wifi],
+    android: [[T('Abre los ajustes rápidos', 'Ireki ezarpen azkarrak'), T('Desde arriba, desliza hacia abajo', 'Goitik, irristatu behera')], [T('Toca «Enviar pantalla»', 'Sakatu «Enviar pantalla»'), T('En algunos móviles se llama «Transmitir»', 'Mugikor batzuetan, «Transmitir»')], wifi],
+    otro: [[T('Conecta un cable HDMI', 'Konektatu HDMI kable bat'), T('Del ordenador a la tele', 'Ordenagailutik telebistara')], [T('Elige esa entrada', 'Aukeratu sarrera hori'), T('Con el mando de la tele', 'Telebistako agintearekin')], [T('Coge tu móvil', 'Hartu mugikorra'), T('Hace de mando: Ajustes, «Mando»', 'Aginte bihurtzen da: Ezarpenak, «Agintea»')]] }[que];
+  const nota = movil ? T('Pon el móvil tumbado. Con un adaptador HDMI, o con la tele en «modo juego», la pelota responde antes.', 'Jarri mugikorra etzanda. HDMI egokigailu batekin, edo telebistan «modo juego» jarrita, pilotak azkarrago erantzuten du.')
+    : que === 'mac' ? T('Tu móvil hace de mando: Ajustes, «Mando». Con un cable HDMI, o con la tele en «modo juego», la pelota responde antes.', 'Mugikorra aginte bihurtzen da: Ezarpenak, «Agintea». HDMI kablearekin, edo telebistan «modo juego» jarrita, pilotak azkarrago erantzuten du.')
+      : T('Con la tele en «modo juego», la pelota responde antes.', 'Telebistan «modo juego» jarrita, pilotak azkarrago erantzuten du.');
+  // (el dibujo: la misma jugada en la pantalla de aquí y en la grande)
+  const jugada = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h * 0.07}" fill="url(#ajt-f)"/><path d="M${x + w * 0.14} ${y + h * 0.78}Q${x + w * 0.42} ${y - h * 0.1} ${x + w * 0.76} ${y + h * 0.4}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="${h * 0.045}" stroke-linecap="round" stroke-dasharray="${h * 0.02} ${h * 0.11}"/><circle cx="${x + w * 0.78}" cy="${y + h * 0.43}" r="${h * 0.085}" fill="#fff"/>`;
+  const aqui = movil ? `<rect x="6" y="66" width="104" height="54" rx="10" fill="#0c0420" stroke="#fff" stroke-width="3"/>${jugada(14, 71, 88, 44)}` : `<rect x="16" y="50" width="96" height="62" rx="7" fill="#0c0420" stroke="#fff" stroke-width="3"/>${jugada(22, 56, 84, 50)}<path d="M4 120h120" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
+  const une = que === 'otro' ? '<path d="M128 119h22c10 0 10-14 20-14h10" fill="none" stroke="#ff8ad8" stroke-width="4" stroke-linecap="round"/>' : '<g fill="none" stroke="#ff8ad8" stroke-width="4.5" stroke-linecap="round"><path d="M128 82a16 16 0 0 1 0 22"/><path d="M137 73a29 29 0 0 1 0 40"/><path d="M146 64a42 42 0 0 1 0 58"/></g>';
+  return `<svg class="ajh-dib" viewBox="0 0 360 132" aria-hidden="true"><defs><linearGradient id="ajt-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d0189f"/><stop offset=".55" stop-color="#8a2be2"/><stop offset="1" stop-color="#4a2bd8"/></linearGradient></defs>${aqui}${une}<rect x="180" y="6" width="172" height="104" rx="8" fill="#0c0420" stroke="#fff" stroke-width="3"/>${jugada(187, 13, 158, 90)}<path d="M232 126h68" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+  <ol class="ajh-pasos">${PASOS.map(([b, s]) => `<li><b>${b}</b><small>${s}</small></li>`).join('')}</ol><p>${nota}</p>`;
+};
+/** Una hoja de ayuda en su pantalla: cómo se golpea (pelota/guia.js), el mando de consola o jugar en la tele */
 function abrirHoja(eu, titulo, html, clase = '') {
   const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: eu ? 'Itzuli' : 'Volver', kicker: 'Herri Pilota', titulo })}<div class="pt-medio ajh-guia ${clase}">${html}</div>`);
   r.firstElementChild.classList.add('pt-pant', 'aj-hp'); r.style.zIndex = '30110';

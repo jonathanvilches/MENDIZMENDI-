@@ -47,7 +47,7 @@ const salta = async (regla, quien, url) => {
 };
 try {
   await p.goto(BASE + '/?app=pilota&mqtt=&ntfy=', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
-  await p.waitForSelector('.pm-pant [data-a=dos]', { timeout: 300000 }); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('.pm-pant [data-a=dos]').click()); await p.waitForSelector('.sd [data-sd=jugar]', { timeout: 60000 }); await p.waitForTimeout(700);
+  await p.waitForSelector('.pm-pant [data-a=dos]', { timeout: 300000 }); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('.pm-pant [data-a=dos]').click()); await p.waitForSelector('.sd [data-sd=mando]', { timeout: 60000 }); await p.waitForTimeout(700);
   await p.evaluate(() => { document.querySelector('.sd [data-uno=movil]').click(); }); const abre = async () => { await p.evaluate(() => { if (!document.querySelector('.mnd-ov')) document.querySelector('.sd [data-sd=mando]').click(); }); await espera(() => p.evaluate(() => window.__mando?.estado === 'espera'), 20000); return p.evaluate(() => window.__mando.url); }, url = await abre();
   const A = await salta('J1', 'primer móvil', url), B = await salta('J2', 'segundo móvil', url);
   // J3: por la reserva, sin directa; se pierde todo justo al cambiar de pantalla

@@ -980,19 +980,19 @@ function anilloPelotari({ kicker = '', sel = '', yo, bonus = 0, role = 'Mano' })
   const mini = (it, i) => { const c = cerrada(it), r = rat(it);
     return `<button type="button" class="ep2-mini${it.mia ? ' mia' : ''}${it.premium ? ' premium' : ''}${it.ley ? ' ley-' + it.ley : ''}${c ? ' cerrada' : ''}" data-i="${i}" role="option" aria-selected="false" aria-label="${esc(it.mia ? (eu ? 'Zure pilotaria' : 'Tu pelotari') : it.name)}${c ? (eu ? ', itxita' : ', bloqueado') : `, ${r.ovr}`}">${it.img ? `<img class="pf" src="${it.img}" alt="" draggable="false" decoding="async">` : pelotariFig(it.fig || it.name, 'azul').replace('<img ', '<img loading="lazy" decoding="async" ')}<b>${c ? EP_CANDADO : r.ovr}</b><span>${esc(it.mia ? String(it.name || nombreTuyo()).split(' ')[0] : String(it.name).split(' ')[0])}</span></button>`; };
   return new Promise(res => {
-    const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: esc(kicker), titulo: eu ? 'Aukeratu zure pilotaria' : 'Elige tu pelotari', der: `<button type="button" class="ep2-pers" data-a="personaliza" aria-label="${eu ? 'Pertsonalizatu zure pilotaria' : 'Personalizar tu pelotari'}"><i style="background-image:url('${esc(figuraDeId(tuAspectoId()) || pelotariSrc(nombreTuyo(), 'azul'))}')"></i>${eu ? 'Pertsonalizatu' : 'Personalizar'}</button>` })}
+    const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: esc(kicker), titulo: eu ? 'Aukeratu zure pilotaria' : 'Elige tu pelotari', der: `${botonBotillero(eu)}<button type="button" class="ep2-pers" data-a="personaliza" aria-label="${eu ? 'Pertsonalizatu zure pilotaria' : 'Personalizar tu pelotari'}"><i style="background-image:url('${esc(figuraDeId(tuAspectoId()) || pelotariSrc(nombreTuyo(), 'azul'))}')"></i>${eu ? 'Pertsonalizatu' : 'Personalizar'}</button>` })}
       <div class="pt-medio ep2" data-notr><div class="ep2-carta"></div>
         <div class="ep2-ficha" aria-live="polite"><div class="ep2-cab"><div class="ep2-nom"><small></small><b></b></div><span class="ep2-chips"></span></div>
           <p class="ep2-arq"></p>
           <div class="ep2-qs">${EP_Q.map((q, i) => `<div class="ep2-q" data-q="${q}"><span><small>${EP_QN[lang][i]}</small><b></b></span><i><em></em></i></div>`).join('')}</div></div></div>
-      ${ptPie({ info: `<div class="ep2-fila" role="listbox" aria-label="${eu ? 'Pilotariak' : 'Pelotaris'}" data-notr>${items.map(mini).join('')}</div>`, botones: `${botonBotillero(eu)}<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Jokatu' : 'Jugar'}</button>` })}`);
+      ${ptPie({ info: `<div class="ep2-fila" role="listbox" aria-label="${eu ? 'Pilotariak' : 'Pelotaris'}" data-notr>${items.map(mini).join('')}</div>`, botones: `<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Jokatu' : 'Jugar'}</button>` })}`);
     r.firstElementChild.classList.add('pt-pant', 'ep2-pant');
     let pausa = false;   // (con el anillo de los botilleros abierto encima, las teclas son suyas)
     const medio = r.querySelector('.ep2'), carta = r.querySelector('.ep2-carta'), ficha = r.querySelector('.ep2-ficha'), fila = r.querySelector('.ep2-fila');
     const minis = [...fila.children], ok = r.querySelector('[data-a="ok"]'), nom = ficha.querySelector('.ep2-nom'), arq = ficha.querySelector('.ep2-arq');
     const qs = [...ficha.querySelectorAll('.ep2-q')].map(q => [q.querySelector('b'), q.querySelector('em')]);
     // (la carta grande, del alto que deja la pantalla entre la cabecera y la fila: en el móvil tumbado, unos 230 px)
-    const ancho = () => { const w = anchoCarta(medio, ficha, 300); medio.style.setProperty('--ep2w', `${w}px`); carta.firstElementChild?.style.setProperty('--w', `${w}px`); };
+    const ancho = () => { const w = anchoCarta(medio, ficha.querySelector('.ep2-qs'), 300, 0.4); medio.style.setProperty('--ep2w', `${w}px`); carta.firstElementChild?.style.setProperty('--w', `${w}px`); };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(ancho) : null; ro?.observe(medio);
     // (los nombres de la fila, enteros: ui/encajaNombres.js; el degradado del final, solo si no caben todos)
     const dejaNombres = vigilaNombres(fila, '.ep2-mini>span', () => fila.classList.toggle('desborda', fila.scrollWidth > fila.clientWidth + 1));
@@ -1081,15 +1081,15 @@ function cssElige() {
 .ep2-q[data-q=velocidad]{--qc:#3ad0ff}.ep2-q[data-q=potencia]{--qc:#ff8a3d}.ep2-q[data-q=manos]{--qc:#52e08f}
 .ep2-q[data-q=remate]{--qc:#ffd166}.ep2-q[data-q=defensa]{--qc:#8fb2ff}.ep2-q[data-q=fondo]{--qc:#c9a8ff}
 .ep2-pant .pt-pie .c3-info{overflow:hidden}
-.ep2-fila{position:relative;display:flex;gap:5px;min-width:0;max-width:100%;padding:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.ep2-fila{position:relative;display:flex;gap:8px;min-width:0;max-width:100%;padding:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .ep2-fila.desborda{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .ep2-fila::-webkit-scrollbar{display:none}
-.ep2-mini{position:relative;flex:none;width:clamp(52px,13.6vh,72px);aspect-ratio:1;padding:0;border-radius:8px;border:0;--ep2-b:rgba(255,255,255,.18);background:linear-gradient(180deg,#43297e,#1d1040);overflow:hidden;cursor:pointer;color:#fff;transition:transform .15s}
+.ep2-mini{position:relative;flex:none;width:clamp(58px,15.4vh,80px);aspect-ratio:1;padding:0;border-radius:10px;border:0;--ep2-b:rgba(255,255,255,.18);background:linear-gradient(180deg,#43297e,#1d1040);overflow:hidden;cursor:pointer;color:#fff;transition:transform .15s}
 .ep2-mini:hover{transform:translateY(-2px)}
 .ep2-mini>img{position:absolute;left:50%;top:4%;width:120%;max-width:none;height:auto;translate:-50% 0;pointer-events:none}
 .ep2-mini::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--ep2-b);background:linear-gradient(180deg,rgba(12,5,30,.35),transparent 30%,transparent 48%,rgba(12,5,30,.84));pointer-events:none}
-.ep2-mini>b{position:absolute;left:4px;top:3px;z-index:1;display:flex;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.ep2-mini>span{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:3px 3px 4px;background:rgba(12,5,30,.94);font:800 clamp(11px,1.8vh,13px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.015em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep2-mini>b{position:absolute;left:8px;top:6px;z-index:1;display:flex;font:800 12px/1 var(--f-cond,'MZ Cond'),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.ep2-mini>span{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:4px 6px 6px;background:rgba(12,5,30,.94);font:800 clamp(11px,1.8vh,13px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.015em;text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ep2-mini>span[data-f="1"]{font-size:calc(clamp(11px,1.8vh,13px) - 1px)}.ep2-mini>span[data-f="2"]{font-size:calc(clamp(11px,1.8vh,13px) - 2px)}.ep2-mini>span[data-f="3"]{font-size:calc(clamp(11px,1.8vh,13px) - 3px)}
 .ep2-mini.mia{background:linear-gradient(180deg,#7aa2ff,#3a5bd6)}
 .ep2-mini.premium{--ep2-b:rgba(255,209,102,.75);background:linear-gradient(180deg,#4a3514,#140c04)}
@@ -1097,15 +1097,17 @@ function cssElige() {
 .ep2-mini.cerrada>img{filter:grayscale(1) brightness(.45)}.ep2-mini.cerrada>b{color:#ffd166}
 .ep2-mini.on::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:3px;background:conic-gradient(from var(--ep2-a),#ff4fc8,#8a3cff 25%,#ff4fc8 50%,#ffc94d 62%,#ff4fc8 75%,#8a3cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ep2-gira 3s linear infinite;pointer-events:none}
 .ep2-mini.on{box-shadow:0 0 14px rgba(255,79,200,.45)}
-@media (orientation:portrait){.ep2-pers{padding-right:13px;font-size:15px}.ep2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center}.ep2-carta{align-self:center}}
+@media (orientation:portrait) and (max-width:620px){.ep2-pant .pt-top{flex-wrap:wrap;row-gap:12px}.ep2-pant .pt-der{order:3;flex:1 1 100%;margin:0}.ep2-pers{flex:1 1 auto;min-width:0;padding-right:14px;font-size:clamp(14px,4.1vw,16px);letter-spacing:.03em}.ep2-arq{font-size:clamp(13px,3.6vw,14px)}}
+@media (orientation:portrait) and (min-width:621px){.ep2-nom small,.ep2-chip,.ep2-qs small{font-size:17px}.ep2-nom b{font-size:58px}.ep2-arq{font-size:21px}}
+@media (orientation:portrait){/* (de pie: la carta y, a su lado, quién es; debajo, a todo lo ancho, sus cualidades) */.ep2{grid-template-columns:var(--ep2w,140px) minmax(0,1fr);grid-template-rows:auto auto auto;gap:14px clamp(16px,5vw,44px);align-content:center}.ep2-carta{grid-area:1/1/3/2;align-self:center}.ep2-ficha{display:contents}.ep2-cab{align-self:end;flex-direction:column;align-items:flex-start}.ep2-chips{max-width:100%;justify-content:flex-start}.ep2-arq{align-self:start;min-height:0;-webkit-line-clamp:5}.ep2-qs{grid-column:1/3;margin-top:clamp(4px,2vh,22px);row-gap:clamp(10px,2.2vh,24px)}}
 @media (prefers-reduced-motion:reduce){.ep2-carta>.gx-card,.ep2-mini.on::before{animation:none}.ep2-q em{transition:none}}`);
 }
 /** El botillero que te acompaña (el autor, 25 de noviembre de 2026: «que cuando elijas pelotari también puedas elegir
  *  entrenador… como en el FIFA, que puedas elegir cuál es tu botillero… el palmarés del botillero, cuántas txapelas ha
- *  conseguido»). En el pie de «Elige tu pelotari», junto a «Jugar», el tuyo con su cara y su nombre; al tocarlo, el anillo
+ *  conseguido»). Arriba en «Elige tu pelotari», junto a «Personalizar», el tuyo con su cara y su nombre; al tocarlo, el anillo
  *  de sus cartas. Se guarda en el perfil (botillero) y es el que se sienta contigo en el descanso (game/fronton.js). */
 const botonBotillero = (eu) => { const B = botilleroDe(profile().botillero); cssBotillero();
-  return `<button type="button" class="lg-btn bo-elige" data-a="bot" style="--eq:${B.camiseta}" aria-label="${eu ? 'Botileroa' : B.girl ? 'Botillera' : 'Botillero'}: ${esc(B.nombre)}"><img src="${retratoBotillero(B)}" alt="" draggable="false"><span><small>${eu ? 'Botileroa' : B.girl ? 'Botillera' : 'Botillero'}</small><b>${esc(B.nombre)}</b></span></button>`; };
+  return `<button type="button" class="ep2-pers bo-elige" data-a="bot" style="--eq:${B.camiseta}" aria-label="${eu ? 'Botileroa' : B.girl ? 'Botillera' : 'Botillero'}: ${esc(B.nombre)}"><img src="${retratoBotillero(B)}" alt="" draggable="false"><span><small>${eu ? 'Botileroa' : B.girl ? 'Botillera' : 'Botillero'}</small><b>${esc(B.nombre)}</b></span></button>`; };
 // (su carta, con la silueta de las de los pelotaris: la categoría, por sus txapelas; la cinta de la corona, de su camiseta;
 // a la izquierda, sus txapelas en grande y el escudo de su pueblo; debajo, las finales a las que llegó y desde cuándo)
 function botilleroCard(B, lang) {
@@ -1149,14 +1151,13 @@ function anilloBotillero() {
 }
 function cssBotillero() {
   ponEstilo('bo-css', `
-.pt-acc .lg-btn.bo-elige{display:flex;align-items:center;gap:10px;padding:4px 16px 4px 5px;text-align:left;text-transform:none}
-.bo-elige img{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#1a0f2e;box-shadow:0 0 0 2px var(--eq,#2f8f5b)}
+.ep2-pers.bo-elige{text-align:left;background:rgba(255,255,255,.12)}
+.bo-elige img{flex:none;width:38px;height:38px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#1a0f2e;box-shadow:0 0 0 2px var(--eq,#2f8f5b)}
 .bo-elige span{display:flex;flex-direction:column;line-height:1.05;min-width:0}
 .bo-elige small{font:700 11px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#d9cdef}
 .bo-elige b{font:800 clamp(15px,3.8vh,19px)/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
 .gx-card.bo-carta .gx-st{grid-template-columns:1fr 1fr}
-.gx-card.bo-carta .gx-fig>img{position:absolute;left:50%;top:0;width:150%;height:auto;max-width:none;object-fit:initial;transform:translateX(-50%)}
-@media (orientation:portrait){.pt-acc .lg-btn.bo-elige{flex:1.2 1 0}}`);
+.gx-card.bo-carta .gx-fig>img{position:absolute;left:50%;top:0;width:150%;height:auto;max-width:none;object-fit:initial;transform:translateX(-50%)}`);
 }
 /** Antes de la primera ronda de un campeonato: con qué pelotari lo juegas entero. Devuelve true si se ha elegido (y ya
  *  está puesto en el torneo); con «Volver», sigue el que había y no se vuelve a preguntar sola */
@@ -1393,6 +1394,9 @@ const FR_CSS = `
 .frg-c.frg-m.sel{box-shadow:0 0 14px rgba(255,209,102,.45)}
 .frg-c.frg-m.sel::before{background:conic-gradient(from var(--pm-a),#ffd166,#f5a623 25%,#fff3c4 50%,#f5a623 75%,#ffd166)}
 .frg-c .c3-real{z-index:2}
+/* (el nombre que ni con la letra pequeña cabe en una línea; y la flecha, en el móvil de pie y bajo, sin llegar al nombre de la carta de en medio) */
+.frg-c .pm-pie b.dos{white-space:normal;text-wrap:balance;line-height:1.05;overflow:visible}
+@media (orientation:portrait) and (max-height:760px){.fc-flecha{width:30px;height:30px;margin-top:-13px}.fc-flecha svg{width:17px;height:17px}.fc-flecha::after{content:'';position:absolute;inset:-7px}}
 @media (orientation:landscape) and (max-height:500px){.frg-zonas .ms-tab{padding:0 9px;letter-spacing:.03em}}
 /* (de pie, los filtros en su propia fila, debajo del título: al lado lo apretaban hasta dejarlo en «FRON…») */
 @media (orientation:portrait){.frg-pant .pt-top{flex-wrap:wrap;row-gap:8px}.frg-pant .pt-der{order:3;flex:1 1 100%;min-width:0}}
@@ -1407,6 +1411,10 @@ const FR_CSS = `
 @media (orientation:landscape) and (min-height:560px){.frg-todos .frg-fila{--ff:2}}
 @media (orientation:portrait){.frg-todos .frg-fila{--ff:3}}
 .frg-todos .frg-fila>.pm-c{width:min(calc(var(--ch) * 1.6),calc(100cqw - 24px));height:auto;aspect-ratio:16/10;align-self:auto;--fsz:cover;--fpos:50% 50%}
+/* (de pie, dos columnas justas y tres filas: la segunda salía partida por el borde, con el nombre a medias) */
+@media (orientation:portrait){.frg-todos .frg-fila{column-gap:14px}.frg-todos .frg-fila>.pm-c{--cw:calc((100cqw - 14px) / 2);width:var(--cw);height:min(var(--ch),var(--cw));aspect-ratio:auto}}
+/* (en el móvil de pie más estrecho, «Pared izquierda» y «Mítico» no caben en la misma fila: ahí, solo la insignia; cómo es lo dice el pie) */
+@media (orientation:portrait) and (max-width:379px){.frg-c.frg-m .pm-top small{display:none}.frg-c.frg-m .pm-top{justify-content:flex-end}}
 .frg-todos .frg-c::after{background:linear-gradient(180deg,rgba(15,6,35,.5) 0,rgba(15,6,35,0) 24%,rgba(15,6,35,0) 54%,rgba(15,6,35,.92))}
 .frg-todos .frg-c .pm-pie b{font-size:clamp(18px,8.4cqi,44px);line-height:1.05}
 .frg-todos .frg-c .pm-top small{font-size:clamp(12px,3.3cqi,16px)}
@@ -1447,19 +1455,19 @@ export function frontonesMenu() {
     // de pelota». Arriba, saltos a cada tipo de cancha, encendido el del frontón elegido; detrás de todo, su imagen a pantalla
     // entera tras un velo oscuro)
     // (y desde el 30 nov 2026, por cómo es la cancha: pared izquierda, sin ella —la plaza libre— y trinquete. Antes, por zonas)
-    const DJ = new Set(TRINQ_JUEGO), ZONAS = [['mit', eu ? 'Mitikoak' : 'Míticos', F => MIT.has(F.id)], ['izq', eu ? 'Ezker pareta' : 'Pared izquierda', F => !MIT.has(F.id) && !DJ.has(F) && F.tipo !== 'plaza' && F.tipo !== 'trinquete'],
-      ['plaza', eu ? 'Paretarik gabe' : 'Sin pared izquierda', F => F.tipo === 'plaza'], ['trinq', eu ? 'Trinketeak' : 'Trinquetes', F => !DJ.has(F) && F.tipo === 'trinquete'],
-      ['juego', eu ? 'Jokokoak' : 'Del juego', F => DJ.has(F)]].filter(([, , f]) => LISTA.some(f));
+    // (cuatro, y con nombres cortos: caben las cuatro a la vista en cualquier pantalla, también de pie y en euskera; con cinco y «Sin pared izquierda», la tercera salía cortada)
+    const DJ = new Set(TRINQ_JUEGO), TR = (F) => DJ.has(F) || F.tipo === 'trinquete', ZONAS = [['mit', eu ? 'Mitikoak' : 'Míticos', F => MIT.has(F.id)], ['izq', eu ? 'Paretadun' : 'Con pared', F => !MIT.has(F.id) && !TR(F) && F.tipo !== 'plaza'],
+      ['plaza', eu ? 'Paretagabe' : 'Sin pared', F => F.tipo === 'plaza'], ['trinq', eu ? 'Trinketeak' : 'Trinquetes', TR]].filter(([, , f]) => LISTA.some(f));
     const zonaDe = (F) => ZONAS.find(([, , f]) => f(F))?.[0];
-    const zonas = `<nav class="ms-tabs fila frg-zonas" role="tablist" aria-label="${eu ? 'Eremuak' : 'Zonas'}">${ZONAS.map(([k, n]) => `<button type="button" class="ms-tab" role="tab" data-z="${k}" aria-selected="false">${n}</button>`).join('')}</nav>`;
+    const zonas = `<nav class="ms-tabs frg-zonas" role="tablist" aria-label="${eu ? 'Eremuak' : 'Zonas'}">${ZONAS.map(([k, n]) => `<button type="button" class="ms-tab" role="tab" data-z="${k}" aria-selected="false">${n}</button>`).join('')}</nav>`;
     const r = lgPanel(`${ptCabecera({ atras: eu ? 'Itzuli' : 'Volver', kicker: eu ? 'Esku pilota' : 'Pelota a mano', titulo: eu ? 'Frontoiak' : 'Frontones', der: zonas })}
       <div class="pt-medio frg-medio" data-notr><div class="pm-fila frg-fila" role="listbox" aria-label="${eu ? 'Frontoiak' : 'Frontones'}">${LISTA.map(cartaF).join('')}</div></div>
       ${ptPie({ botones: `<button type="button" class="lg-btn go c3-jugar" data-a="ok">${eu ? 'Hemen jokatu' : 'Jugar aquí'}</button>` })}`);
     r.firstElementChild.classList.add('ef-card', 'pt-pant', 'frg-pant', 'frg-todos');
     r.insertAdjacentHTML('afterbegin', '<div class="frg-fondo" aria-hidden="true"><i></i><i></i></div>');
-    // (cada nombre, entero en su línea y lo más grande que quepa: si no cabe, la letra baja hasta que quepa)
-    const filaF = r.querySelector('.frg-fila'), nombres = () => { const B = [...filaF.querySelectorAll('.pm-pie b')]; for (const b of B) b.style.fontSize = '';
-      const M = B.map(b => [b, b.clientWidth, b.scrollWidth, parseFloat(getComputedStyle(b).fontSize)]); for (const [b, w, sw, f] of M) if (w > 0 && sw > w + 1) b.style.fontSize = `${Math.max(15, f * w / sw).toFixed(1)}px`; };
+    // (cada nombre, entero y lo más grande que quepa en su línea: si no cabe, la letra baja hasta que quepa)
+    const filaF = r.querySelector('.frg-fila'), nombres = () => { const B = [...filaF.querySelectorAll('.pm-pie b')]; for (const b of B) { b.style.fontSize = ''; b.classList.remove('dos'); }
+      const M = B.map(b => [b, b.clientWidth, b.scrollWidth, parseFloat(getComputedStyle(b).fontSize)]); for (const [b, w, sw, f] of M) if (w > 0 && sw > w + 1) { const k = f * w / sw - 0.1; b.style.fontSize = `${Math.max(15, k).toFixed(1)}px`; b.classList.toggle('dos', k < 15); } };   // (y si ni a 15 cabe, en dos líneas: nunca con puntos suspensivos)
     const roN = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(nombres) : null; roN?.observe(filaF); document.fonts?.ready?.then(() => { if (r.isConnected) nombres(); });
     const info = r.querySelector('.c3-info'), capas = r.querySelectorAll('.frg-fondo i'); let capa = 0;
     // (el fondo cambia con un fundido: la imagen nueva en la otra capa y, cuando entra, se apaga la de antes)
@@ -2152,19 +2160,11 @@ function cssMenuD() {
 .pm-tab:hover{color:#efe8ff}.pm-tab.on{color:#fff}
 /* (las leyendas, en oro, con su punto si hay algo esperando: el sobre de regalo o el sorteo del día) */
 .pm-tab.pm-ley{color:#ffd166}.pm-tab.pm-ley:hover{color:#ffe7a6}
-.pm-tab.pm-ley.aviso::after{content:"";position:absolute;top:9px;right:clamp(2px,.6vw,8px);width:8px;height:8px;border-radius:50%;background:#ff4fc8;box-shadow:0 0 8px #ff4fc8}
+.pm-tab.pm-ley.aviso::after{content:"";position:absolute;top:7px;right:0;width:8px;height:8px;border-radius:50%;background:#ff4fc8;box-shadow:0 0 8px #ff4fc8}
 .pm-tab.on::before{content:"";position:absolute;inset:7px 0;z-index:-1;transform:skewX(-14deg);background:linear-gradient(90deg,rgba(255,79,200,.3),rgba(138,60,255,.24));border-bottom:3px solid #ff4fc8}
 .pm-der{margin-left:auto;flex:none;display:flex;align-items:center;gap:8px;min-width:0}
-/* (en una pantalla estrecha las pestañas no pisan el frontón ni tu ficha: más prietas, el frontón sin su rótulo y, si aun así
-   no caben, se deslizan con el dedo. Con la pestaña de las leyendas, a 667 px, «Leyendas» montaba sobre «Frontón Lesaka») */
-/* (y en vertical la barra de arriba no encoge: con dos filas, la tarjeta de «Continuar» tapaba las pestañas —auditoría, 10 dic 2026,
-   a 390×844—; hasta 440 px de ancho, el frontón sin rótulo, para que quepa junto a la flecha de volver) */
-@media (orientation:portrait) and (max-width:440px){.pm-der .tq-sede>span{display:none}.pm-der .tq-sede{padding:6px 10px}}
-@media (max-width:760px) and (orientation:landscape){.pm-tab{padding:0 7px;font-size:clamp(13px,3.6vh,15px)}.pm-der .tq-sede>span{display:none}.pm-der .tq-sede{padding:6px 10px}}
 .pm-der .tq-sede{min-height:40px;padding:6px 12px}
-/* (en el móvil tumbado, sin el rótulo «Frontón»: la última pestaña, Leyendas, salía cortada) */
-@media (max-width:1000px) and (orientation:landscape){.pm-der .tq-sede>span{display:none}.pm-tabs>.pm-tab{padding-inline:8px}}
-.pm-aj{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}.pm-aj:hover{background:rgba(255,255,255,.18)}.pm-aj:focus-visible{outline:3px solid #fff;outline-offset:2px}@media (pointer:coarse){.pm-mnd{display:none!important}}.pm-mnd{position:relative;border-color:rgba(255,79,200,.6)}.pm-mnd i{position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#3ce08a;box-shadow:0 0 6px #3ce08a;display:none}.con-mando .pm-mnd i{display:block}
+.pm-aj{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}.pm-aj:hover{background:rgba(255,255,255,.18)}.pm-aj:focus-visible{outline:3px solid #fff;outline-offset:2px}@media (pointer:coarse),(max-width:1000px){.pm-mnd{display:none!important}}.pm-mnd{position:relative;border-color:rgba(255,79,200,.6)}.pm-mnd i{position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#3ce08a;box-shadow:0 0 6px #3ce08a;display:none}.con-mando .pm-mnd i{display:block}
 .pm-yo{padding:0;color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s}.pm-yo:hover{border-color:#9dbbff}.pm-yo:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .pm-yo{display:flex;align-items:stretch;height:44px;border:1px solid rgba(92,141,255,.55);border-radius:8px;overflow:hidden;background:rgba(12,6,30,.6)}
 /* (TU PELOTARI, ARRIBA A LA DERECHA Y EN UN SOLO BLOQUE —28 dic 2026; el autor: «La elección de pelotari debería ser más viable creo yo», «debe estar donde está la sección de perfil del jugador.
@@ -2175,12 +2175,15 @@ function cssMenuD() {
 .pm-quien b{font:800 15px/1.4 var(--f-cond,'MZ Cond'),sans-serif;margin-block:-.2em;text-transform:uppercase;max-width:9ch;overflow:hidden;text-overflow:ellipsis}.pm-quien small{font:700 13px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#e6dcff}.pm-quien .pm-nv{font-size:12px;color:#ffc94d}
 /* (en el móvil, más prieto y sin el nivel ni las txapelas, que están dentro: tumbado, con el hueco de la cámara, «Leyendas» tiene que verse entera; y de pie, todo en la línea del botón de volver) */
 @media (max-width:1000px){.pm-yo.pm-mio{gap:6px;padding-left:3px}.pm-mio :is(.pm-nv,.pm-txt){display:none}.pm-quien small{font-size:12px;letter-spacing:.02em}}
-@media (max-width:1000px) and (orientation:landscape){.pm-top-bar{gap:8px}.pm-top-bar .pm-der{gap:6px}.pm-top-bar .tq-sede{padding-inline:8px}.pm-tabs>.pm-tab{padding-inline:clamp(3px,.5vw,5px);letter-spacing:.01em}}
-@media (max-width:760px) and (orientation:landscape){.pm-top-bar .tq-sede::after{display:none}}
-@media (max-width:620px) and (orientation:landscape){.pm-top-bar .tq-sede{display:none}.pm-tabs>.pm-tab{padding-inline:2px;font-size:12.5px;letter-spacing:0}}
-@media (max-width:440px) and (orientation:portrait){.pm-top-bar{column-gap:4px}.pm-top-bar .pm-der{gap:4px}.pm-der .tq-sede{padding:6px 7px;gap:3px}.pm-yo.pm-mio{gap:5px}.pm-cara{width:33px;height:33px}}
-@media (max-width:380px) and (orientation:portrait){.pm-top-bar .pm-der{gap:3px}.pm-der .tq-sede{padding-inline:4px}.pm-yo.pm-mio{gap:3px}.pm-cara{width:26px;height:26px}.pm-quien small{letter-spacing:0}.pm-yo.pm-mio .pm-media{width:38px}}
-.pm-media{width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#6f9bff;color:#050b1f}
+.pm-media{flex:none;min-width:52px;padding-inline:8px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#6f9bff;color:#050b1f}
+/* (EL AIRE DE LA CABECERA, EN UN SOLO SITIO —31 dic 2026; el autor: «que el texto de los botones no se monte… que el aire sea que respire el diseño»—. Con siete reglas que se pisaban, en el móvil las pestañas
+   iban a 4 px una de otra y «Leyendas» salía cortada. Donde no sobra ancho se va lo que está en otro sitio —el botón del frontón, que ya tiene su pestaña «Frontones», y el del móvil como mando, que está en Ajustes— y las pestañas se reparten lo que queda) */
+.pm-tabs>.pm-tab{flex:none}
+@media (max-width:1100px) and (orientation:landscape){.pm-tabs.eu~.pm-der .tq-sede{display:none}}   /* (en una tableta, en euskera, las cinco secciones no cabían con el frontón al lado; se elige también en su sección) */
+@media (max-width:1000px) and (orientation:landscape){.pm-top-bar .tq-sede{display:none}.pm-top-bar{gap:10px}.pm-tabs{flex:1 1 auto;justify-content:space-between}.pm-tabs>.pm-tab{padding-inline:8px;letter-spacing:.01em;font-size:clamp(13px,3.8vh,16px)}}
+@media (max-width:760px) and (orientation:landscape){.pm-tabs>.pm-tab{font-size:13px}.pm-mio .pm-quien{display:none}}
+@media (max-width:620px) and (orientation:landscape){.pm-tabs>.pm-tab{padding-inline:6px;letter-spacing:0}}
+@media (max-width:620px) and (orientation:portrait){.pm-top-bar .tq-sede{display:none}.pm-tabs>.pm-tab{padding-inline:clamp(4px,1.8vw,8px);letter-spacing:.01em;font-size:clamp(12px,3.7vw,17px)}.pm-tabs.eu>.pm-tab{padding-inline:clamp(3px,3vw - 5px,8px);letter-spacing:0;font-size:clamp(12px,3.4vw,16px)}}
 .pm-media b{font:800 20px/1 var(--f-cond,'MZ Cond'),sans-serif}.pm-media small{font:700 12px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-transform:uppercase}
 .pm-txt{display:flex;align-items:center;gap:4px;padding:0 10px 0 6px;border-left:1px solid rgba(255,255,255,.12);color:#ffd166}.pm-txt b{font:800 16px/1 var(--f-cond,'MZ Cond'),sans-serif}
 .pm-medio{flex:1 1 auto;min-height:0;display:flex}
@@ -2267,8 +2270,7 @@ function cssMenuD() {
 .pm-rueda{display:flex;align-items:center;white-space:nowrap;animation:pm-cinta 30s linear infinite;font:600 14px/1 var(--f-body,system-ui),sans-serif;color:#e8e0ff}
 .pm-rueda>i,.pm-copia>i{padding:0 14px;color:#ff8fdc;font-style:normal}
 .pm-copia{display:flex;align-items:center}
-@media (orientation:portrait){.pm-tabs.eu>.pm-tab{letter-spacing:0;padding-inline:3px}}   /* (en euskera los nombres son más largos: sin esto, «Kondairak» salía cortada) */
-@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap;row-gap:4px}.pm-top-bar .pm-tabs{order:3;flex:1 1 100%;justify-content:space-between}.pm-tab{padding:0 clamp(3px,1.2vw,8px);font-size:clamp(13px,3.8vw,16px)}.pm-der{order:2;margin-left:auto;flex:0 1 auto;justify-content:flex-end}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(clamp(290px,40vh,440px),1fr) auto;overflow-y:auto}.pm-mos{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(170px,56vw,280px)}.pm-pag{display:block}.pm-pista{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-columns:auto;grid-auto-rows:clamp(170px,56vw,280px);overflow:visible}.pm-pista>.pm-t{grid-column:auto;grid-row:auto}.pm-flecha{display:none}.pm-mos.pm-mos1{flex:none;grid-template-rows:none}}
+@media (orientation:portrait){.pm-top-bar{flex-wrap:wrap;row-gap:4px}.pm-top-bar .pm-tabs{order:3;flex:1 1 100%;justify-content:space-between}.pm-der{order:2;margin-left:auto;flex:0 1 auto;justify-content:flex-end}.pm-jugar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(clamp(290px,40vh,440px),1fr) auto;overflow-y:auto}.pm-mos{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(170px,56vw,280px)}.pm-pag{display:block}.pm-pista{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-columns:auto;grid-auto-rows:clamp(170px,56vw,280px);overflow:visible}.pm-pista>.pm-t{grid-column:auto;grid-row:auto}.pm-flecha{display:none}.pm-mos.pm-mos1{flex:none;grid-template-rows:none}}
 @media (prefers-reduced-motion:reduce){.pm-t,.pm-t.sel::before{animation:none}.pm-rueda{animation:none}.pm-pista{scroll-behavior:auto}}`);
 }
 

@@ -42,15 +42,15 @@ await p.addInitScript(() => { const L = localStorage; L.setItem('herripilota-lan
 const movil = async (nombre, url) => { const c = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, locale: 'es-ES' }); await presenta(c); const m = await c.newPage();
   m.on('pageerror', e => { const t = `${nombre}: ` + String(e.message || e).slice(0, 260); if (!errores.includes(t)) errores.push(t); }); await m.goto(url, { timeout: 60000 }); return { c, m, nombre }; };
 const foto = async (pg, n) => { if (FOTOS) await pg.screenshot({ path: `${FOTOS}/dosmoviles-${n}.png` }); };
-const sala = () => p.evaluate(() => ({ jugar: !!document.querySelector('.sd [data-sd=jugar]') && !document.querySelector('.sd [data-sd=jugar]').disabled, uno: (document.querySelector('.sd-j.uno .sd-est')?.textContent || '').trim(), dos: (document.querySelector('.sd-j.dos .sd-est')?.textContent || '').trim(), nota: (document.querySelector('.sd-nota')?.textContent || '').trim() }));
+const sala = () => p.evaluate(() => ({ jugar: !!document.querySelector('.sd [data-sd=jugar]')?.offsetParent, uno: (document.querySelector('.sd-j.uno .sd-est')?.textContent || '').trim(), dos: (document.querySelector('.sd-j.dos .sd-est')?.textContent || '').trim(), nota: (document.querySelector('.sd-nota')?.textContent || '').trim() }));
 const abreSala = async () => { await p.goto(BASE + '/?app=pilota&mqtt=&ntfy=', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
-  await p.waitForSelector('.pm-pant [data-a=dos]', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.pm-pant [data-a=dos]').click()); await p.waitForSelector('.sd [data-sd=jugar]', { timeout: 60000 }); await p.waitForTimeout(700); };
+  await p.waitForSelector('.pm-pant [data-a=dos]', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.pm-pant [data-a=dos]').click()); await p.waitForSelector('.sd [data-sd=mando]', { timeout: 60000 }); await p.waitForTimeout(700); };
 const urlQR = async () => { await p.evaluate(() => document.querySelector('.sd [data-sd=mando]').click()); await espera(() => p.evaluate(() => window.__mando?.estado === 'espera' || window.__mando?.estado === 'ok'), 20000); return p.evaluate(() => window.__mando.url); };
 
 try {
   await abreSala();
   // M1
-  await p.evaluate(() => document.querySelector('.sd [data-uno=aqui]').click()); const url = await urlQR(); console.log('  el código QR lleva a', url.replace(/#.*/, '#…'));
+  await p.evaluate(() => document.querySelector('.sd [data-uno=aqui]')?.click()); const url = await urlQR(); console.log('  el código QR lleva a', url.replace(/#.*/, '#…'));
   const A = await movil('móvil 1', url);
   if (!(await espera(async () => (await sala()).jugar, 25000))) M(`M1 con «Este dispositivo» y un móvil conectado, «Jugar» no se enciende: ${JSON.stringify(await sala())} · mando: ${await p.evaluate(() => window.__mando.estado)}`);
   else console.log('  M1 con un móvil, «Jugar» encendido ·', JSON.stringify(await sala()));

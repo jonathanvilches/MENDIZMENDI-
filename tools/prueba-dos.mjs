@@ -44,7 +44,7 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
   const carta = await p.evaluate(() => { const c = document.querySelector('[data-a=dos]'); if (!c) return null; const t = c.textContent.replace(/\s+/g, ' ').trim(); c.click(); return t; });
   if (!carta) { M(`D1 ${nom}: el menú de jugar no tiene la carta del uno contra uno`); await ctx.close(); continue; }
   if (!/uno contra uno/i.test(carta)) M(`D1 ${nom}: la carta no dice «Uno contra uno»: ${carta.slice(0, 80)}`);
-  try { await p.waitForSelector('.sd [data-sd=jugar]', { timeout: 60000 }); } catch (e) { M(`D1 ${nom}: la carta no abre la sala`); await ctx.close(); continue; }
+  try { await p.waitForSelector('.sd [data-sd=mando]', { timeout: 60000 }); } catch (e) { M(`D1 ${nom}: la carta no abre la sala`); await ctx.close(); continue; }
   await p.waitForTimeout(1100); if (FOTOS) await p.screenshot({ path: `${FOTOS}/dos-${nom}-sala-1.png` });
 
   // (tocar de verdad, en el centro, con el dedo o con el ratón: lo que haría el jugador)
@@ -53,7 +53,7 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
   const mira = () => p.evaluate(() => { const q = (s) => document.querySelector(s), R = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
     const sala = q('.sd'), txt = (s) => (q(s)?.textContent || '').trim(), medio = q('.sd-medio');
     return { uno: txt('.sd-j.uno .sd-info b'), dos: txt('.sd-j.dos .sd-info b'), fig1: q('.sd-j.uno img')?.getAttribute('src') || '', fig2: q('.sd-j.dos img')?.getAttribute('src') || '', carga1: !!q('.sd-j.uno img')?.naturalWidth, carga2: !!q('.sd-j.dos img')?.naturalWidth,
-      quien: [...document.querySelectorAll('.sd [data-quien]')].map(x => x.textContent.trim()), jugar: !q('.sd [data-sd=jugar]').disabled, vs: !!q('.sd-vs') && R(q('.sd-vs')),
+      cambia: !!q('.sd [data-quien]')?.offsetParent, manda: [...document.querySelectorAll('.sd .lg-btn.go')].filter(x => x.offsetParent).map(x => x.dataset.sd).join(), jugar: !!q('.sd [data-sd=jugar]').offsetParent, vs: !!q('.sd-vs') && R(q('.sd-vs')),
       lado1: R(q('.sd-j.uno'))[0] + R(q('.sd-j.uno'))[2] / 2, lado2: R(q('.sd-j.dos'))[0] + R(q('.sd-j.dos'))[2] / 2,
       botones: [...sala.querySelectorAll('button')].filter(x => x.offsetParent).map(x => ({ t: x.textContent.trim().slice(0, 24) || x.getAttribute('aria-label') || '', r: R(x) })),
       // (lo que hay en el centro de cada botón tiene que ser el botón: si lo tapa otra cosa, un toque de verdad no lo pulsa)
@@ -65,8 +65,8 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
   const a = await mira();
   if (a.uno.toLowerCase() !== 'jon') M(`D2 ${nom}: el primero no es el perfil que juega (Jon): «${a.uno}»`);
   if (a.dos.toLowerCase() !== 'ane') M(`D2 ${nom}: el segundo, de entrada, no es el otro perfil (Ane): «${a.dos}»`);
-  if (a.quien.length !== 2 || !/ane/i.test(a.quien[0]) || !/invitado/i.test(a.quien[1])) M(`D2 ${nom}: para el segundo no se ofrecen «Ane» e «Invitado»: ${JSON.stringify(a.quien)}`);
-  if (a.jugar) M(`D2 ${nom}: «Jugar» está encendido sin que el segundo tenga su mando`);
+  if (!a.cambia) M(`D2 ${nom}: con dos perfiles, falta el botón de cambiar de segundo jugador`);
+  if (a.manda !== 'mando') M(`D2 ${nom}: sin el mando del segundo, abajo tiene que haber un solo botón, el de conectar: «${a.manda}»`);
   if (!a.carga1 || !a.carga2) M(`D2 ${nom}: falta la figura de algún jugador (${a.carga1}, ${a.carga2})`);
   if (!/unai|chico/i.test(a.fig1) && !a.fig1) M(`D2 ${nom}: el primero no lleva su figura`);
   if (!/rojo/.test(a.fig2)) M(`D2 ${nom}: la figura del segundo no es la de colorado: ${a.fig2.slice(-50)}`);
@@ -79,19 +79,19 @@ for (const [nom, vw, vh, tactil] of [['ordenador', 1280, 720, false], ['movil', 
   if (a.tapados.length) M(`D3 ${nom}: botones tapados por otra cosa —un toque no los pulsa—: ${a.tapados.join(' · ')}`);
   if (!/^(PL Titular|MZ Display)$/.test(a.letra) || !a.listaLetra) M(`D3 ${nom}: los nombres no van con la letra de titular del juego: ${a.letra} (cargada: ${a.listaLetra})`);
   if (/aparato/i.test(a.texto)) M(`D3 ${nom}: la sala dice «aparato» (tiene que decir «dispositivo»)`);
-  console.log(`  sala: ${a.uno} contra ${a.dos} · segundo entre ${JSON.stringify(a.quien)} · letra ${a.letra} · ${a.botones.length} botones`);
+  console.log(`  sala: ${a.uno} contra ${a.dos} · letra ${a.letra} · ${a.botones.length} botones`);
   // (cambiar el segundo: el invitado, con otro nombre y otra figura; y volver)
-  await toca('.sd [data-quien]', 1); await p.waitForTimeout(900);
+  await toca('.sd [data-quien]'); await p.waitForTimeout(900);
   const inv = await mira(); if (!/invitado/i.test(inv.dos) || inv.fig2 === a.fig2) M(`D2 ${nom}: al elegir «Invitado» no cambian el nombre y la figura del segundo («${inv.dos}»)`);
   if (inv.partido2 > 1.4) M(`D3 ${nom}: el nombre «${inv.dos}» sale partido en dos líneas`); if (inv.ancho > 1 || inv.baja > 2 || inv.fuera) M(`D3 ${nom}: con «${inv.dos}», la sala no cabe (de lado ${inv.ancho}, bajar ${inv.baja}, fuera ${inv.fuera})`);
   // (y «Conectar un móvil», tocado de verdad, abre el panel del código)
   await toca('.sd [data-sd=mando]'); await p.waitForTimeout(900); if (!(await p.evaluate(() => !!document.querySelector('.mnd-ov .mnd-qr')))) M(`D3 ${nom}: tocar «Conectar un móvil» no abre el panel del código`); else { if (FOTOS) await p.screenshot({ path: `${FOTOS}/dos-${nom}-mando.png` }); await toca('.mnd-ov [data-close]'); await p.waitForTimeout(500); }
-  await toca('.sd [data-quien]', 0); await p.waitForTimeout(900);
+  await toca('.sd [data-quien]'); await p.waitForTimeout(900);
   const otra = await mira(); if (otra.dos.toLowerCase() !== 'ane' || otra.fig2 !== a.fig2) M(`D2 ${nom}: al volver a «Ane» no vuelven su nombre y su figura`);
 
   // D4: el segundo mando (simulado) enciende «Jugar»
   await p.evaluate(() => window.__mando2({ t: 'ej', x: 0, y: 0 })); await p.waitForTimeout(1100); if (FOTOS) await p.screenshot({ path: `${FOTOS}/dos-${nom}-sala-2.png` });
-  const c = await mira(); if (!c.jugar) M(`D4 ${nom}: con el segundo mando conectado, «Jugar» sigue apagado`);
+  const c = await mira(); if (c.manda !== 'jugar') M(`D4 ${nom}: con el segundo mando conectado, abajo tiene que haber un solo botón, «Jugar»: «${c.manda}»`);
   if (c.ancho > 1 || c.baja > 2 || c.fuera) M(`D3 ${nom}: con todo listo, la sala no cabe (de lado ${c.ancho}, bajar ${c.baja}, fuera ${c.fuera})`);
   if (nom !== 'ordenador' || process.env.SIN_PARTIDO) { await ctx.close(); continue; }
 

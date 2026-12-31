@@ -1,18 +1,18 @@
 // LA SALA DEL PARTIDO CONTRA UN AMIGO, CADA UNO EN SU CASA (28 dic 2026; el autor: «me gustaría que también se pudiera jugar online», «prueba lo del partido online contra un
 // amigo»). El que invita abre la sala y manda el enlace —o dice el código, de diez letras y números—; el otro lo abre y ya está dentro, sin cuenta ni instalar nada. Cuando se ven los
-// dos, «Jugar» lo pulsa el que ha invitado. El mismo «versus» que el uno contra uno con dos móviles (game/salaDos.js): cada uno en su lado y en el centro lo que toca hacer.
+// dos, «Jugar» lo pulsa el que ha invitado. El mismo cartel que el uno contra uno con dos móviles (game/salaDos.js): cada uno en su lado, en el centro el VS o el código, y abajo lo que toca hacer.
 //  · Lo que se dicen: el nombre, la cara y los colores de su pelotari. Nada más: ni correo, ni dónde están, ni nada del perfil.
 //  · Lo que llega del otro no se cree sin mirarlo: el nombre, sin signos y corto; la cara, una de las del juego.
 //  · Los dos juegan con las mismas cualidades: gana quien juega mejor, no quien lleva más partidos.
 import { ventanaEncima } from '../ui/encima.js';
 import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
-import { ptCabecera } from '../ui/pantalla.js';
+import { ptCabecera, ptPie } from '../ui/pantalla.js';
 import { fondo } from '../pelota/cartel.js';
 import { isEU } from '../i18n.js';
 import { perfiles } from '../util/clave.js';
 import { nombreTuyo, PLANTILLA } from '../ui/pelotariFig.js';
 import { figuraDeId, caraTuya } from '../pelota/estiloPelotari.js';
-import { cssSala, encajaNombres, ICO } from '../game/salaDos.js';
+import { cssSala, encajaNombres } from '../game/salaDos.js';
 import { LETRAS } from '../mando/cifra.js';
 import { Linea } from './conexion.js';
 import { enlaceDe } from './enlace.js';
@@ -20,18 +20,20 @@ import { PartidoOnline, PROTO } from './partidoOnline.js';
 import { ponEstilo } from '../ui/estilo.js';
 
 const CSS = `
-.sa :is(.sd-centro,.sd-info){align-self:center;margin-top:0}.sa .sd-centro{width:clamp(210px,27vw,360px)}
+.sa .sd-info{grid-template-rows:auto auto auto}
 .sa .sd-fig.falta img{filter:brightness(0) opacity(.42)}
-.sa-cod{display:flex;flex-direction:column;font:400 clamp(38px,11vh,72px)/1.02 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.1em;text-align:center;color:#fff;text-shadow:0 3px 18px rgba(8,2,24,.6);user-select:text;-webkit-user-select:text}
-.sa-k{font:800 15px/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#f1e9ff}
-.sa-in{width:100%;min-height:64px;padding:0 10px;border:0;border-radius:12px;background:#fff;color:#1b0b3a;text-align:center;text-transform:uppercase;font:400 clamp(25px,6vh,38px)/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.05em}
+.sa .ancho .sd-centro{width:clamp(180px,27cqw,380px)}
+.sa-cod{display:flex;flex-direction:column;font:400 clamp(34px,min(21cqh,6.6cqw),92px)/1.04 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.1em;margin-right:-.1em;text-align:center;color:#fff;text-shadow:0 3px 18px rgba(8,2,24,.6);user-select:text;-webkit-user-select:text}
+.sa-k{font:700 clamp(13px,min(4.6cqh,1.8cqw),19px)/1.1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;color:#f1e9ff}
+.sa-in{width:100%;min-height:clamp(52px,16cqh,76px);padding:0 10px;border:0;border-radius:14px;background:#fff;color:#1b0b3a;text-align:center;text-transform:uppercase;font:400 clamp(24px,min(11cqh,2.7cqw),38px)/1 var(--f-display,'MZ Display'),sans-serif;letter-spacing:.05em}
 .sa-in::placeholder{color:#8d80a8}.sa-in:focus-visible{outline:3px solid #ff8fdc;outline-offset:0}
-.sa-que{margin:0;text-align:center;text-wrap:balance;color:#fff;font:800 clamp(17px,3.2vh,22px)/1.2 var(--f-cond,'MZ Cond'),sans-serif}
+.sa-que{margin:0;text-align:center;text-wrap:balance;color:#fff;font:700 clamp(17px,min(7.5cqh,2.3cqw),27px)/1.25 var(--f-cond,'MZ Cond'),sans-serif}
 .sa-que.mal{color:#ffd36a}
-@media (orientation:portrait){.sa-cod{flex-direction:row;gap:.35em;font-size:clamp(34px,11.5vw,64px)}}
-@media (max-height:460px){.sa .sd-centro{width:clamp(196px,30vw,260px)}.sa-in{min-height:52px}}
-@media (max-width:700px) and (min-height:461px),(orientation:portrait) and (min-height:461px){.sa .sd-centro{width:min(100%,340px)}}
-@media (orientation:portrait) and (max-height:700px) and (min-height:461px){.sa .sd-centro{flex-direction:column}.sa .sd-centro .sd-bt{flex:none;width:100%}}
+@container (max-aspect-ratio:19/10){.sa .ancho .sd-fig{max-height:58cqw}}
+/* (de pie, el código y lo que hay que escribir, en su renglón, debajo de los dos) */
+@container (max-width:600px) and (max-aspect-ratio:19/10){.sa .sd-ring.ancho{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;row-gap:clamp(14px,4cqh,34px)}.sa .ancho .sd-centro{grid-area:2/1/3/3;width:100%}.sa .ancho .sd-j.dos{grid-area:1/2}.sa-cod{flex-direction:row;gap:.35em;font-size:11cqw}.sa-in{max-width:340px;font-size:30px}.sa-k{font-size:15px}.sa-que{font-size:20px}}
+/* (de pie, los dos botones del pie se reparten el ancho: «Tengo un código» se partía en dos líneas) */
+@media (orientation:portrait) and (max-width:600px){.sa .pt-acc .lg-btn,.sa .pt-acc .lg-btn.go{flex:1 1 auto;padding-inline:14px;white-space:nowrap}}
 `;
 const css = () => { cssSala(); ponEstilo('sa-css', CSS); };
 // (el código, de cinco en cinco: así se lee, se dice y se escribe mejor)
@@ -56,16 +58,12 @@ const compartir = async (url, T) => {
 export function salaAmigo({ donde, lugar = '', tantos = 12, enlace = '' }) {
   css(); const eu = isEU(), T = (es, e) => (eu ? e : es), yo = { nombre: nombreTuyo(), aspecto: caraTuya() };
   const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: T('Volver', 'Itzuli'), kicker: 'Herri Pilota', titulo: T('Contra un amigo', 'Lagun baten aurka') })}
-    <div class="pt-medio sd-medio">
-      <div class="sd-ring">
-        <div class="sd-j uno"><div class="sd-fig"><img alt="" decoding="async"></div><div class="sd-info"><em></em><b></b><span class="sd-est"></span></div></div>
-        <div class="sd-centro" data-f="centro"></div>
-        <div class="sd-j dos"><div class="sd-info"><em></em><b></b><span class="sd-est"></span></div><div class="sd-fig"><img alt="" decoding="async"></div></div>
-      </div>
-      <p class="sd-nota"></p>
-    </div>`);
+    <div class="pt-medio sd-medio"><div class="sd-ring">
+      ${['uno', 'dos'].map(q => `<div class="sd-j ${q}"><div class="sd-fig"><img alt="" decoding="async"></div><div class="sd-info"><em></em><b></b><span class="sd-est"></span></div></div>`).join('<div class="sd-centro" data-f="centro"></div>')}
+    </div></div>
+    ${ptPie({ info: '<div class="c3-que"><b class="sd-tit"></b><span class="sd-nota"></span></div>' })}`);
   r.classList.add('sd-raiz', 'sa'); r.insertAdjacentHTML('afterbegin', fondo('azul', 'rojo')); r.querySelector('.lg-card').classList.add('pt-pant', 'aj-hp', 'sd'); r.style.zIndex = '30110';
-  const $ = (s) => r.querySelector(s), J1 = $('.sd-j.uno'), J2 = $('.sd-j.dos'), centro = $('[data-f=centro]'), nota = $('.sd-nota');
+  const $ = (s) => r.querySelector(s), J1 = $('.sd-j.uno'), J2 = $('.sd-j.dos'), centro = $('[data-f=centro]'), pie = $('.pt-acc'), tit = $('.sd-tit'), nota = $('.sd-nota');
   let fase = 'elige', L = null, otro = null, otraVersion = false, aviso = '', hecho = false, repite = 0;
   return new Promise((res) => {
     const tecla = (e) => { if (ventanaEncima() !== r) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); atras(); } };
@@ -94,29 +92,29 @@ export function salaAmigo({ donde, lugar = '', tantos = 12, enlace = '' }) {
       if (i.getAttribute('src') !== src) i.src = src; J.querySelector('em').textContent = rot; const b = J.querySelector('b'), n = quien?.nombre || '?'; if (b.textContent !== n) b.textContent = n;
       const e = J.querySelector('.sd-est'); e.className = 'sd-est' + (clsEst ? ' ' + clsEst : ''); if (e.textContent !== est) e.textContent = est;
     };
-    const bt = (k, txt, icono = '', cls = '') => `<button type="button" class="sd-bt ${cls}" data-sa="${k}">${icono}<span>${esc(txt)}</span></button>`;
+    const bt = (k, txt, cls = '') => `<button type="button" class="lg-btn ${cls}" data-sa="${k}">${esc(txt)}</button>`, VS = '<div class="sd-vs" aria-hidden="true">VS</div>', que = (txt, cls = '') => `<p class="sa-que ${cls}" role="status">${esc(txt)}</p>`;
     const pinta = () => {
       if (hecho) return; const e = L?.estado || '', soyInvitado = fase === 'entra' || fase === 'codigo', TU = T('Tú', 'Zu'), AM = T('Tu amigo', 'Zure laguna'), N = otro?.nombre || '';
       // (de azul, el que invita; de colorado, el invitado: en las dos pantallas igual)
       if (soyInvitado) { lado(J1, 'azul', otro, AM, otro ? T('En la sala', 'Aretoan') : '', otro ? 'ok' : ''); lado(J2, 'rojo', yo, TU, ''); } else { lado(J1, 'azul', yo, TU, ''); lado(J2, 'rojo', otro, AM, otro ? T('En la sala', 'Aretoan') : fase === 'invita' ? T('Falta que entre', 'Sartzea falta da') : '', otro ? 'ok' : fase === 'invita' ? 'falta' : ''); }
-      let h = '', n = '';
+      // (h, lo del centro; t y n, lo que toca, abajo a la izquierda; z, sus botones)
+      let h = VS, t = '', n = '', z = '';
       const roto = otraVersion ? T('Uno de los dos tiene el juego sin actualizar. Recargad los dos la página.', 'Bietako batek jokoa eguneratu gabe du. Berritu orria biek.') : e === 'llena' ? T('En esa sala ya hay dos jugando.', 'Areto horretan bi ari dira jada.') : e === 'mal' || aviso === 'mal' ? T('Sin conexión a internet. Se sigue intentando…', 'Internetik gabe. Berriro saiatzen…') : e === 'adios' || aviso === 'adios' ? T('Tu amigo ha cerrado la sala.', 'Zure lagunak aretoa itxi du.') : '';
-      if (fase === 'elige') { h = `<div class="sd-vs" aria-hidden="true">VS</div>${bt('invita', T('Invitar a un amigo', 'Gonbidatu lagun bat'), ICO.enviar, 'go')}${bt('codigo', T('Tengo un código', 'Kode bat daukat'))}`; n = T('Cada uno en su casa, con su móvil o su ordenador. Los dos con las mismas cualidades: gana quien juega mejor.', 'Bakoitza bere etxean, mugikorrarekin edo ordenagailuarekin. Biek ezaugarri berdinak: ondoen jokatzen duenak irabazten du.'); }
-      else if (fase === 'codigo') { h = `<label class="sa-k" for="sa-cod">${T('El código de tu amigo', 'Zure lagunaren kodea')}</label><input id="sa-cod" class="sa-in" maxlength="11" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="·····-·····">${bt('entrar', T('Entrar', 'Sartu'), ICO.jugar, 'go')}`; n = T('Son diez letras y números. Los ve tu amigo en su pantalla al pulsar «Invitar a un amigo».', 'Hamar letra eta zenbaki dira. Zure lagunak «Gonbidatu lagun bat» sakatzean ikusten ditu.'); }
+      if (fase === 'elige') { t = T('Cada uno en su casa', 'Bakoitza bere etxean'); n = T('Mismas cualidades: gana quien juega mejor', 'Ezaugarri berdinak: ondoen jokatzen duenak irabazi'); z = bt('codigo', T('Tengo un código', 'Kode bat daukat')) + bt('invita', T('Invitar', 'Gonbidatu'), 'go'); }
+      else if (fase === 'codigo') { h = `<label class="sa-k" for="sa-cod">${T('El código de tu amigo', 'Zure lagunaren kodea')}</label><input id="sa-cod" class="sa-in" maxlength="11" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="·····-·····">`; t = T('Diez letras y números', 'Hamar letra eta zenbaki'); n = T('Tu amigo los ve al pulsar «Invitar»', 'Zure lagunak «Gonbidatu» sakatzean ikusten ditu'); z = bt('entrar', T('Entrar', 'Sartu'), 'go'); }
       else if (fase === 'invita' || fase === 'empieza') {
-        if (otro && !roto) { h = `<div class="sd-vs" aria-hidden="true">VS</div><p class="sa-que" role="status">${esc(fase === 'empieza' ? T('Empezando…', 'Hasten…') : T(`${N} está en la sala`, `${N} aretoan dago`))}</p>${bt('jugar', T('Jugar', 'Jokatu'), ICO.jugar, 'go')}`; n = `${lugar ? lugar + ' · ' : ''}${T(`a ${tantos} tantos`, `${tantos} tantora`)}`; }
-        else if (roto) h = `<p class="sa-que mal" role="status">${esc(roto)}</p>${bt('invita', T('Abrir otra sala', 'Ireki beste areto bat'), '', 'go')}`;
-        else if (!L?.code || e === 'saludo' || !e) h = `<p class="sa-que" role="status">${T('Abriendo la sala…', 'Aretoa irekitzen…')}</p>`;
-        else { h = `<span class="sa-k">${T('Código de la sala', 'Aretoaren kodea')}</span><div class="sa-cod" data-notr><span>${L.code.slice(0, 5)}</span><span>${L.code.slice(5)}</span></div>${bt('enviar', aviso === 'copiado' ? T('Enlace copiado', 'Esteka kopiatuta') : T('Enviar el enlace', 'Bidali esteka'), ICO.enviar, 'go')}`;
-          n = aviso === 'mano' ? enlaceDe(L) : aviso === 'copiado' ? T('Pégalo en un mensaje a tu amigo. Deja esta pantalla abierta hasta que entre.', 'Itsatsi zure lagunari mezu batean. Utzi pantaila hau irekita sartu arte.') : T('Tu amigo abre el enlace y entra solo. También puede escribir el código. Deja esta pantalla abierta.', 'Zure lagunak esteka ireki eta zuzenean sartzen da. Kodea ere idatz dezake. Utzi pantaila hau irekita.'); }
-      } else {   // (el invitado, llamando o ya dentro)
-        if (roto) h = `<p class="sa-que mal" role="status">${esc(roto)}</p>${bt('codigo', T('Escribir un código', 'Idatzi kode bat'))}`;
-        else if (otro) { h = `<div class="sd-vs" aria-hidden="true">VS</div><p class="sa-que" role="status">${esc(T(`Empieza cuando ${N} pulse «Jugar»`, `${N}(e)k «Jokatu» sakatzean hasiko da`))}</p>`; n = T('Ya estás dentro. Sales a la cancha de colorado.', 'Barruan zaude. Kantxara gorriz aterako zara.'); }
-        else if (e === 'nohay') { h = `<p class="sa-que mal" role="status">${T('No hay nadie en esa sala', 'Ez dago inor areto horretan')}</p>${bt('codigo', T('Escribir otro código', 'Idatzi beste kode bat'))}`; n = T('Tu amigo tiene que tener la sala abierta. Si la abre ahora, entras solo.', 'Zure lagunak aretoa irekita eduki behar du. Orain irekitzen badu, zuzenean sartuko zara.'); }
-        else { h = `<p class="sa-que" role="status">${T('Entrando en la sala de tu amigo…', 'Zure lagunaren aretoan sartzen…')}</p>`; }
-      }
-      if (centro.dataset.h !== h) { centro.dataset.h = h; centro.innerHTML = h; const i = centro.querySelector('.sa-in'); if (i) { i.focus(); i.addEventListener('input', () => { const v = enGrupos(solo(i.value)); if (v !== i.value) i.value = v; i.classList.remove('no'); }); i.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); escrito(); } ev.stopPropagation(); if (ev.key === 'Escape') atras(); }); } else centro.querySelector('.go')?.focus({ preventScroll: true }); }
-      const go = centro.querySelector('[data-sa=jugar]'); if (go) go.disabled = fase === 'empieza'; if (nota.textContent !== n) nota.textContent = n; encaja();
+        if (otro && !roto) { t = fase === 'empieza' ? T('Empezando…', 'Hasten…') : T(`${N} está en la sala`, `${N} aretoan dago`); n = `${lugar ? lugar + ' · ' : ''}${T(`a ${tantos} tantos`, `${tantos} tantora`)}`; z = bt('jugar', T('Jugar', 'Jokatu'), 'go'); }
+        else if (roto) { h = que(roto, 'mal'); z = bt('invita', T('Abrir otra sala', 'Ireki beste areto bat'), 'go'); }
+        else if (!L?.code || e === 'saludo' || !e) h = que(T('Abriendo la sala…', 'Aretoa irekitzen…'));
+        else { h = `<span class="sa-k">${T('Código de la sala', 'Aretoaren kodea')}</span><div class="sa-cod" data-notr><span>${L.code.slice(0, 5)}</span><span>${L.code.slice(5)}</span></div>`; t = aviso === 'copiado' ? T('Enlace copiado', 'Esteka kopiatuta') : T('Manda el enlace a tu amigo', 'Bidali esteka lagunari'); z = bt('enviar', T('Enviar enlace', 'Bidali esteka'), 'go');
+          n = aviso === 'mano' ? enlaceDe(L) : T('Deja esta pantalla abierta hasta que entre', 'Utzi pantaila hau irekita sartu arte'); }
+      } else if (roto) { h = que(roto, 'mal'); z = bt('codigo', T('Escribir un código', 'Idatzi kode bat'), 'go'); }   // (el invitado, llamando o ya dentro)
+      else if (otro) { t = T(`Empieza cuando ${N} pulse «Jugar»`, `${N}(e)k «Jokatu» sakatzean hasiko da`); n = T('Sales a la cancha de colorado', 'Kantxara gorriz aterako zara'); }
+      else if (e === 'nohay') { h = que(T('No hay nadie en esa sala', 'Ez dago inor areto horretan'), 'mal'); t = T('Tu amigo tiene que abrir la sala', 'Zure lagunak aretoa ireki behar du'); n = T('Si la abre ahora, entras directamente', 'Orain irekitzen badu, zuzenean sartuko zara'); z = bt('codigo', T('Escribir otro código', 'Idatzi beste kode bat'), 'go'); }
+      else h = que(T('Entrando en la sala de tu amigo…', 'Zure lagunaren aretoan sartzen…'));
+      if (centro.dataset.h !== h) { centro.dataset.h = h; centro.innerHTML = h; J1.parentElement.classList.toggle('ancho', h !== VS); const i = centro.querySelector('.sa-in'); if (i) { i.focus(); i.addEventListener('input', () => { const v = enGrupos(solo(i.value)); if (v !== i.value) i.value = v; i.classList.remove('no'); }); i.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); escrito(); } ev.stopPropagation(); if (ev.key === 'Escape') atras(); }); } }
+      if (pie.dataset.h !== z) { pie.dataset.h = z; pie.innerHTML = z; if (!centro.querySelector('.sa-in')) pie.querySelector('.go')?.focus({ preventScroll: true }); }
+      const go = pie.querySelector('[data-sa=jugar]'); if (go) go.disabled = fase === 'empieza'; if (tit.textContent !== t) tit.textContent = t; if (nota.textContent !== n) nota.textContent = n; encaja();
     };
     const escrito = () => { const v = solo(centro.querySelector('.sa-in')?.value); if (!CODIGO.test(v)) { nota.textContent = T('El código tiene diez letras y números; no lleva ni O, ni I, ni L, ni 0, ni 1.', 'Kodeak hamar letra eta zenbaki ditu; ez du O, I, L, 0 edo 1.'); return; } abre(false, v, ''); };
     addEventListener('keydown', tecla, true); addEventListener('resize', encaja);

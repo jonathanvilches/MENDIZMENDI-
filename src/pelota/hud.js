@@ -724,10 +724,10 @@ body.textos-grandes .pel-root.avisa .pr-bnom{display:none}@media (max-width:1000
 .pr-b{--bc:#6d2be0;--bl:#8145ea;height:calc(var(--mh,26px) + var(--emo,6px));min-width:calc(var(--mh,26px) + 16px);padding:0 11px;gap:7px;font-size:14px;background:var(--bc)}.pr-desc{--bc:#0b73b4;--bl:#1d7fbd}.pr-bbtn{--bc:#d4147a;--bl:#df1c82}
 .pr-b img,.pr-b svg{width:18px;height:18px}.pr-b svg.pr-fl{width:10px;height:10px;opacity:.9}
 .pr-b:hover,.pr-b:focus-visible,.pr-b:active,.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{background:var(--bl)}   /* (el color, escrito: con color-mix, en un iPhone de antes de 2023 el botón abierto se quedaba sin fondo) */
-.pr-desc{gap:2px}.pr-n{color:inherit;font-size:20px}
+.pr-desc{gap:6px}.pr-n{color:inherit;font-size:20px}
 .pr-bt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:10px;background:rgba(12,5,30,.42);color:#fff;font:800 11px/1 var(--f-body,system-ui),sans-serif;letter-spacing:0;pointer-events:none}
 .pr-desc.pedido{--bc:#58c4ff;--bl:#83d3ff;color:#0c051e}.pr-desc.pedido svg{stroke:#0c051e}.pr-desc.pedido svg circle{fill:#0c051e}.pr-desc.pedido svg path:last-child{stroke:#58c4ff}
-@media (min-width:1240px){.pr-b{font-size:16px;padding:0 13px;gap:8px}.pr-desc{gap:3px}.pr-b img,.pr-b svg{width:20px;height:20px}.pr-b svg.pr-fl{width:11px;height:11px}.pr-n{font-size:23px}}
+@media (min-width:1240px){.pr-b{font-size:16px;padding:0 13px;gap:8px}.pr-b img,.pr-b svg{width:20px;height:20px}.pr-b svg.pr-fl{width:11px;height:11px}.pr-n{font-size:23px}}
 /* (el desplegable de la pelota: debajo de su botón, con la pista de qué se puede hacer y una fila por pelota) */
 .pr-bhoja{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;min-width:200px;max-width:min(300px,calc(100vw - 32px));padding:10px;border-radius:8px;background:rgba(12,5,30,.96);box-shadow:0 12px 30px rgba(0,0,0,.45);flex-direction:column;gap:6px;color:#fff}
 .pr-bola.on .pr-bhoja{display:flex}

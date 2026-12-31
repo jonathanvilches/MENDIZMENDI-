@@ -70,7 +70,7 @@ const CSS_PANTALLA = `
 .pt-pie .c3-info .c3-que b{font:800 clamp(16px,4.4vh,24px)/1.05 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pt-pie .c3-info .c3-que span{display:block;max-width:none;color:#d9cdef;font-size:clamp(12px,3.4vh,16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pt-pie .c3-ronda{flex:none}
-.pt-acc{flex:none;display:flex;align-items:center;gap:10px;min-width:0}
+.pt-acc{flex:none;display:flex;align-items:center;gap:14px;min-width:0}
 .pt-acc .lg-btn{min-height:48px;white-space:nowrap}
 .pt-acc .lg-btn.go{min-width:clamp(170px,24vw,280px);min-height:52px;font-size:clamp(19px,5vh,26px)}
 @media (min-height:600px){.pt-top{min-height:52px}.pt-atras{width:48px;height:48px}.pt-pie{min-height:60px}.pt-acc .lg-btn.go{min-height:58px}}
@@ -86,7 +86,7 @@ const CSS_PANTALLA = `
 .ms-tab:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .ms-tabs.fila{min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.ms-tabs.fila::-webkit-scrollbar{display:none}.ms-tabs.fila .ms-tab{flex:none}
 .ms-tabs.fila{--ai:0px;--ad:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--ai),#000 calc(100% - var(--ad)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--ai),#000 calc(100% - var(--ad)),transparent)}.ms-tabs.fila.viene{--ai:46px}.ms-tabs.fila.sigue{--ad:46px}
-@media (orientation:portrait){.ms-tabs{width:100%}.ms-tabs:not(.fila) .ms-tab{flex:1 1 0;justify-content:center;padding:0 6px}}
+@media (orientation:portrait){.ms-tabs{width:100%}.ms-tabs:not(.fila) .ms-tab{flex:1 1 auto;justify-content:center;padding:0 8px;letter-spacing:.02em;font-size:clamp(12px,3.6vw,18px)}}
 /* de pie: el título, a la medida del ancho y en dos líneas si hace falta; el pie, apilado (lo que toca y, debajo, los botones) */
 @media (orientation:portrait){.pt-tit h2{font-size:clamp(20px,6.4vw,32px);white-space:normal;text-wrap:balance}.pt-pie{flex-direction:column;align-items:stretch;gap:12px}.pt-pie .c3-info{justify-content:center;text-align:center}.pt-pie .c3-info .c3-que{align-items:center;text-align:center}.pt-pie .c3-info .c3-que b,.pt-pie .c3-info .c3-que span{white-space:normal}.pt-acc .lg-btn{flex:1 1 0;min-width:0;white-space:normal;text-wrap:balance;line-height:1.05}.pt-acc .lg-btn.go{flex:1.6 1 0;min-width:0;font-size:clamp(16px,4.6vw,22px)}.pt-der .cp-total small{display:none}.pt-top:not(.tq-top) .pt-der .tq-sede>span:first-child{display:none}}
 `;

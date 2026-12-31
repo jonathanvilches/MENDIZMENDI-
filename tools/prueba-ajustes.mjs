@@ -7,8 +7,9 @@
 //  J4 · las pestañas van también con las flechas del teclado, y al volver a entrar se abre la última;
 //  J5 · tu cara y tu nombre están a la izquierda, y al elegir otra cara en «Tu pelotari» cambia la de aquí;
 //  J6 · lo que se abre desde aquí —Tu pelotari, Perfiles y Ayuda— se cierra y se vuelve a los ajustes, y no a otro sitio; desde la portada y desde el menú;
-//  J7 · la hoja «Mando de consola» se ve entera, con todos sus botones y sin una palabra cortada, y en el ordenador, con la letra grande.
-// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta · SOLO=ordenador|tumbado|pie
+//  J7 · las hojas «Mando de consola» y «Jugar en la tele» se ven enteras, con todos sus botones y sin una palabra cortada, y en el ordenador, con la letra grande.
+//  J8 · «Jugar en la tele» dice los pasos de cada dispositivo —un iPhone, un Android y un Mac—, enteros y sin cortar, también en euskera.
+// Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta · SOLO=ordenador|tumbado|pie|tele
 import { createRequire } from 'module';
 const { chromium } = createRequire(new URL('../package.json', import.meta.url))('playwright');
 const URL0 = process.env.URL || 'http://127.0.0.1:5190', FOTOS = process.env.FOTOS || '', PAG = URL0 + '/?app=pilota', mal = [], errores = [], t0 = Date.now();
@@ -38,16 +39,17 @@ for (const [nom, vw, vh, dedo] of TAMS) {
       for (const g of q.querySelectorAll('.ajh-seg')) { const A = [...g.querySelectorAll('label')].map(e => e.getBoundingClientRect().width); if (Math.max(...A) - Math.min(...A) > 1.5) M.push(`${g.id}: las opciones no miden lo mismo (${A.map(Math.round)})`); if (Math.min(...A) < 43.5) M.push(`${g.id}: opciones de ${Math.round(Math.min(...A))} px de ancho`); }
       return [...new Set(M)]; }, h);
     for (const m of L.slice(0, 5)) falla(`${/mide|opciones/.test(m) ? 'J2' : 'J1'} (${como}, ${h}): ${m}`); if (FOTOS) await p.screenshot({ path: `${FOTOS}/ajustes-${nom}-${como}-${h}.png` }); }
-    // J7: la hoja del mando de consola, entera y sin nada cortado; y en el ordenador, con la letra a su medida (31 dic 2026)
-    for (const h of await hojas()) { await toca(`.aj-hp [data-ajp=${h}]`); if (await p.evaluate(() => !!document.querySelector('.aj-hp .ajh-hoja:not([hidden]) [data-aj=consola]'))) break; }
-    await toca('.aj-hp [data-aj=consola]'); await p.waitForSelector('.ajh-con'); await p.waitForTimeout(700);
+    // J7: la hoja del mando de consola y la de jugar en la tele, enteras y sin nada cortado; y en el ordenador, con la letra a su medida (31 dic 2026)
+    for (const k of ['consola', 'tele']) {
+    for (const h of await hojas()) { await toca(`.aj-hp [data-ajp=${h}]`); if (await p.evaluate((k) => !!document.querySelector(`.aj-hp .ajh-hoja:not([hidden]) [data-aj=${k}]`), k)) break; }
+    await toca(`.aj-hp [data-aj=${k}]`); await p.waitForSelector(k === 'tele' ? '.ajh-tele' : '.ajh-con .ajh-map'); await p.waitForTimeout(700);
     const H = await p.evaluate((baja) => { const M = [], q = document.querySelector('.ajh-con'), tx = (e) => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), T = document.createRange();
       for (const e of q.querySelectorAll('li, p, b, small')) { T.selectNodeContents(e); const r = T.getBoundingClientRect(), c = e.closest('li, p').getBoundingClientRect(); if (r.right > Math.min(c.right, innerWidth) + 1 || r.left < c.left - 1) M.push(`«${tx(e)}» no cabe a lo ancho`); }
       for (const e of q.querySelectorAll('.ajh-map kbd, .ajh-map .gg-joy')) { const r = e.getBoundingClientRect(); if (r.height < 34 || r.width < r.height - 1) M.push(`el botón de «${tx(e.parentElement)}» mide ${Math.round(r.width)} × ${Math.round(r.height)} px`); }
       for (let c = q; c && c !== document.body; c = c.parentElement) if (!baja && c.scrollHeight > c.clientHeight + 1 && /auto|scroll|hidden/.test(getComputedStyle(c).overflowY)) { M.push(`hay que bajar: ${c.scrollHeight} de ${c.clientHeight} px`); break; }
       if (innerWidth >= 1000) for (const e of q.querySelectorAll('.ajh-map li, .ajh-pasos b')) if (parseFloat(getComputedStyle(e).fontSize) < 20) M.push(`«${tx(e)}», demasiado pequeño para el ordenador`); return [...new Set(M)]; }, /grandes/.test(como));
-    for (const m of H.slice(0, 4)) falla(`J7 (${como}, mando de consola): ${m}`); if (FOTOS) await p.screenshot({ path: `${FOTOS}/ajustes-${nom}-${como}-consola.png` });
-    await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.ajh-con')); await p.waitForTimeout(300); };
+    for (const m of H.slice(0, 4)) falla(`J7 (${como}, ${k}): ${m}`); if (FOTOS) await p.screenshot({ path: `${FOTOS}/ajustes-${nom}-${como}-${k}.png` });
+    await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.ajh-con')); await p.waitForTimeout(300); } };
   await abre(); { const H = await hojas(), T = (dedo ? '' : 'mando,') + 'juego,sonido,imagen,ayuda'; if (H.join() !== T) falla(`J1: las pestañas son ${H} y se esperaban ${T}`); }
   await mira('castellano');
   // J4: las flechas
@@ -79,6 +81,21 @@ for (const [nom, vw, vh, dedo] of TAMS) {
   await toca('.pm-pant [data-a=ajustes]'); await toca('.aj-hp [data-ajp=juego]'); await p.waitForTimeout(200); await Promise.all([p.waitForNavigation({ timeout: 120000 }), toca('#ajLang label:has([value=eu])')]); await abre(); if ((await p.evaluate(() => document.querySelector('#ajLang :checked')?.value)) !== 'eu') falla('J3: el euskera no se guarda'); await mira('euskera');
   await ctx.close();
 }
+// J8: jugar en la tele, con los pasos del dispositivo que se tiene en la mano
+if (!process.env.SOLO || process.env.SOLO === 'tele') { const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', AND = 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+  for (const [nom, UA, w, h, dice, no] of [['iPhone', IOS, 844, 390, /Duplicar pantalla.*AirPlay/s, /Enviar pantalla|barra de menús/], ['iPhone', IOS, 390, 844, /Duplicar pantalla.*AirPlay/s, /Enviar pantalla/], ['Android', AND, 360, 640, /Enviar pantalla/, /AirPlay|Apple/], ['Android', AND, 640, 340, /Enviar pantalla/, /AirPlay|Apple/], ['Mac', MAC, 1280, 720, /Duplicar pantalla.*HDMI/s, /Enviar pantalla/]]) for (const l of ['es', 'eu']) {
+    const dedo = nom !== 'Mac', como = `${nom} ${w}×${h}, ${l}`, ctx = await b.newContext({ userAgent: UA, viewport: { width: w, height: h }, hasTouch: dedo, isMobile: dedo }), p = await ctx.newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e => errores.push(`${como}: ${e.message.slice(0, 160)}`));
+    await p.addInitScript((l) => { localStorage.setItem('herripilota-lang', l); localStorage.setItem('herripilota-mando-noofrecer', '1'); }, l);
+    await p.goto(PAG, { timeout: 120000 }); await p.waitForSelector('.hp-jugar'); await p.waitForFunction(() => !document.querySelector('#hp-inicio.hp-carga')); await p.waitForTimeout(500);
+    for (const q of ['.hp-aj', '.aj-hp [data-ajp=imagen]', '.aj-hp [data-aj=tele]']) { await p.waitForSelector(q, { state: 'visible' }); await (dedo ? p.tap(q) : p.click(q)); await p.waitForTimeout(500); }
+    await p.waitForSelector('.ajh-tele'); await p.waitForTimeout(500);
+    const R = await p.evaluate(() => { const M = [], q = document.querySelector('.ajh-tele'), T = document.createRange(), D = q.querySelector('.ajh-dib').getBoundingClientRect(), L = [];
+      for (const e of q.querySelectorAll('b, small, p')) { T.selectNodeContents(e); const r = T.getBoundingClientRect(); L.push([e.textContent.slice(0, 26), r]); if (r.right > innerWidth - 8 || r.left < 8 || r.bottom > innerHeight - 4) M.push(`«${e.textContent.slice(0, 26)}» se sale`); }
+      L.push(['el dibujo', D]); if (D.height < 60) M.push(`el dibujo mide ${Math.round(D.height)} px`);
+      for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) { const a = L[i][1], c = L[k][1]; if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 2 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 2) M.push(`${L[i][0]} y ${L[k][0]} se pisan`); }
+      if (q.scrollHeight > q.clientHeight + 1) M.push(`hay que bajar: ${q.scrollHeight} de ${q.clientHeight} px`); return { M, t: q.textContent }; });
+    for (const m of R.M.slice(0, 4)) mal.push(`J8 (${como}): ${m}`); if (!dice.test(R.t) || no.test(R.t)) mal.push(`J8 (${como}): los pasos no son los de este dispositivo: ${R.t.slice(0, 120)}`);
+    if (FOTOS) await p.screenshot({ path: `${FOTOS}/tele-${nom}-${w}x${h}-${l}.png` }); await ctx.close(); } }
 await b.close();
 console.log('mal ' + (mal.length ? JSON.stringify(mal, null, 1) : '[]')); console.log('errores ' + (errores.length ? JSON.stringify(errores.slice(0, 6), null, 1) : '[]')); console.log(`tiempo ${Math.round((Date.now() - t0) / 1000)} s`);
 process.exit(mal.length || errores.length ? 1 : 0);

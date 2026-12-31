@@ -14,7 +14,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = 
 addEventListener('appinstalled', () => { deferred = null; });
 
 const UA = navigator.userAgent;
-const IOS = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+export const IOS = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const ANDROID = /Android/.test(UA);
 /** ¿Se está jugando desde la app instalada? */
 // (dentro de la app de la tienda cuenta como instalada: nunca se ofrece instalar)

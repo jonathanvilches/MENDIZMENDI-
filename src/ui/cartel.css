@@ -83,7 +83,7 @@
 
 /* DE PIE (o tumbada, la pantalla —fp—, no lo de dentro, que en una pantalla baja es más ancho que alto): los botones, en dos filas a todo el ancho */
 /* (los móviles más estrechos, tumbados: lo mismo, con los botones más juntos por dentro; su letra y su alto no bajan) */
-@container fp (orientation: landscape) and (max-width: 640px) { .fp-mas button { padding: 0 10px; letter-spacing: .02em; } .fp-mas, .fp-sigue, .fp-bts.tres { gap: 6px; } .segs button { padding: 0 7px; letter-spacing: .01em; } .fp .fp-sigue .pel-go { padding: 0 14px; } }
+@container fp (orientation: landscape) and (max-width: 640px) { .fp-mas button { padding: 0 10px; letter-spacing: .02em; } .fp-mas, .fp-sigue, .fp-bts.tres { gap: 6px; } .segs button { padding: 0 9px; letter-spacing: 0; } .fp .fp-sigue .pel-go { padding: 0 14px; } }
 @container fp (orientation: portrait) {
   .fp > * { --fp-u: min(100cqw / 390, 100cqh / 760); }
   .fp-plano { --luz: 104% 62% at 0% 30%; } .fp-plano.rival { --luz: 104% 62% at 100% 30%; }   /* (de pie la pantalla es estrecha: la luz, más ancha, para que las dos lleguen al centro y se mezclen) */
