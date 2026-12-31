@@ -229,7 +229,7 @@ export const KINDS = {
   sanmateo: { name: 'San Mateo', full: 'Feria de San Mateo', k: 'Logroño · septiembre', base: 'mano', fmt: 'ko16', lv: 0.9, global: true, feria: true, donde: 'La Rioja', sede: 'adarraga',
     pueblos: ['Logroño', 'Calahorra', 'Haro', 'Arnedo', 'Nájera', 'Alfaro', 'Santo Domingo', 'Ezcaray', 'Tricio', 'Baños de Río Tobía', 'Lardero', 'Villamediana', 'Cervera', 'Autol', 'Pradejón', 'Fuenmayor'],
     como: { es: 'la feria de Logroño, en septiembre: dieciséis pelotaris de La Rioja mano a mano en el Adarraga. Octavos a 5 tantos, cuartos a 6, semifinales a 7 y la final, a 9.', eu: 'Logroñoko azoka, irailean: Errioxako hamasei pilotari buruz buru Adarragan. Final-zortzirenak 5 tantora, laurdenak 6ra, finalerdiak 7ra eta finala 9ra.' } },
-  gran: { name: 'Gran Txapela de Navarra', full: 'Gran Txapela de Navarra', k: 'El acontecimiento del año', base: 'mano', fmt: 'ko16', lv: 1, global: true, evento: true,
+  gran: { name: 'Gran Txapela de Navarra', corto: 'Gran Txapela', full: 'Gran Txapela de Navarra', k: 'El acontecimiento del año', base: 'mano', fmt: 'ko16', lv: 1, global: true, evento: true,
     como: { es: 'el acontecimiento del año: los dieciséis mejores pelotaris de toda Navarra, mano a mano por eliminatorias. Octavos a 5 tantos, cuartos a 6, semifinales a 7 y la gran final, a 9, con el frontón lleno hasta arriba. Una sola txapela para todo el viejo reino.', eu: 'urteko gertaera handia: Nafarroa osoko hamasei pilotari onenak, buruz buru kanporaketetan. Final-zortzirenak 5 tantora, final-laurdenak 6ra, finalerdiak 7ra eta final handia, 9ra, frontoia beteta dela. Txapela bakarra erresuma zahar osorako.' } },
 };
 /** EL CAMPEONATO, CON SU CATEGORÍA (30 dic 2026; el autor, con su captura del menú: «El manomanista, imagino que será manomanista de aficionados. No puedes jugar al manomanista de primera o de
@@ -1953,7 +1953,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     const candado = (P) => (P.cat ? { lock: P.cat.id, fase: isEU() ? `${P.cat.id === 'primera' ? 'Lehen' : 'Bigarren'} mailakoentzat` : `Para los de ${P.cat.es.toLowerCase()}`, contra: P.faltan ? (isEU() ? `${num(P.faltan)} puntu falta` : `Te faltan ${num(P.faltan)} puntos`) : isEU() ? 'Aukeratu enpresa Zirkuituan' : 'Elige tu empresa en el Circuito', ronda: '' }
       : { lock: P.puesto, fase: isEU() ? `Lehen ${P.puesto}entzat` : `Para los ${P.puesto} primeros`, contra: isEU() ? `${ord(P.pos)} zaude` : `Vas el ${ord(P.pos)} del escalafón`, ronda: '' });
     const torneoItem = (X, a, cls, pairs = false) => { const K = KINDS[X.kind] || KINDS.mano, P = puerta(X.kind, !!(X.past?.length || X.txapelas), nombreTuyo()), C = categoriaCamp(X);
-      return { a, cls, fondo: X.kind, figs: figOf(X, pairs), cat: C ? C[isEU() ? 'eu' : 'es'] : '', tag: esc(C ? C[isEU() ? 'eu' : 'es'] : K.k), tx: X.txapelas || 0, vale: X.vale || VALE, name: esc(K.name), ...estado(X), ...(P.abierto ? {} : candado(P)) }; };
+      return { a, cls, fondo: X.kind, figs: figOf(X, pairs), cat: C ? C[isEU() ? 'eu' : 'es'] : '', tag: esc(C ? C[isEU() ? 'eu' : 'es'] : K.k), tx: X.txapelas || 0, vale: X.vale || VALE, name: esc(K.corto || K.name), ...estado(X), ...(P.abierto ? {} : candado(P)) }; };
     const TC = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}')['navarra:circuito'] || null; } catch (e) { return null; } })(), mC = TC && !TC.done ? yourMatch(TC) : null;
     const items = [
       { a: 'circuito', cls: 'cp-circ', fondo: 'valles', figs: pelotariFig(youName, 'azul', 'fig'), tag: `<span class="pm-cual">${CAT} · </span>${ord(EC.pos)}`, name: isEU() ? 'Zirkuitua' : 'El Circuito',
@@ -2071,7 +2071,7 @@ export function pelotaMenu(T, here = null, T2 = null, o = null, T3 = null, X = [
     // los pies a la misma altura: encima del texto que empieza más arriba y nunca tan arriba que a alguna foto le falte suelo o
     // ancho (pieMinimo). Mismo tamaño, misma altura y en el centro, en cualquier pantalla)
     const titulo = (t) => { const b = t.querySelector('.pm-pie b'); if (!b) return; b.style.fontSize = ''; const w = b.clientWidth, sw = b.scrollWidth;
-      if (sw > w + 1) b.style.fontSize = `${Math.max(13, parseFloat(getComputedStyle(b).fontSize) * w / sw).toFixed(1)}px`; };
+      if (sw > w + 1) b.style.fontSize = `${Math.max(13, parseFloat(getComputedStyle(b).fontSize) * (w - 2) / sw).toFixed(1)}px`; };   // (con dos puntos de aire: justo, el redondeo de la letra lo cortaba)
     const encuadra = () => { const filas = new Map();
       for (const t of r.querySelectorAll('.pm-t[data-f]')) { if (!t.clientWidth) continue; if (!t.classList.contains('pm-m')) titulo(t); filas.set(t.parentElement, [...(filas.get(t.parentElement) || []), t]); }
       for (const f of filas.values()) encuadraFila(f, '.pm-pie');

@@ -732,7 +732,7 @@ body.textos-grandes .pel-root.avisa .pr-bnom{display:none}@media (max-width:1000
 .pr-bhoja{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;min-width:200px;max-width:min(300px,calc(100vw - 32px));padding:10px;border-radius:8px;background:rgba(12,5,30,.96);box-shadow:0 12px 30px rgba(0,0,0,.45);flex-direction:column;gap:6px;color:#fff}
 .pr-bola.on .pr-bhoja{display:flex}
 /* (de pie no caben en fila al lado del marcador: van en columna por el borde izquierdo y la pelota abre su lista a la derecha) */
-@media (max-aspect-ratio:1/1){.pel-rapidos{flex-direction:column;gap:5px}.pel-root .pel-rapidos .pr-b.pr-b{border-radius:6px}.pr-bhoja{left:calc(100% + 8px);top:0}.pr-bnom{display:none}}   /* (de pie, cada casilla suelta, con sus cuatro esquinas; la pelota, sin el nombre: al lado va el consejo y lo pisaba) */
+@media (max-aspect-ratio:1/1){.pel-rapidos{flex-direction:column;gap:5px}.pel-root .pel-rapidos .pr-b.pr-b{border-radius:6px;min-width:44px;padding:0 6px;gap:4px}.pr-bhoja{left:calc(100% + 8px);top:0}.pr-bnom{display:none}}   /* (de pie, cada casilla suelta, con sus cuatro esquinas; la pelota, sin el nombre: al lado va el consejo y lo pisaba; y las tres, igual de anchas, en el hueco que les deja el marcador: el descanso, más ancho, rozaba la carta de quien hace el tanto) */
 .pr-btit{font:400 20px/1.05 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase}
 .pr-bhoja .pb-pista{font:600 var(--fs-xs)/1.3 var(--f-ui,'MZ Texto'),sans-serif;color:#cbbff0}.pr-bhoja .pb-pista:empty{display:none}
 .pr-bhoja .pb-lista{display:flex;flex-direction:column;gap:6px;margin-top:2px}

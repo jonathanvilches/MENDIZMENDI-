@@ -34,6 +34,7 @@ tiendas sale del mismo código, con `__TIENDA__` encendido (`vite.config.js`), y
   de Android hace lo mismo que Esc; vibración en los golpes; pantalla siempre encendida; sin barra de estado.
 - **Siempre en horizontal** y a pantalla completa (Android: `MainActivity.java` y `AndroidManifest.xml`; iOS: `Info.plist`).
 - **Privacidad**: el texto de «Privacidad y créditos» dice que la app funciona sin conexión (en la web, que no lleva rastreadores).
+- **La tele** (31 dic 2026, aún sin hacer): una página web no puede mandar un juego en directo a la tele por su cuenta; una app de iPhone sí (una segunda pantalla por AirPlay). Hoy, en las dos, Ajustes › Imagen › «Jugar en la tele» dice cómo duplicar la pantalla.
 
 ## Lo que tiene que hacer el dueño del juego (no lo puede hacer otra persona por él)
 

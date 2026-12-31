@@ -60,8 +60,6 @@ const CSS = `
 @media (max-height:460px),(max-width:560px){.tp-op{gap:6px;padding-bottom:2px}.tp-b{gap:2px}.tp-caras{display:flex;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:6px 4px 4px}.tp-cara{flex:0 0 58px;scroll-snap-align:center}.tp-col{max-width:46px;height:46px}.tp-col i{width:min(34px,100% - 8px)}}
 @media (max-height:460px) and (min-width:561px){.tp{--fig:max(170px,26%);--hueco:clamp(14px,2.4vw,24px)}.tp-op{gap:2px}.tp-cara{flex-basis:54px}.tp-col{height:44px}.tp-nota{font-size:13px;line-height:1.25}}
 @media (max-height:350px) and (min-width:561px){.tp-nota{display:none}.tp-cara{flex-basis:44px}.tp-caras{padding-block:4px 2px}}
-/* (en una tableta tumbada, las cinco pestañas en euskera dejaban el nombre en una sola letra: van más juntas y el nombre tiene su sitio) */
-@media (max-width:1100px) and (orientation:landscape){.tp .pt-der .ms-tab{padding-inline:9px;letter-spacing:.01em;font-size:clamp(13px,3.6vh,14.5px)}}
 @media (orientation:portrait){.tp .pt-top{display:flex;flex-wrap:wrap}.tp .pt-der{width:100%}}
 @media (max-width:560px){.tp-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.tp-fila{grid-template-columns:minmax(0,1fr);row-gap:2px}.tp-fila .tp-h{display:flex}.tp-fila .tp-h small{margin:0}.tp-col{max-width:44px;height:44px}}
 /* (los ocho colores, siempre en una fila: en un móvil de 360 px el octavo bajaba solo a otra, tres veces, y se comía el sitio del pelotari: no se veía. 28 dic 2026) */

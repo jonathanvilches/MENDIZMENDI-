@@ -40,6 +40,8 @@ const CSS = `
 .pf-niv i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}.pf-niv em{display:block;height:100%;border-radius:3px;background:#ffc94d}
 .pf-bts{position:relative;display:flex}.pf-bts:empty{display:none}.pf-yo .lg-btn{position:relative;min-height:44px;flex:1 1 0;min-width:0;padding-inline:8px;white-space:nowrap}
 /* (con cuatro pestañas, en el móvil tumbado, más prietas: a la izquierda va el nombre) */
+/* (en una tableta tumbada, las cinco en euskera dejaban el nombre en una sola letra: van más juntas y el nombre tiene su sitio) */
+@media (max-width:1100px) and (orientation:landscape){.pf-tabs .ms-tab{padding:0 9px;letter-spacing:.01em;font-size:clamp(13px,3.6vh,14.5px)}}
 @media (max-width:930px) and (orientation:landscape){.pf-tabs{gap:2px}.pf-tabs .ms-tab{padding:0 8px;letter-spacing:.03em}}
 .pf-pane{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,5vh,40px)}.pf-pane[hidden]{display:none}
 .pf-num{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.6vw,24px)}
