@@ -6,7 +6,8 @@
 //  J3 · cada cosa que se cambia se guarda: al volver a abrir el juego, sale como se dejó;
 //  J4 · las pestañas van también con las flechas del teclado, y al volver a entrar se abre la última;
 //  J5 · tu cara y tu nombre están a la izquierda, y al elegir otra cara en «Tu pelotari» cambia la de aquí;
-//  J6 · lo que se abre desde aquí —Tu pelotari, Perfiles y Ayuda— se cierra y se vuelve a los ajustes, y no a otro sitio; desde la portada y desde el menú.
+//  J6 · lo que se abre desde aquí —Tu pelotari, Perfiles y Ayuda— se cierra y se vuelve a los ajustes, y no a otro sitio; desde la portada y desde el menú;
+//  J7 · la hoja «Mando de consola» se ve entera, con todos sus botones y sin una palabra cortada, y en el ordenador, con la letra grande.
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta · SOLO=ordenador|tumbado|pie
 import { createRequire } from 'module';
 const { chromium } = createRequire(new URL('../package.json', import.meta.url))('playwright');
@@ -36,7 +37,17 @@ for (const [nom, vw, vh, dedo] of TAMS) {
       for (const e of document.querySelectorAll('.aj-hp :is(button,.ajh-seg label,label.ajh-fila)')) if (ver(e) && e.getBoundingClientRect().height < 43.5) M.push(`«${tx(e)}» mide ${Math.round(e.getBoundingClientRect().height)} px de alto`);
       for (const g of q.querySelectorAll('.ajh-seg')) { const A = [...g.querySelectorAll('label')].map(e => e.getBoundingClientRect().width); if (Math.max(...A) - Math.min(...A) > 1.5) M.push(`${g.id}: las opciones no miden lo mismo (${A.map(Math.round)})`); if (Math.min(...A) < 43.5) M.push(`${g.id}: opciones de ${Math.round(Math.min(...A))} px de ancho`); }
       return [...new Set(M)]; }, h);
-    for (const m of L.slice(0, 5)) falla(`${/mide|opciones/.test(m) ? 'J2' : 'J1'} (${como}, ${h}): ${m}`); if (FOTOS) await p.screenshot({ path: `${FOTOS}/ajustes-${nom}-${como}-${h}.png` }); } };
+    for (const m of L.slice(0, 5)) falla(`${/mide|opciones/.test(m) ? 'J2' : 'J1'} (${como}, ${h}): ${m}`); if (FOTOS) await p.screenshot({ path: `${FOTOS}/ajustes-${nom}-${como}-${h}.png` }); }
+    // J7: la hoja del mando de consola, entera y sin nada cortado; y en el ordenador, con la letra a su medida (31 dic 2026)
+    for (const h of await hojas()) { await toca(`.aj-hp [data-ajp=${h}]`); if (await p.evaluate(() => !!document.querySelector('.aj-hp .ajh-hoja:not([hidden]) [data-aj=consola]'))) break; }
+    await toca('.aj-hp [data-aj=consola]'); await p.waitForSelector('.ajh-con'); await p.waitForTimeout(700);
+    const H = await p.evaluate((baja) => { const M = [], q = document.querySelector('.ajh-con'), tx = (e) => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), T = document.createRange();
+      for (const e of q.querySelectorAll('li, p, b, small')) { T.selectNodeContents(e); const r = T.getBoundingClientRect(), c = e.closest('li, p').getBoundingClientRect(); if (r.right > Math.min(c.right, innerWidth) + 1 || r.left < c.left - 1) M.push(`«${tx(e)}» no cabe a lo ancho`); }
+      for (const e of q.querySelectorAll('.ajh-map kbd, .ajh-map .gg-joy')) { const r = e.getBoundingClientRect(); if (r.height < 34 || r.width < r.height - 1) M.push(`el botón de «${tx(e.parentElement)}» mide ${Math.round(r.width)} × ${Math.round(r.height)} px`); }
+      for (let c = q; c && c !== document.body; c = c.parentElement) if (!baja && c.scrollHeight > c.clientHeight + 1 && /auto|scroll|hidden/.test(getComputedStyle(c).overflowY)) { M.push(`hay que bajar: ${c.scrollHeight} de ${c.clientHeight} px`); break; }
+      if (innerWidth >= 1000) for (const e of q.querySelectorAll('.ajh-map li, .ajh-pasos b')) if (parseFloat(getComputedStyle(e).fontSize) < 20) M.push(`«${tx(e)}», demasiado pequeño para el ordenador`); return [...new Set(M)]; }, /grandes/.test(como));
+    for (const m of H.slice(0, 4)) falla(`J7 (${como}, mando de consola): ${m}`); if (FOTOS) await p.screenshot({ path: `${FOTOS}/ajustes-${nom}-${como}-consola.png` });
+    await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.ajh-con')); await p.waitForTimeout(300); };
   await abre(); { const H = await hojas(), T = (dedo ? '' : 'mando,') + 'juego,sonido,imagen,ayuda'; if (H.join() !== T) falla(`J1: las pestañas son ${H} y se esperaban ${T}`); }
   await mira('castellano');
   // J4: las flechas

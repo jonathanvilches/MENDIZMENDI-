@@ -62,7 +62,7 @@ for (const sz of sizes.split(',')) {
   await p.evaluate(() => { window.__fh.destroy?.(); document.querySelectorAll('.fb-root').forEach(e => e.remove()); });
   // pelota, en los dos idiomas
   for (const lang of ['es', 'eu']) {
-    await p.evaluate((lang) => { const T = window.__PR.TEXT[lang]; const h = window.__ph = new window.__PH.PelotaHud(document.body, T, { you: 'Ane', rival: 'Garazi' }, true);
+    await p.evaluate((lang) => { const T = window.__PR.TEXT[lang]; const h = window.__ph = new window.__PH.PelotaHud(document.body, T, { you: 'Ane', rival: 'Garazi' });
       h.setScore(14, 12, 'you', T.to(22)); h.energy([{ id: 'a', name: 'Ane', en: 0.7, side: 'you', me: true }, { id: 'b', name: 'Garazi', en: 0.4, side: 'rival' }]); }, lang);
     const P = [['golpe', 'h.hitLabel(T.hit)'], ['gancho', 'h.hitLabel(T.hitGancho || T.hit)'], ['volea', 'h.hitLabel(T.hitVolley || T.hit)'],
       ['juez', 'h.hitLabel(T.hit); h.call(T.matchPoint || "Tanto de partido", T.matchPointSub || "", "", 9)'], ['aviso', 'h.$(".pel-call").classList.remove("on"); h.root.classList.remove("calling"); h.quality(T.quality.perfect, "", "perfect")'], ['consejo', 'h.quality(""); h.tip(T.tipServe || "Toca GOLPE para sacar")']];

@@ -84,7 +84,7 @@
 @container fp (orientation: portrait) {
   .fp-cartel > * { --fp-d: min(100cqw / 354, 100cqh / 400); } .fp-cartel .fp-cab { --fp-d: min(100cqw / 354, var(--fp-u)); }   /* (el título manda en el ancho; las cifras, en el alto) */
   /* (los pelotaris, entre el título y las cifras: se funden antes de llegar a ellas (--cifras, lo que ocupan) y, si sobra alto, quedan en medio; las dos parejas, con las mismas medidas. Las cifras van de su color y encima de la camiseta no se leerían. La casilla, con su final puesto: sin él, a lo que va suelto le cuenta la pantalla entera) */
-  .fp-fig, .fp-fig.rival, .fp-fig.dos { --cima: calc(66 * var(--fp-u) + 2 * var(--fp-chica)); --hay: calc(100% - var(--cima) - var(--cifras, min(40cqw, 35.5%))); --alto: min(var(--hay), 96cqw); grid-area: 1 / 1 / 2 / 2; bottom: auto; top: calc(var(--cima) + (var(--hay) - var(--alto)) / 2); width: 50cqw; height: var(--alto); mask-image: linear-gradient(#000 64%, rgba(0, 0, 0, .86) 72%, rgba(0, 0, 0, .5) 83%, rgba(0, 0, 0, .14) 94%, transparent); } .fp-fig img { top: 0; bottom: auto; height: min(104cqw, 128%); }
+  .fp-fig, .fp-fig.rival, .fp-fig.dos { --cima: calc(max(env(safe-area-inset-top, 0px), 22 * var(--fp-u)) + 44 * var(--fp-u) + 2 * var(--fp-chica)); --hay: calc(100% - var(--cima) - var(--cifras, min(40cqw, 35.5%))); --alto: min(var(--hay), 96cqw); grid-area: 1 / 1 / 2 / 2; bottom: auto; top: calc(var(--cima) + (var(--hay) - var(--alto)) / 2); width: 50cqw; height: var(--alto); mask-image: linear-gradient(#000 64%, rgba(0, 0, 0, .86) 72%, rgba(0, 0, 0, .5) 83%, rgba(0, 0, 0, .14) 94%, transparent); } .fp-fig img { top: 0; bottom: auto; height: min(104cqw, 128%); }
   .fp-fig.dos, .fp-fig.rival.dos { --alto: min(var(--hay), 73cqw); } .fp-fig.dos img { height: min(80cqw, 128%); } .fp-fig.dos img + img { top: 1.5cqw; height: min(76cqw, 122%); }
   .fp-cartel { justify-content: space-between; padding-top: max(env(safe-area-inset-top, 0px), calc(22 * var(--fp-u))); }
   .fp-pie::before { top: calc(-230 * var(--fp-u)); }
@@ -100,10 +100,13 @@
 @container fp (min-aspect-ratio: 19 / 10) {
   .fp-datos:not(.rey) { grid-template: "c c" auto "f k" auto "a l" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); } .fp-asi { grid-template: "h" auto "p" auto "t" minmax(0, 1fr) / minmax(0, 1fr); row-gap: max(6px, var(--junto) - 2 * var(--fp-u)); }
   .fp-datos:not(.rey) .fp-fila:nth-child(n + 5), .textos-grandes .fp-fila:nth-child(n + 4), .rey .fp-lleva p + p { display: none; } .rey .fp-clasif { gap: calc(4 * var(--fp-u)); }
-  .textos-grandes .fp-lleva { display: block; } .textos-grandes .fp-lleva h3 { margin-bottom: 7px; } .textos-grandes .fp-lleva p { display: inline; margin: 0; line-height: 1.45; } .textos-grandes .fp-lleva span { margin-right: calc(14 * var(--fp-u)); }
+}
+/* (lo que te llevas, seguido y no en dos párrafos, tumbado y de pie: con los márgenes de un iPhone la última línea salía cortada. 31 dic 2026) */
+@container fp (min-aspect-ratio: 19 / 10) or (orientation: portrait) {
+  .fp-lleva { display: block; } .fp-lleva h3 { margin-bottom: 7px; } .fp-lleva p { display: inline; margin: 0; line-height: 1.5; } .fp-lleva span { margin-right: calc(16 * var(--fp-u)); } .textos-grandes .fp-lleva p { line-height: 1.45; } .textos-grandes .fp-lleva span { margin-right: calc(14 * var(--fp-u)); }
 }
 /* (con «Textos grandes», ese mismo reparto también en el ordenador) */
 @container fp (min-aspect-ratio: 3 / 2) and (max-aspect-ratio: 19 / 10) {
   .textos-grandes .fp-datos:not(.rey) { grid-template: "c c" auto "f k" auto "a l" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); } .textos-grandes .fp-asi { grid-template: "h" auto "p" auto "t" minmax(0, 1fr) / minmax(0, 1fr); } .textos-grandes .fp-fila:nth-child(n + 5) { display: none; }
 }
-@container fp (orientation: landscape) and (max-height: 345px) { .fp > * { --junto: calc(4 * var(--fp-u)); } .fp-datos { --aire: calc(11 * var(--fp-u)); } [data-ve="datos"] .fp-pie { --aire: calc(11 * var(--fp-u)); } .fp-lleva p { line-height: 1.35; } .fp-lleva { gap: max(6px, var(--junto)); } .fp-fila:nth-child(n + 4) { display: none; } .fp-clasif { gap: 3px; } .textos-grandes .fp-lleva p + p { display: none; } }
+@container fp (orientation: landscape) and (max-height: 345px) { .fp > * { --junto: calc(4 * var(--fp-u)); } .fp-datos { --aire: calc(11 * var(--fp-u)); } [data-ve="datos"] .fp-pie { --aire: calc(11 * var(--fp-u)); } .fp-lleva p { line-height: 1.35; } .fp-fila:nth-child(n + 4) { display: none; } .fp-clasif { gap: 3px; } .textos-grandes .fp-lleva p + p { display: none; } }

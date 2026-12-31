@@ -1000,8 +1000,8 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
 
     // --- pelota, sombra, estela y ayudas
     const ball = this.ball = new T.Group();
-    // (la pelota de verdad: cuero blanco gastado, la costura en ocho y sus puntadas en relieve; y en los frontones muy claros, con su cerco: pelota/bola.js)
-    { const B = bolaMalla(T, C.BALL_R, M), s = cercoMalla(T, C.BALL_R); tinta(() => ponCerco(s, this.cerco = cercoPara(th, TIPO))); this.ballMat = B.mat; ball.add(B.group, s); this.materials?.push(s.material); }
+    // (la pelota de verdad: cuero blanco gastado y la costura en ocho; y en los frontones muy claros, con su cerco: pelota/bola.js)
+    { const B = bolaMalla(T, C.BALL_R, M), s = this.aro = cercoMalla(T, C.BALL_R); tinta(() => ponCerco(s, this.cerco = cercoPara(th, TIPO))); this.ballMat = B.mat; ball.add(B.group, s); this.materials?.push(s.material); }
     g.add(ball);
     this.shadow = new T.Mesh(new T.PlaneGeometry(C.BALL_R * 6, C.BALL_R * 6), new T.MeshBasicMaterial({ color: '#030408', alphaMap: manchaSuave(T), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     this.shadow.name = 'sombra-bola'; this.shadow.renderOrder = 1; this.shadow.rotation.x = -Math.PI / 2; g.add(this.shadow);
@@ -2373,16 +2373,16 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
   }
   /** La pared de rebote, puesta (al acabar el partido) */
   ponRebote() { this.rebQuitado = false; for (const o of this.rebMeshes || []) o.visible = true; }
-  /** Lo grande que se dibuja la pelota, en veces la de verdad: ella, su sombra (showBall) y su estela */
-  tamBola(k) { this.ball.scale.setScalar(k); this.rastro.ancho(k); }
+  /** Lo grande que se dibuja la pelota, en veces la de verdad: ella, su sombra (showBall) y su estela; y lejos, de 0 a 1, cuánto de su cerco lleva: de cerca se ve de sobra y era una mancha alrededor */
+  tamBola(k, lejos = 1) { this.ball.scale.setScalar(k); this.rastro.ancho(k); ponCerco(this.aro, this.cerco * lejos); }
   hideBall() { this.ball.visible = false; this.shadow.visible = false; this.rastro.quita(); }
   // (quieta: la pelota agarrada en la mano para sacar no gira; solo rueda cuando va por su cuenta. El autor, 5 dic 2026: «la
   // pelota no va girando, está estática; solo empieza a moverse una vez que la botamos en el suelo para sacar»)
   showBall(p, glow = 0, quieta = false) {
     const b = this.ball; b.visible = this.shadow.visible = true;
     b.position.set(p.x, p.y, p.z); if (!quieta) { b.rotation.x += 0.25; b.rotation.y += 0.1; }
-    // (con un poco de luz propia, el cuero nunca se queda negro a la sombra o lejos de los focos: la pelota es lo que hay que ver)
-    this.ballMat.emissive.setRGB(0.05 + glow * 0.9, 0.048 + glow * 0.75, 0.044 + glow * 0.2);
+    // (con luz propia del color del cuero —bola.js—, nunca se queda gris a la sombra ni lejos de los focos: la pelota es lo que hay que ver)
+    this.ballMat.emissive.setRGB(0.2 + glow * 0.8, 0.19 + glow * 0.66, 0.165 + glow * 0.1);
     this.shadow.position.set(p.x, 0.012, p.z);
     const s = 1 + Math.min(1.4, Math.max(0, p.y) * 0.32); this.shadow.scale.setScalar(s * this.ball.scale.x); this.shadow.material.opacity = Math.max(0.2, 0.62 / s);   // (pegada al suelo, recogida y oscura; según sube, más ancha y más floja)
     this.rastro.sigue(p);

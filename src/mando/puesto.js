@@ -4,6 +4,7 @@
 // y nada más: no abre direcciones, no escribe código ni lee nada guardado.
 import { PAD, PAD2, botonMovil, palancaMovil, vigilaMovil, palanca2, boton2 } from './pad.js';
 import { ctxActual, seguirMision } from './contextos.js';
+import { tocaMovil } from './control.js';
 import { mueve, clic, rueda, pulsar, aLaVista } from './cursor.js';
 import { PILOTA } from '../util/clave.js';
 const num = (v) => typeof v === 'number' && Number.isFinite(v), hasta = (v, n) => Number.isInteger(v) && v >= 0 && v <= n, texto = (v, n) => v === undefined || (typeof v === 'string' && v.length <= n), corto = (v, n) => Math.max(-n, Math.min(n, v));
@@ -32,7 +33,7 @@ export class Puesto {
   // ---------- lo que manda
   /** Llega algo del móvil */
   oye(m) { if (NUMERADO.has(m.t) && !Number.isSafeInteger(m.s)) return; this.usa(m); }
-  usa(m) { if (!Object.hasOwn(VALE, m.t) || !VALE[m.t](m) || (NUMERADO.has(m.t) && !this.nuevo(m))) return; this[m.t](m); }
+  usa(m) { if (!Object.hasOwn(VALE, m.t) || !VALE[m.t](m) || (NUMERADO.has(m.t) && !this.nuevo(m))) return; if (!this.segundo && (m.d || m.x || m.y || /^(cur|clic|rueda)$/.test(m.t))) tocaMovil(); this[m.t](m); }
   // (por el relevo, lo del móvil puede llegar desordenado: va por dos caminos, cada uno a su paso. De la palanca y de cada botón vale solo lo más nuevo, por su número; si no,
   // un «pulsado» que llegaba después de su «soltar» lo dejaba pulsado. Las pruebas mandan sin número)
   nuevo(m) {

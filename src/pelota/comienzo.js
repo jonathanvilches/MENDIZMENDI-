@@ -63,9 +63,8 @@ export const bola = (dibujo, n, que, i, tres) => `<div class="ini-bola${tres ? '
 /** El sitio de las del rival, que elige después: el hueco de cada una y cuándo salen */
 export const luego = (cuantas, que) => `${'<div class="ini-bola vacia" aria-hidden="true"><i></i></div>'.repeat(cuantas)}<p class="ini-luego">${esc(que)}</p>`;
 
-/** El sorteo del saque, sobre la cancha: las cartas a los lados, el centro para la chapa. o: { azul, rojo: { cartas, pie: [el color, la temporada] }, titulo, porque, lanza, plana } */
+/** El sorteo del saque, sobre la cancha: una carta a cada lado y, entre las dos, el título arriba, la chapa y el botón abajo: un solo bloque, centrado en la pantalla. o: { azul, rojo: { cartas, pie: [el color, la temporada] }, titulo, porque, lanza, plana } */
 export const sorteo = (o) => `<div class="fp sorteo">
-  <div class="ini-mesa">${['azul', 'rojo'].map(c => `<div class="ini-cartas pel-toss-p ${c} ${c === 'azul' ? 'you' : 'rival'}" data-notr>${o[c].cartas}<small>${o[c].pie.map(t => `<u>${esc(t)}</u>`).join('')}</small></div>`).join(`<div class="ini-medio">${cabecera(o.porque, o.titulo)}${o.plana || ''}</div>`)}</div>
-  <div class="fp-pie"><div class="fp-bts"><div class="fp-mas"></div><div class="fp-sigue"><button type="button" class="pel-go pel-toss-go">${esc(o.lanza)}</button></div></div></div></div>`;
+  <div class="ini-mesa">${['azul', 'rojo'].map(c => `<div class="ini-cartas pel-toss-p ${c} ${c === 'azul' ? 'you' : 'rival'}" data-notr>${o[c].cartas}<small>${o[c].pie.map(t => `<u>${esc(t)}</u>`).join('')}</small></div>`).join(`<div class="ini-medio">${cabecera(o.porque, o.titulo)}${o.plana || '<i></i>'}<div class="fp-sigue"><button type="button" class="pel-go pel-toss-go">${esc(o.lanza)}</button></div></div>`)}</div></div>`;
 /** El título del cartel, a otra cosa (el sorteo: ya se sabe quién saca) */
 export function cambiaTitulo(el, kick, titulo) { const c = el.querySelector('.fp-cab'), n = document.createElement('div'); n.innerHTML = cabecera(kick, titulo); n.firstChild.setAttribute('aria-live', 'polite'); c.replaceWith(n.firstChild); }

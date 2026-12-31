@@ -1,10 +1,10 @@
-// La pelota de la pelota a mano, como las de verdad: cuero blanco curtido por el uso —el polvo del suelo, el verde y el gris que se le pegan de las paredes, el poro— con su
-// marca de tinta, y la costura en forma de ocho: un hilo fino que apenas asoma, cosido en onda y hundido en el cuero. Todo va pintado en la esfera, con su relieve, y no en
+// La pelota de la pelota a mano, como las de verdad: cuero blanco hueso, liso y curtido por el uso —el poro fino, algún roce y el verde que se le pega de las paredes— con su
+// marca de tinta, y la costura en forma de ocho: los dos cueros, que asoman un poco, y el hilo tostado que los cose en zigzag. Todo va pintado en la esfera, con su relieve, y no en
 // piezas aparte: así nada sobresale del borde y, de lejos, la costura se funde con el cuero como en una pelota de verdad (31 dic 2026; el autor: «La pelota es muy poco real
-// ahora» y «se ve demasiado la costura en el juego»: eran un tubo oscuro y 108 puntadas gordas en relieve, que a diez metros seguían marcándose y centelleaban al girar).
+// ahora» y «se ve demasiado la costura en el juego»; y, con el cuero gris a manchas y la costura como una grieta de piedra, «la pelota no me gusta»: se rehízo con sus fotos delante).
 // En dibujo (SVG), para los menús y el cestaño, la misma pelota.
 import { QUALITY } from '../util/quality.js';
-const CUERO = '#f1ede2', CUERO_OSCURO = '#c3bcaa', HILO = '#a8946f', SURCO = '#8f8470', TINTA = '#2a2420';
+const CUERO = '#f5f1e6', CUERO_OSCURO = '#cfc5aa', HILO = '#b08a52', SURCO = '#8a744c', TINTA = '#2a2420';
 // el color de la pelota para comprobar que se ve contra las paredes (fronton.js): el del cuero
 export const COLOR_BOLA = CUERO;
 // LA PELOTA, SIEMPRE BLANCA Y DESGASTADA (30 dic 2026; el autor, con dos fotos: «asegúrate de revisar que no haya pelotas de color marrón. Las pelotas siempre suelen ser de color blanco, desgastado»).
@@ -24,6 +24,17 @@ export function cercoPara(look, tipo) {
 // la costura sobre una esfera de radio 1: la curva del ocho (la de las pelotas de béisbol y de tenis), en t de 0 a 2π
 const B = 0.27, K = 2 * Math.sqrt(B * (1 - B));
 const curva = (t) => [(1 - B) * Math.cos(t) + B * Math.cos(3 * t), (1 - B) * Math.sin(t) - B * Math.sin(3 * t), K * Math.sin(2 * t)];
+
+// (lo que se ve de ella de frente, girada como en las fotos del autor —una herradura y otro trozo que asoma por detrás—, en trozos de puntos de −1 a 1 con y hacia abajo; el hilo, en zigzag)
+function costuraVista(onda) {
+  const N = 176, [cx, sx, cy, sy] = [Math.cos(-0.6), Math.sin(-0.6), Math.cos(0.3), Math.sin(0.3)], P = [], trozos = [];
+  for (let i = 0; i < N; i++) { const [a, b, c] = curva(i / N * Math.PI * 2), x = b * cy + c * sy, z = c * cy - b * sy; P.push([x, a * cx - z * sx, a * sx + z * cx]); }
+  let L = null; for (let i = 0; i <= N; i++) { const [x, y, z] = P[i % N], q = P[(i + 1) % N];
+    if (z < 0.05) { L = null; continue; }
+    if (!L) trozos.push(L = []);
+    const dx = q[0] - x, dy = q[1] - y, m = Math.hypot(dx, dy) || 1, s = (i % 2 ? 1 : -1) * onda * Math.min(1, z * 1.6); L.push([x - dy / m * s, -(y + dx / m * s)]); }
+  return trozos;
+}
 
 // LA PELOTA PINTADA: el color y el relieve, a la vez, en la proyección de la esfera (equirectangular). Píxel a píxel, sin lienzo: en el iPhone, cuando Safari se queda sin
 // memoria para lienzos (tiene un tope para todos juntos), un lienzo nuevo sale vacío sin avisar, la textura sube en negro y la pelota se veía negra (el autor, 19 dic 2026:
@@ -51,21 +62,21 @@ function pinta() {
     for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(H - 1, cy + ry); y++) for (let u = Math.floor(cx - rx); u <= cx + rx; u++) {
       const o = y * W + ((u % W) + W) % W, k = o * 3, dx = PT[k] - c[0], dy = PT[k + 1] - c[1], dz = PT[k + 2] - c[2], q = Math.sqrt(dx * dx + dy * dy + dz * dz); if (q < cerca[o]) { cerca[o] = q; lado[o] = dx * nx + dy * ny + dz * nz; por[o] = L[i]; } }
   }
-  const claro = hex(CUERO), hueso = [214, 202, 174], polvo = [158, 151, 136], verde = [140, 158, 142], hilo = hex(HILO), surco = hex(SURCO), poro = [120, 113, 98], ONDAS = Math.round(largo / 0.125);
+  const claro = hex(CUERO), hueso = [230, 219, 194], roce = [180, 172, 150], verde = [150, 176, 156], hilo = hex(HILO), surco = hex(SURCO), poro = [142, 128, 98], ONDAS = Math.round(largo / 0.15);
   for (let o = 0; o < n; o++) {
     const k = o * 3, x = PT[k], y = PT[k + 1], z = PT[k + 2], c = [claro[0], claro[1], claro[2]], mezcla = (q, a) => { for (let e = 0; e < 3; e++) c[e] += (q[e] - c[e]) * a; };
-    // el cuero: marfil por donde más se agarra, el polvo del suelo en manchas y, a trozos, el verde de las paredes; y el poro, fino y repartido a corros
-    const g = ruido(x * 1.7 + 9, y * 1.7 + 4, z * 1.7 + 2), m = ruido(x * 4.3 + 31, y * 4.3 + 7, z * 4.3 + 19) * 0.62 + ruido(x * 11 + 3, y * 11 + 40, z * 11 + 8) * 0.38, v = ruido(x * 2.6 + 51, y * 2.6 + 17, z * 2.6 + 33), p = ruido(x * 46 + 5, y * 46 + 60, z * 46 + 70), fino = ruido(x * 90 + 80, y * 90 + 12, z * 90 + 44);
-    mezcla(hueso, 0.34 * suave(0.35, 0.8, g)); mezcla(polvo, 0.34 * suave(0.46, 0.8, m)); mezcla(verde, 0.32 * suave(0.6, 0.84, v) * (0.4 + 0.6 * m)); mezcla(poro, 0.26 * suave(0.66, 0.88, p) * suave(0.3, 0.7, m + (g - 0.5) * 0.5));
-    let h = (fino - 0.5) * 0.06 - 0.1 * suave(0.66, 0.88, p);
-    // la costura: los dos cueros se hunden hacia la junta, que guarda la suciedad, y el hilo la cruza en onda, casi del color del cuero
-    const q = cerca[o]; if (q < ANCHO) { const s = lado[o], onda = 0.017 * Math.sin((por[o] / largo) * Math.PI * 2 * ONDAS), th = 1 - suave(0.006, 0.017, Math.abs(s - onda)), junta = 1 - suave(0.004, 0.013, Math.abs(s));
-      mezcla(polvo, 0.2 * (1 - suave(0.02, 0.09, q))); mezcla(surco, 0.45 * junta); mezcla(hilo, 0.62 * th * (0.8 + 0.4 * fino)); h += -1.1 * (1 - suave(0, 0.055, q)) + 0.75 * th; }
-    const luz = 1 + (fino - 0.5) * 0.05; col[k] = c[0] * luz; col[k + 1] = c[1] * luz; col[k + 2] = c[2] * luz; alto[o] = h;
+    // el cuero: blanco hueso, más tostado por donde más se agarra; el verde de las paredes en dos o tres roces, el sucio apenas, y el poro, fino y repartido a corros
+    const g = ruido(x * 1.5 + 9, y * 1.5 + 4, z * 1.5 + 2), m = ruido(x * 5 + 31, y * 5 + 7, z * 5 + 19) * 0.6 + ruido(x * 14 + 3, y * 14 + 40, z * 14 + 8) * 0.4, v = ruido(x * 1.9 + 51, y * 1.9 + 17, z * 1.9 + 33), p = ruido(x * 58 + 5, y * 58 + 60, z * 58 + 70), fino = ruido(x * 90 + 80, y * 90 + 12, z * 90 + 44);
+    mezcla(hueso, 0.55 * suave(0.3, 0.8, g)); mezcla(roce, 0.2 * suave(0.52, 0.8, m)); mezcla(verde, 0.42 * suave(0.66, 0.86, v) * suave(0.3, 0.62, m)); mezcla(poro, 0.34 * suave(0.72, 0.9, p) * suave(0.34, 0.66, g * 0.5 + m * 0.5));
+    let h = (fino - 0.5) * 0.02 - 0.05 * suave(0.72, 0.9, p);
+    // la costura: los dos cueros se levantan un poco al juntarse, a bocados —uno donde el otro baja, por el tirón de cada puntada—, y el hilo los cruza en zigzag, tostado y con su sombra
+    const q = cerca[o]; if (q < ANCHO) { const s = lado[o], f = (por[o] / largo) * Math.PI * 2 * ONDAS, onda = 0.021 * Math.asin(0.98 * Math.sin(f)) / 1.37, th = 1 - suave(0.0075, 0.0155, Math.abs(s - onda)), sombra = 1 - suave(0.01, 0.032, Math.abs(s - onda)), labio = suave(0, 0.014, Math.abs(s)) * (1 - suave(0.02, 0.05, Math.abs(s))) * (0.72 + 0.28 * Math.sin(f) * -Math.sign(s));
+      mezcla(hueso, 0.45 * (1 - suave(0.03, ANCHO, q))); mezcla(surco, 0.34 * sombra); mezcla(claro, 0.3 * labio * (1 - th)); mezcla(hilo, 0.9 * th * (0.86 + 0.28 * fino)); h += 0.7 * labio - 0.35 * sombra + 0.85 * th; }
+    const luz = 1 + (fino - 0.5) * 0.03; col[k] = c[0] * luz; col[k + 1] = c[1] * luz; col[k + 2] = c[2] * luz; alto[o] = h;
   }
   // (rozaduras: rayitas finas, de los golpes contra la pared; y la marca de tinta de quien la eligió, una cruz pequeña a boli)
   const pon = (x, y, c, a) => { y = Math.round(y); if (y < 0 || y >= H) return; const k = (y * W + ((Math.round(x) % W) + W) % W) * 3; for (let e = 0; e < 3; e++) col[k + e] += (c[e] - col[k + e]) * a; }, E = W / 512;
-  for (let i = 0; i < 22; i++) { const x = dado(i, 1, 5) * W, y = H * (0.22 + dado(i, 2, 5) * 0.56), a = dado(i, 3, 5) * Math.PI, l = (3 + dado(i, 4, 5) * 9) * E; for (let t = 0; t <= l; t += 0.7) pon(x + Math.cos(a) * t, y + Math.sin(a) * t, poro, 0.22 * (1 - t / l)); }
+  for (let i = 0; i < 22; i++) { const x = dado(i, 1, 5) * W, y = H * (0.22 + dado(i, 2, 5) * 0.56), a = dado(i, 3, 5) * Math.PI, l = (3 + dado(i, 4, 5) * 9) * E; for (let t = 0; t <= l; t += 0.7) pon(x + Math.cos(a) * t, y + Math.sin(a) * t, roce, 0.4 * (1 - t / l)); }
   const tinta = hex(TINTA), mx = W * 0.47, my = H * 0.52; for (let v = -6 * E; v <= 6 * E; v++) for (let u = -6 * E; u <= 6 * E; u++) { const d = Math.min(Math.abs(u) <= 4.6 * E ? Math.abs(v + u * 0.12) : 9, Math.abs(v) <= 4.2 * E ? Math.abs(u - v * 0.1) : 9) / E; const a = Math.max(0, Math.min(1, 1.25 - d)) * 0.82; if (a) pon(mx + u, my + v, tinta, a); }
   // (del relieve, hacia dónde mira cada punto. Las filas, al revés: en una textura de datos la primera es la de abajo)
   const px = new Uint8Array(n * 4), rl = new Uint8Array(n * 4), F = W / 512 * 0.9;
@@ -85,7 +96,8 @@ function textura(T, px, color) {
  *  M: la fábrica de materiales de quien la usa (la de la cancha guarda sus materiales para soltarlos al final) */
 export function bolaMalla(THREE, R, M = (o) => new THREE.MeshStandardMaterial(o)) {
   const T = THREE, group = new T.Group(), { px, rl } = pinta();
-  const mat = M({ color: '#ffffff', map: textura(T, px, true), normalMap: textura(T, rl, false), roughness: 0.74, metalness: 0, emissive: '#000000' });
+  const mat = M({ color: '#ffffff', map: textura(T, px, true), normalMap: textura(T, rl, false), roughness: 0.6, metalness: 0, emissive: '#000000' });
+  mat.emissiveMap = mat.map;   // (la luz propia que le pone la cancha, con el color del cuero: a la sombra sigue siendo blanca y no gris azulada)
   const bola = new T.Mesh(new T.SphereGeometry(R, 40, 28), mat); bola.castShadow = true; group.add(bola);
   return { group, mat };
 }
@@ -105,9 +117,16 @@ export function cercoMalla(T, R) {
 let nSvg = 0;
 export function bolaSVG(trazo = '') {
   const id = 'bc' + (++nSvg);   // (cada dibujo con su degradado: si se quita uno de la página, los demás no se quedan sin él)
-  // (la costura vista de frente: dos arcos que se miran, finos, con el hilo en onda)
-  const arco = (s) => { let d = ''; for (let i = 0; i <= 44; i++) { const t = -1.15 + (i / 44) * 2.3, x = 16 + s * (9.6 - 4.4 * Math.cos(t)) + Math.sin(i * 1.45) * 0.42, y = 16 + 11 * Math.sin(t); d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } return d; };
-  return `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="${id}" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fdfcf7"/><stop offset=".7" stop-color="${CUERO}"/><stop offset="1" stop-color="${CUERO_OSCURO}"/></radialGradient></defs>`
+  const d = costuraVista(0.035).map(L => L.map(([x, y], i) => (i ? 'L' : 'M') + (16 + 13 * x).toFixed(1) + ' ' + (16 + 13 * y).toFixed(1)).join('')).join('');
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="${id}" cx="38%" cy="32%" r="74%"><stop offset="0" stop-color="#fffdf6"/><stop offset=".6" stop-color="${CUERO}"/><stop offset="1" stop-color="${CUERO_OSCURO}"/></radialGradient></defs>`
     + `<circle cx="16" cy="16" r="13" fill="url(#${id})"${trazo ? ` stroke="${trazo}" stroke-width="2.5"` : ''}/>`
-    + `<path d="${arco(-1)}${arco(1)}" stroke="${HILO}" stroke-opacity=".8" stroke-width=".9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    + `<path d="${d}" stroke="${HILO}" stroke-width=".6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+/** La misma pelota en un lienzo —la de las caras de la chapa—: centro x, y y radio r */
+export function bolaLienzo(g, x, y, r) {
+  const f = g.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r * 1.1); f.addColorStop(0, '#fffdf6'); f.addColorStop(0.6, CUERO); f.addColorStop(1, CUERO_OSCURO);
+  g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = HILO; g.lineWidth = r * 0.05; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+  for (const L of costuraVista(0.03)) L.forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](x + u * r, y + v * r));
+  g.stroke();
 }

@@ -8,6 +8,8 @@
 //  · I5 el polvo de un bote sale, se ve y se va; y la estela de la pelota se quita cuando se guarda la pelota;
 //  · I6 lo que cuesta: cuántos dibujos de más por imagen y cuánta memoria de más, con su tope en el móvil;
 //  · I8 los pájaros, solo al aire libre: tienen dónde posarse, vuelan cuando la grada celebra, ninguno cruza la cancha a la altura de la pelota y de noche no están;
+//  · I9 la pelota se ve: en el peloteo nunca baja de 2,6 puntos de pantalla en el móvil ni de 3,6 en el ordenador, sin pasar de 18,5 cm ni cambiar de tamaño a golpes; en la mano, la de verdad;
+//    y con luz propia, que a la sombra no se vuelva gris (31 dic 2026: jugando medía 1,3, y «la pelota no me gusta»: la cuenta del tamaño se hacía con otra cámara);
 //  · I7 a quien pide «menos movimiento» no se le mueve ni la cámara borrosa ni las motas.
 // Uso: URL=http://127.0.0.1:5197 [Q=low|high] node tools/prueba-imagen.mjs [id…]   (con npx vite)   VER=carpeta: deja las fotos. Acaba con «mal []» y «errores []»
 import { chromium } from 'playwright-core'; import fs from 'fs';
@@ -39,6 +41,12 @@ for (const q of CALIDADES) for (const id of ids) {
     Object.assign(D, { dentro, superficie: !!C.superficie, tratados: C.oclusion?.materiales || 0, memoria: C.oclusion ? C.oclusion.tex.image.data.length / 1048576 : 0, cieloLuz: !!rt.cieloLuz, luzCielo: low ? rt.cieloLuz?.sonda?.intensity || 0 : (scene.environment || rt.scene.environment) ? 1 : 0,
       sombraSol: C.sombraSol ? !!C.sombraSol.hecha : null, reflejo: C.reflejo ? !!C.reflejo.on : null, pulido: !!C.pulido, acabado: !!rt.post?.on, polvo: !!C.polvo, rastro: !!C.rastro, nubes: !!nubes?.mesh && visible(nubes.mesh) });
     paso(900, () => g.phase === 'rally' && (g.rally?.hits || 0) >= 2); D.fase = g.phase; D.mov = rt.post?.mov ?? 0;
+    // ---- I9: la pelota, tal como se ve en la pantalla durante el peloteo: lo que mide en puntos, lo que mide en la cancha y lo que cambia de una imagen a otra; y en la mano, la de verdad
+    { const V = new T.Vector3(), { BALL_R } = (await import('/src/pelota/rules.js')).COURT, O = D.bola = { min: 99, donde: '', max: 0, salto: 0, mano: 0, n: 0 }; let ka = 0;
+      for (let i = 0; i < 500 && O.n < 240; i++) { paso(1); if (g.phase !== 'rally' || !C.ball.visible || (g.rally?.serve && g.rally.hits <= 1 && g.phaseT < 0.4)) { ka = 0; continue; }
+        const k = C.ball.scale.x, d = Ma.cam.position.distanceTo(C.ball.getWorldPosition(V)), pt = BALL_R * k * innerHeight / (d * Math.tan(Ma.cam.fov * Math.PI / 360)); O.n++; if (pt < O.min) { O.min = +pt.toFixed(2); O.donde = `a ${d.toFixed(0)} m de la cámara`; } O.max = Math.max(O.max, BALL_R * 2 * k); if (ka) O.salto = Math.max(O.salto, Math.abs(k / ka - 1)); ka = k; }
+      paso(2400, () => g.phase === 'serveWait' && g.phaseT > 0.5 && Ma.bolaEn === 'mano'); O.mano = Ma.bolaEn === 'mano' ? BALL_R * 2 * C.ball.scale.x : 0; const m = C.ballMat; O.luz = m.emissiveMap === m.map && m.emissive.r >= 0.15;
+      paso(900, () => g.phase === 'rally' && (g.rally?.hits || 0) >= 2); }
     // ---- I3: el color y el grano de cada superficie, con lo añadido y sin ello. Una foto pequeña, sin el acabado
     const W = 160, H = 100, tela = new T.WebGLRenderTarget(W, H, { samples: 0 }), ve = new T.PerspectiveCamera(30, W / H, 0.05, 400), px = new Uint8Array(W * H * 4), cg = C.group; cg.updateMatrixWorld(true);
     const foto = (desde, hacia) => { ve.position.copy(cg.localToWorld(new T.Vector3(...desde))); ve.lookAt(cg.localToWorld(new T.Vector3(...hacia))); ve.updateMatrixWorld(true); R.setRenderTarget(tela); R.render(scene, ve); R.readRenderTargetPixels(tela, 0, 0, W, H, px); R.setRenderTarget(null);
@@ -70,6 +78,7 @@ for (const q of CALIDADES) for (const id of ids) {
   ok(r.quemado < 6, `${S} I4 quemado, ${r.quemado} %`); ok(r.polvoSale && r.polvoSeVa && r.rastroSeVa, `${S} I5 el polvo sale (${r.polvoSale}) y se va (${r.polvoSeVa}); la estela se va (${r.rastroSeVa})`);
   ok(r.dentro ? !r.pajaros : r.pajaros?.cuantos >= 3 && r.pajaros.sitios > r.pajaros.cuantos && r.pajaros.vuelan === r.pajaros.cuantos && r.pajaros.vuelven && !r.pajaros.dentro && r.pajaros.salto < 26 && !r.pajaros.noche, `${S} I8 los pájaros: ${JSON.stringify(r.pajaros ?? null)}`);
   ok(r.dibujos[1] <= 4 && (!low || r.memoria <= 2), `${S} I6 ${r.dibujos[0]} dibujos, ${r.dibujos[1]} de lo añadido; ${r.memoria.toFixed(2)} MB`); if (quieto) ok(!r.mov, `${S} I7 menos movimiento: ${r.mov}`);
+  { const B = r.bola; ok(B.n > 100 && B.min >= (low ? 2.6 : 3.6) && B.max <= 0.185 && B.salto < 0.2 && Math.abs(B.mano - 0.063) < 0.002 && B.luz, `${S} I9 la pelota: ${B.min} puntos lo menos (${B.donde}), ${(B.max * 100).toFixed(1)} cm lo más, ${(B.salto * 100).toFixed(1)} % de cambio por imagen, ${(B.mano * 100).toFixed(1)} cm en la mano${B.luz ? '' : ', sin luz propia'} (${B.n})`); }
   await cx.close();
 }
 await b.close(); console.log('mal', JSON.stringify(mal, null, 1)); console.log('errores', JSON.stringify(errores), 'tiempo', Math.round((Date.now() - T0) / 1000), 's'); process.exit(mal.length || errores.length ? 1 : 0);

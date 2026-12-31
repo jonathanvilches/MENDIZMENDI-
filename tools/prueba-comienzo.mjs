@@ -5,15 +5,15 @@
 //   I1 ningún texto pisa a otro, ni a una carta, ni al botón de al lado     I2 nada se sale ni se corta, ni una palabra por la mitad     I3 la letra, de 12 px o más, y los botones, de 38 px o más
 //   I4 la composición: el mismo margen a los dos lados; las dos cartas, igual de grandes, a la misma altura y a la misma distancia de su lado; el título, en el centro; los dos datos, uno a cada
 //      lado; y aire entre bloque y bloque     I5 se aprovecha la pantalla: las cartas llenan el alto que hay o el ancho que les toca
-//   I6 de un paso a otro, lo que se repite no se mueve: la carga y la ventana de antes, con las cartas, el título y los datos en el mismo sitio; y el botón que manda, siempre en el suyo
+//   I6 de un paso a otro, lo que se repite no se mueve: la carga y la ventana de antes, con las cartas, el título y los datos en el mismo sitio; y el botón que manda, siempre en el suyo (en el sorteo, en el centro: I4)
 //   I7 el aire («en euskera todavía el texto se junta demasiado… que respire todo el diseño, tanto en euskera como en castellano»): entre dos textos, seis décimas de la letra como poco, y seis
 //      píxeles entre un texto y una carta o un botón que no es suyo     I8 el azul y el rojo se funden, sin línea ni corte («da igual, si hay líneas, colores, todas las transiciones tienen que ser muy suaves»)
-// Con npx vite. Por partes: TAM=844x390,390x844 · CASO=previa,material · FOTOS=carpeta guarda una imagen de cada uno.
+// Con npx vite. Por partes: TAM=844x390,390x844 (con una i detrás, con los márgenes de un iPhone: la muesca a los lados y la raya de abajo) · CASO=previa,material · FOTOS=carpeta guarda una imagen de cada uno.
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { TINTA, escalon } from './tinta.mjs';
 const URL = (process.env.URL || 'http://127.0.0.1:5197').replace(/\/$/, ''), FOTOS = process.env.FOTOS || '', mal = [], errores = [];
-const TAM = (process.env.TAM || '844x390,740x330,667x331,568x320,932x430,390x844,390x664,360x640,320x568,430x932,1024x768,768x1024,1280x720,1366x650,1920x1080').split(',');
+const TAM = (process.env.TAM || '844x390i,390x844i,844x390,740x330,667x331,568x320,932x430,390x844,390x664,360x640,320x568,430x932,1024x768,768x1024,1280x720,1366x650,1920x1080').split(',');
 const BASE = ['carga', 'carga-larga', 'carga-parejas', 'previa', 'previa-torneo', 'previa-larga', 'previa-parejas', 'previa-rey', 'previa-reto', 'ops', 'ops-reglas', 'ops-guia', 'material', 'material-tres', 'sorteo', 'sorteo-largo', 'sorteo-cae'];
 const TODOS = [...BASE, ...BASE.map(c => `${c}:eu`), ...['alto-contraste', 'textos-grandes'].flatMap(m => ['previa', 'previa-larga', 'previa-parejas', 'ops', 'material-tres', 'sorteo'].map(c => `${c}:eu:${m}`))], pide = process.env.CASO ? process.env.CASO.split(',') : null;
 const CASOS = pide ? TODOS.filter(c => pide.includes(c.split(':')[0]) || pide.includes(c)) : TODOS;
@@ -68,7 +68,13 @@ const mide = () => {
   K.forEach((a, i) => { if (a.x0 < 4 || a.x1 > W - 4 || a.y0 < 3 || a.y1 > H - 4) mal.push(`I2 carta fuera (${[a.x0, a.x1, a.y0, a.y1].map(Math.round)})`); K.slice(i + 1).forEach(b => { if (toca(a, b)) mal.push('I1 dos cartas montadas'); }); });
   // I4: los márgenes, las cartas y el centro
   const junto = (que, a, b, h = 2) => { if (Math.abs(a - b) > h) mal.push(`I4 ${que}: ${Math.round(a)} y ${Math.round(b)}`); }, P = $('.fp-bts, .ini-espera').map(caja)[0], tit = T.filter(t => t.el.matches('h2')), solo = !!document.querySelector('.fp.solo'), manda = $('.fp-sigue .pel-go').map(caja)[0];
-  junto('márgenes distintos a los lados', P.x0, W - P.x1, 1); if (manda) junto('el botón que manda no llega a su margen', manda.x1, P.x1, 1);
+  if (P) { junto('márgenes distintos a los lados', P.x0, W - P.x1, 1); if (manda) junto('el botón que manda no llega a su margen', manda.x1, P.x1, 1); }
+  // (el sorteo, un solo bloque en el centro de la pantalla: 31 dic 2026, «está todo muy arriba y mal alineado». El mismo aire arriba que abajo; tumbado, el título empieza con las cartas y el botón acaba con sus rótulos; y el botón, en el centro)
+  if (document.querySelector('.fp.sorteo')) { const pies = T.filter(t => t.el.closest('.ini-cartas > small')), abajo = Math.max(manda.y1, ...pies.map(t => t.y1)), arriba = Math.min(...K.map(k => k.y0), ...tit.map(t => t.y0)), cima = Math.min(...T.filter(t => t.el.closest('.fp-cab')).map(t => t.y0)), q = document.querySelector('.gana') ? 9 : 0;
+    junto('el botón no está en el centro', (manda.x0 + manda.x1) / 2, W / 2, 1); if (!pie) { junto('más aire arriba que abajo, o al revés', arriba, H - abajo, H * 0.035 + q); junto('el título no empieza a la altura de las cartas', cima, K[0].y0, 14 + q); junto('el botón no acaba a la altura de los rótulos', manda.y1, Math.max(...pies.map(t => t.y1)), 12); }
+    else junto('más aire arriba que abajo, o al revés', cima, H - abajo, H * 0.06); }
+  // (y en las demás, las cartas, en el medio de lo que queda encima de los botones)
+  else if (K.length && P && !pie && !solo) { const y0 = Math.min(...K.map(k => k.y0)), y1 = Math.max(...K.map(k => k.y1), ...T.filter(t => t.el.closest('.ini-cartas > small')).map(t => t.y1)); if (y0 < 14) mal.push(`I4 las cartas, pegadas arriba (${Math.round(y0)} px)`); junto('las cartas no están en el medio de su sitio', y0, P.y0 - y1, 14); }
   if (tit.length && !(solo && !pie)) junto('el título no está en el centro', (Math.min(...tit.map(t => t.x0)) + Math.max(...tit.map(t => t.x1))) / 2, W / 2, 3);
   const lados = ['.you', '.rival'].map(l => $(`.ini-cartas${l} .gx-card`).map(caja)); if (lados[0].length && lados[1].length) { const [a, b] = lados, izq = Math.min(...a.map(q => q.x0)), der = W - Math.max(...b.map(q => q.x1)); junto('las cartas, a distinta distancia de su lado', izq, der, 1.5);
     a.forEach((q, i) => { junto('una carta más grande que la otra', q.w, b[i].w, 1); if (!document.querySelector('.gana')) junto('una carta más alta que la otra', q.y0, b[i].y0, 1); });
@@ -80,13 +86,14 @@ const mide = () => {
   // I7: el aire entre los textos, y entre cada texto y las cartas o los botones que no son suyos
   for (const x of aire(T, { pasa: (t, u) => dentro(t) !== dentro(u) })) mal.push(`I7 poco aire: ${x}`);
   for (const t of T) for (const k of [...K, ...B.filter(b => b.e !== t.b)]) if (dentro(t) === dentro(k)) { const x = Math.max(k.x0 - t.x1, t.x0 - k.x1), y = Math.max(k.y0 - t.y1, t.y0 - k.y1); if (Math.max(x, y) < 6) mal.push(`I7 «${t.txt}», a ${Math.max(x, y).toFixed(1)} px de ${k.t ? `«${k.t}»` : 'una carta'}`); }
-  return { mal: [...new Set(mal)], sitio: { cartas: K.map(k => [k.x0, k.y0, k.w]), tit: tit.map(t => [t.x0, t.y0])[0], n: $('.ini-dato .n').map(e => [caja(e).x0, caja(e).y0])[0] }, manda: manda && [manda.x1, manda.y0, manda.h] };
+  return { mal: [...new Set(mal)], sitio: { cartas: K.map(k => [k.x0, k.y0, k.w]), tit: tit.map(t => [t.x0, t.y0])[0], n: $('.ini-dato .n').map(e => [caja(e).x0, caja(e).y0])[0] }, manda: manda && !document.querySelector('.fp.sorteo') && [manda.x1, manda.y0, manda.h] };
 };
 
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 for (const tam of TAM) {
-  const [w, h] = tam.split('x').map(Number), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1200, deviceScaleFactor: FOTOS && w < 1100 ? 1.5 : 1 }), p = await c.newPage(); let n = 0; const visto = {};
+  const [w, h] = tam.replace('i', '').split('x').map(Number), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1200, deviceScaleFactor: FOTOS && w < 1100 ? 1.5 : 1 }), p = await c.newPage(); let n = 0; const visto = {};
   p.on('pageerror', e => errores.push(`${tam}: ${e.message.slice(0, 200)}`));
+  if (tam.endsWith('i')) await (await c.newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: w > h ? { left: 59, right: 59, bottom: 21 } : { top: 59, bottom: 34 } });
   await p.route('**/_comienzo*', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="es" class="pilota"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>window.__PILOTA__=true</script><body></body></html>' }));
   await p.goto(`${URL}/_comienzo?app=pilota`); await p.evaluate(async () => { await import('/src/style.css'); await import('/src/hojas.js'); (await import('/src/pelota/hud.js')).pelotaStyle(); const M = await import('/src/ui/retoArte.js'); window.__arte = M.RETO_ART.diana || Object.values(M.RETO_ART)[0]; }); await p.evaluate(TINTA);
   for (const k of CASOS) {

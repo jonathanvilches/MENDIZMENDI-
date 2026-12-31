@@ -14,7 +14,7 @@ import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { TINTA, escalon } from './tinta.mjs';
 const URL = (process.env.URL || 'http://127.0.0.1:5197').replace(/\/$/, ''), FOTOS = process.env.FOTOS || '', mal = [], errores = [];
-const TAM = (process.env.TAM || '844x390,740x330,667x331,568x320,932x430,390x844,390x664,360x640,320x568,430x932,1024x768,768x1024,1280x720,1366x650,1920x1080').split(',');
+const TAM = (process.env.TAM || '844x390i,390x844i,844x390,740x330,667x331,568x320,932x430,390x844,390x664,360x640,320x568,430x932,1024x768,768x1024,1280x720,1366x650,1920x1080').split(',');
 const BASE = ['gana', 'pierde', 'largo', 'parejas', 'parejas-pierde', 'rey', 'reto', 'entreno', 'dos', 'libre'], TODOS = [...BASE, ...BASE.map(c => `${c}:eu`), 'gana:es:alto-contraste', 'gana:eu:alto-contraste', 'libre:es:textos-grandes', 'libre:eu:textos-grandes', 'parejas:es:textos-grandes', 'parejas:eu:textos-grandes', 'largo:eu:textos-grandes'];
 const CASOS = process.env.CASO ? TODOS.filter(c => process.env.CASO.split(',').includes(c.split(':')[0]) || process.env.CASO.split(',').includes(c)) : TODOS;
 if (!CASOS.length) { console.log('mal ["ningún caso con ese nombre"]'); process.exit(1); }
@@ -98,7 +98,8 @@ const mide = () => {
 
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 for (const tam of TAM) {
-  const [w, h] = tam.split('x').map(Number), c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: FOTOS && w < 1100 ? 1.5 : 1 }), p = await c.newPage(); let n = 0;
+  const [w, h] = tam.replace('i', '').split('x').map(Number), c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: FOTOS && w < 1100 ? 1.5 : 1 }), p = await c.newPage(); let n = 0;
+  if (tam.endsWith('i')) await (await c.newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: w > h ? { left: 59, right: 59, bottom: 21 } : { top: 59, bottom: 34 } });   // (con la i, los márgenes de un iPhone)
   p.on('pageerror', e => errores.push(`${tam}: ${e.message.slice(0, 200)}`));
   await p.route('**/_cartel*', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="es" class="pilota"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>window.__PILOTA__=true</script><body></body></html>' }));
   await p.goto(`${URL}/_cartel?app=pilota`); await p.evaluate(TINTA); await p.evaluate(async () => { await import('/src/style.css'); await import('/src/hojas.js'); (await import('/src/pelota/hud.js')).pelotaStyle(); });

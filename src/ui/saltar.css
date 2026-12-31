@@ -1,4 +1,4 @@
-/* «Saltar» (ui/saltar.js): el mismo botón en todos los pasos que se pueden saltar, abajo a la derecha, donde está siempre el botón de seguir. Por encima de la cancha y de sus rótulos y por
+/* «Saltar» (ui/saltar.js): el mismo botón en todos los pasos que se pueden saltar, abajo a la derecha, donde está siempre el botón de seguir —en el sorteo, en el centro, donde estaba el de lanzar: comienzo.css—. Por encima de la cancha y de sus rótulos y por
    debajo de las cortinillas */
 .hp-saltar { position: fixed; z-index: 901; pointer-events: auto; right: calc(env(safe-area-inset-right, 0px) + 24px); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); font-size: 18px; animation: hp-saltar-entra .3s cubic-bezier(.2, .8, .2, 1) both; }
 .hp-saltar button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 24px; border: 0; border-radius: 999px; background: rgba(12, 5, 30, .78); color: #fff; font: 700 18px/1 var(--f-cond, 'MZ Cond'), 'MZ Texto', sans-serif; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }

@@ -38,11 +38,11 @@ export function pulsar(b, down) {
   const r = b.getBoundingClientRect(); toca(b, r.left + r.width / 2, r.top + r.height / 2, down);
 }
 /** Trae a la vista un botón que se ha quedado fuera, en una fila o en una lista que se desplaza: el móvil los enseña todos, también los que en la pantalla no caben. */
-export function aLaVista(b) {
+export function aLaVista(b, behavior = 'auto') {
   for (let c = b?.parentElement; c && c !== document.body; c = c.parentElement) {
     const s = getComputedStyle(c), q = c.getBoundingClientRect(), r = b.getBoundingClientRect();
-    if (/(auto|scroll)/.test(s.overflowX) && c.scrollWidth > c.clientWidth + 1 && (r.left < q.left || r.right > q.right)) c.scrollBy(r.left + r.width / 2 - q.left - q.width / 2, 0);
-    if (/(auto|scroll)/.test(s.overflowY) && c.scrollHeight > c.clientHeight + 1 && (r.top < q.top || r.bottom > q.bottom)) c.scrollBy(0, r.top + r.height / 2 - q.top - q.height / 2);
+    if (/(auto|scroll)/.test(s.overflowX) && c.scrollWidth > c.clientWidth + 1 && (r.left < q.left || r.right > q.right)) c.scrollBy({ left: r.left + r.width / 2 - q.left - q.width / 2, behavior });
+    if (/(auto|scroll)/.test(s.overflowY) && c.scrollHeight > c.clientHeight + 1 && (r.top < q.top || r.bottom > q.bottom)) c.scrollBy({ top: r.top + r.height / 2 - q.top - q.height / 2, behavior });
   }
 }
 /** Desplaza la lista que hay debajo de la flecha (dos dedos en el móvil). */

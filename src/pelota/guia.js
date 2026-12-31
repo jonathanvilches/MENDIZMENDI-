@@ -58,13 +58,15 @@ const FLE = (g) => `<path transform="rotate(${g} 12 12)" d="M12 5.500v13M7.400 1
 const palanca = (d, touch) => { if (d == null) return ''; const a = (d === 'x' ? 0 : d) * Math.PI / 180;
   if (!touch) return `<kbd class="gg-k gg-kf">${d === 'x' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500M5.500 9.500 3 12l2.500 2.500M18.500 9.500 21 12l-2.500 2.500"/></svg>' : `<svg viewBox="0 0 24 24" aria-hidden="true">${FLE(d)}</svg>`}</kbd>`;
   return `<svg class="gg-joy" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15"/>${d === 'x' ? '<path d="M17 4.500l3 3.400h-6zM17 29.500l3-3.400h-6zM4.500 17l3.400-3v6zM29.500 17l-3.400-3v6z"/><circle class="k" cx="17" cy="17" r="6"/>' : `<circle class="k" cx="${n1(17 + Math.sin(a) * 9)}" cy="${n1(17 - Math.cos(a) * 9)}" r="7"/>`}</svg>`; };
-const TECLA = { hit: 'J', cut: 'L', drop: 'K', sprint: '⇧', super: 'J' };
-/** Las diez tarjetas. t: los textos del partido (rules.js: el nombre de cada botón); touch: botones y joystick, o teclas */
-export function guiaHtml(t, { eu = false, touch = true, casa = false } = {}) {
+const TECLA = { hit: 'J', cut: 'L', drop: 'K', sprint: '⇧', super: 'J' }, BOTON = { hit: 0, cut: 2, drop: 1, sprint: 7, super: 0 };
+/** El botón de un mando de consola, con el dibujo del suyo (mando/consola.js). b: su número, o «x», la palanca */
+export const botonConsola = (b) => (b === 'x' ? palanca('x', true) : `<kbd data-bt="${b}"></kbd>`);
+/** Las diez tarjetas. t: los textos del partido (rules.js: el nombre de cada botón). Cada una lleva su botón, su tecla y su botón del mando de consola, y se ve el de lo que se use (mando/control.js) */
+export function guiaHtml(t, { eu = false, casa = false } = {}) {
   if (casa) return `<div class="gg gg-casa">${CASA[eu ? 'eu' : 'es'].map(([d, b, n, q]) => `<div class="gg-c gg-${b}"><svg class="gg-d" viewBox="27 3 106 101" aria-hidden="true">${CANCHA}${DIBUJO[d]}</svg><b>${n}</b><small>${q}</small></div>`).join('')}</div>`;
   const nom = { hit: t?.hit || 'GOLPE', cut: t?.cut || 'CORTADA', drop: t?.drop || 'DEJADA', sprint: t?.sprint || 'ESPRINT', super: `★ ${t?.superBtn || 'SÚPER'}` };
   return `<div class="gg">${LISTA[eu ? 'eu' : 'es'].map(([d, b, j, n, q]) => `<div class="gg-c gg-${b}"><svg class="gg-d" viewBox="27 3 106 101" aria-hidden="true">${CANCHA}${DIBUJO[d]}</svg>
-    <span class="gg-m">${touch ? `<i class="gg-b">${nom[b]}</i>` : `<kbd class="gg-k">${TECLA[b]}</kbd>`}${palanca(j, touch)}</span><b>${n}</b><small>${q}</small></div>`).join('')}</div>`;
+    <span class="gg-m de-bot"><i class="gg-b">${nom[b]}</i>${palanca(j, true)}</span><span class="gg-m de-tec"><kbd class="gg-k">${TECLA[b]}</kbd>${palanca(j, false)}</span><span class="gg-m de-con"><kbd class="gg-k" data-bt="${BOTON[b]}"></kbd>${palanca(j, true)}</span><b>${n}</b><small>${q}</small></div>`).join('')}</div>`;
 }
 export const cssGuia = `
 .gg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 12px;text-align:center}.gg.gg-casa{grid-template-columns:repeat(3,minmax(0,1fr))}

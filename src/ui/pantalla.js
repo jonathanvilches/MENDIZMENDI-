@@ -27,6 +27,8 @@ export const ptPie = ({ ronda = false, botones = '', notr = true, info = '' }) =
  *  se queda con el alto que sobra) y ptPie. Abajo, el hueco hasta la barra de inicio del iPhone nunca baja de 8 px.
  *  pt-libre: solo quita el marco de ventana, para las pantallas que traen su propia rejilla (el cuadro del torneo) */
 const CSS_PANTALLA = `
+/* (lo que de verdad se puede usar: la pantalla sin la muesca ni la raya de abajo del iPhone. Las medidas de dentro salen de aquí, no de vh y vw. 31 dic 2026) */
+.lg-root{--util-w:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));--util-h:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 .lg-card.c3-pant,.lg-card.pt-pant{gap:clamp(12px,3.8vh,28px);padding:clamp(4px,1.2vh,12px) clamp(6px,1.4vw,20px) clamp(8px,2.2vh,16px)}
 .lg-card.pt-pant,.lg-card.pt-libre{width:100%;max-width:none;background:none;border:0;box-shadow:none;border-radius:0}
 .lg-card.pt-pant{height:100%;max-height:none;overflow:hidden;display:flex;flex-direction:column}

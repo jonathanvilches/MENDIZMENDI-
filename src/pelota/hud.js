@@ -8,7 +8,8 @@ import { tap } from '../util/tap.js';
 import { bolaSVG } from './bola.js';
 import { trazo } from '../ui/iconosTrazo.js';
 import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
-import { cssGuia } from './guia.js';
+import { cssGuia, botonConsola } from './guia.js';
+import { control } from '../mando/control.js';
 import { rotuloFinal, cssRotulosTele } from './rotulosTele.js';
 import { encajaCara } from '../ui/caraAro.js';
 import { clave } from '../util/clave.js';
@@ -191,12 +192,12 @@ const CSS = `
    «en el ordenador no sé qué controles son para dejada, cortada y golpeo». Solo en los primeros saques; luego, en Controles) */
 .pel-teclas{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px;width:max-content;max-width:min(720px,calc(calc(100vw / var(--z, 1)) - 360px));padding:8px 16px;border-radius:10px;background:rgba(28,11,58,.55);border:1px solid rgba(255,255,255,.1);font:700 var(--fs-sm)/1.2 'MZ Texto',sans-serif;color:#efe8ff;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;pointer-events:none}
 .pel-teclas.on{opacity:1;visibility:visible}
+[data-control=consola] .pel-teclas{max-width:calc(100vw / var(--z, 1) - 32px)}   /* (los 360 px de los lados son para los botones de la pantalla, que con el mando de consola no están) */
 /* (con las teclas a la vista, el consejo sube encima de ellas: se leían uno sobre otro) */
 .pel-root:has(.pel-teclas.on){--pel-tip-sube:104px}
-html.tactil .pel-root,.con-mando .pel-root,.pel-root.con-mando{--pel-tip-sube:0px}
 .pel-teclas span{display:flex;align-items:center;gap:8px;white-space:nowrap}
-.pel-teclas kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:6px;background:linear-gradient(#fff,#e9e3f6);color:#2a1650;font:900 var(--fs-sm)/1 'MZ Texto',sans-serif;box-shadow:0 2px 0 #9a86c8}
-html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
+.pel-teclas kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:6px;background:linear-gradient(#fff,#e9e3f6);color:#2a1650;font:900 var(--fs-sm)/1 'MZ Texto',sans-serif;box-shadow:0 2px 0 #9a86c8;text-shadow:none}
+.pel-teclas .gg-joy{width:26px;height:26px}
 .pel-stick{position:absolute;left:0;bottom:0;width:calc(46vw / var(--z, 1));height:calc(62dvh / var(--z, 1));pointer-events:auto;touch-action:none}
 .pel-knob{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:1.5px solid rgba(255,255,255,.34);background:rgba(8,4,18,.2);display:none}
 .pel-knob i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.5)}
@@ -278,7 +279,7 @@ html.tactil .pel-teclas,.con-mando .pel-teclas{display:none}
   .pel-panel{padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
   .pel-card{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;padding:8px 16px 12px;border-radius:18px}
   .pel-card>*{flex:1 1 100%}.pel-card>h2{flex:0 0 auto;margin-bottom:8px}}
-@media (hover:hover) and (pointer:fine){.pel-stick,.pel-stickhint{display:none}}
+html:not([data-control=dedo]) :is(.pel-stick,.pel-stickhint){display:none}
 /* el momento justo: un aro que se cierra sobre el botón de golpe; cuando lo toca, suelta. Fucsia y brillante en el momento */
 .pel-tring{position:absolute;inset:-4px;border-radius:50%;border:3px solid #fff;pointer-events:none;opacity:0;transform:scale(1.9);will-change:transform,opacity}
 .pel-tring.on{opacity:.9}.pel-tring.now{border-color:#fff;box-shadow:0 0 22px #ff2bd6;opacity:1}
@@ -561,7 +562,8 @@ body.alto-contraste .ps-emo{background:#160736}
 .pel-root .pel-mid{display:grid}.pel-side[data-side=you] .ps-cab>span{padding-right:4px}.pel-side[data-side=rival] .ps-cab>span{padding-left:4px}
   .pel-golpe>*{padding:0 9px}.pel-golpe i{font-size:17px}
   html:root body .pel-root:not(.final,.sale) .pel-call.d{top:calc(env(safe-area-inset-top,0px) + 132px)}   /* (el aviso grande, debajo de los tres botones: los tapaba. 28 dic 2026) */
-  .pel-root .pel-tip{left:calc(50% + 32px);max-width:calc(calc(100vw / var(--z, 1)) - 100px);font-size:var(--fs-sm)}}   /* (el consejo, al lado de la columna de botones y no debajo) */
+  .pel-root .pel-tip{left:calc(50% + 32px);max-width:calc(calc(100vw / var(--z, 1)) - 100px);font-size:var(--fs-sm)}
+  [data-control=consola] .pel-root .pel-tip{left:calc(50% + 48px);max-width:calc(calc(100vw / var(--z, 1)) - 134px)}}   /* (el consejo, al lado de la columna de botones y no debajo; con el mando de consola es más ancha: lleva sus botones) */
 .pel-root .pel-btn.pel-hit.super{background:linear-gradient(135deg,#ffd25a 0%,#ff9a3c 42%,#ff3fb4 100%)}
 .pel-root .pel-hit.super .pel-hl{text-shadow:0 1px 3px rgba(60,10,40,.85)}
 .pel-root .pel-hit.super>.pel-pulso{box-shadow:0 0 0 7px rgba(255,210,90,.8);animation:pel-pulso .6s infinite alternate}
@@ -723,6 +725,7 @@ body.textos-grandes .pel-root.avisa .pr-bnom{display:none}@media (max-width:1000
 .pr-b img,.pr-b svg{width:18px;height:18px}.pr-b svg.pr-fl{width:10px;height:10px;opacity:.9}
 .pr-b:hover,.pr-b:focus-visible,.pr-b:active,.pel-menu.on .pm-btn,.pr-bola.on .pr-bbtn{background:var(--bl)}   /* (el color, escrito: con color-mix, en un iPhone de antes de 2023 el botón abierto se quedaba sin fondo) */
 .pr-desc{gap:2px}.pr-n{color:inherit;font-size:20px}
+.pr-bt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:10px;background:rgba(12,5,30,.42);color:#fff;font:800 11px/1 var(--f-body,system-ui),sans-serif;letter-spacing:0;pointer-events:none}
 .pr-desc.pedido{--bc:#58c4ff;--bl:#83d3ff;color:#0c051e}.pr-desc.pedido svg{stroke:#0c051e}.pr-desc.pedido svg circle{fill:#0c051e}.pr-desc.pedido svg path:last-child{stroke:#58c4ff}
 @media (min-width:1240px){.pr-b{font-size:16px;padding:0 13px;gap:8px}.pr-desc{gap:3px}.pr-b img,.pr-b svg{width:20px;height:20px}.pr-b svg.pr-fl{width:11px;height:11px}.pr-n{font-size:23px}}
 /* (el desplegable de la pelota: debajo de su botón, con la pista de qué se puede hacer y una fila por pelota) */
@@ -768,10 +771,10 @@ const luego = (el, cls = 'on') => { const R = el._lg ||= {}; el.classList.remove
   R[cls] = requestAnimationFrame(() => { R[cls] = requestAnimationFrame(() => { R[cls] = 0; el.classList.add(cls); }); }); };
 const fuera = (el, cls = 'on') => { if (!el) return; const R = el._lg; if (R?.[cls]) { cancelAnimationFrame(R[cls]); R[cls] = 0; } el.classList.remove(cls); };
 export class PelotaHud {
-  constructor(container, txt, names, touch, cols = { you: 'azul', rival: 'rojo' }) {
-    this.txt = txt; this.touch = touch;
+  constructor(container, txt, names, cols = { you: 'azul', rival: 'rojo' }) {
+    this.txt = txt;
     // (la ventana de pausa: sus textos y, con teclado, la tecla de cada opción junto a su botón)
-    const PZ = txt.pausa || {}, tecla = (k) => touch ? '' : `<kbd class="pz-k">${k}</kbd>`;
+    const PZ = txt.pausa || {}, tecla = (k) => `<kbd class="pz-k de-tec">${k}</kbd>`, bt = (b) => `<kbd class="pr-bt de-con" data-bt="${b}" aria-hidden="true"></kbd>`;   // (bt: con un mando de consola, qué botón suyo es)
     pelotaStyle();
     const r = this.root = document.createElement('div'); r.className = 'pel-root';
     // (los botones a la izquierda y el joystick a la derecha, para quien juega con la izquierda: Ajustes, «Botones de golpe»)
@@ -793,8 +796,8 @@ export class PelotaHud {
         ${pzFila({ cls: 'pm-guia', titulo: esc(PZ.guia?.[0] || 'Cómo se golpea'), sub: esc(PZ.guia?.[1] || ''), ico: PZ_ICO.controles })}
         ${pzFila({ cls: 'pm-salir', titulo: esc(txt.salirPartido || txt.exit), sub: esc(PZ.salir || ''), ico: PZ_ICO.salir })}
       </div></div></div></div>
-        <button type="button" class="pr-b pr-desc" hidden aria-label="${esc(txt.desc?.btn || 'Descanso')}">${trazo('descanso')}<i class="pr-n"></i><span class="pr-ped"></span><span class="pr-aviso" role="status" aria-live="polite"><small></small></span></button>
-        <div class="pr-bola" hidden><button type="button" class="pr-b pr-bbtn" aria-haspopup="true" aria-expanded="false" aria-label="${esc(txt.pelotaT || 'Pelota')}">${trazo('pelota')}<span class="pr-bnom"></span><svg class="pr-fl" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button><div class="pr-bhoja" role="menu" aria-label="${esc(txt.pelotaT || 'Pelota')}"><b class="pr-btit">${esc(txt.pelotaT || 'Pelota')}</b><small class="pb-pista"></small><div class="pb-lista"></div></div></div>
+        <button type="button" class="pr-b pr-desc" hidden aria-label="${esc(txt.desc?.btn || 'Descanso')}">${trazo('descanso')}<i class="pr-n"></i><span class="pr-ped"></span>${bt(3)}<span class="pr-aviso" role="status" aria-live="polite"><small></small></span></button>
+        <div class="pr-bola" hidden><button type="button" class="pr-b pr-bbtn" aria-haspopup="true" aria-expanded="false" aria-label="${esc(txt.pelotaT || 'Pelota')}">${trazo('pelota')}<span class="pr-bnom"></span>${bt(5)}<svg class="pr-fl de-tec" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button><div class="pr-bhoja" role="menu" aria-label="${esc(txt.pelotaT || 'Pelota')}"><b class="pr-btit">${esc(txt.pelotaT || 'Pelota')}</b><small class="pb-pista"></small><div class="pb-lista"></div></div></div>
       </div>
       <div class="pel-sobre" aria-hidden="true"><b>${esc(short(names.you))}</b><i></i></div>
       <div class="pel-call"><h3></h3><div class="pc-placa"><div class="pc-vs" hidden></div><p></p><div class="pel-kantari"></div><div class="pel-racha" hidden></div></div></div>
@@ -803,10 +806,10 @@ export class PelotaHud {
       <div class="pel-com" role="status" aria-live="polite"></div>
       <div class="pel-q"></div>
       <div class="pel-tip"></div>
-      ${touch ? '' : `<div class="pel-teclas" aria-hidden="true">${(txt.teclas || []).map(([k, t]) => `<span>${k ? `<kbd>${k}</kbd>` : ''}${t}</span>`).join('')}</div>`}
+      <div class="pel-teclas" aria-hidden="true">${(txt.teclas || []).map(([k, t, b]) => `<span>${k ? `<kbd class="de-tec">${k}</kbd><i class="de-con">${botonConsola(b)}</i>` : ''}${t}</span>`).join('')}</div>
       <div class="pel-stick"><div class="pel-knob"><i></i></div></div>
-      ${touch ? '<div class="pel-stickhint"><svg viewBox="0 0 48 48" width="46" height="46"><path d="M24 6l6 7h-4v8h8v-4l7 7-7 7v-4h-8v8h4l-6 7-6-7h4v-8h-8v4l-7-7 7-7v4h8v-8h-4z" fill="#fff" opacity=".9"/></svg></div>' : ''}
-      <div class="pel-btns${touch ? '' : ' con-teclas'}"><div class="pel-bcol"><button class="pel-btn pel-drop pel-cut" data-k="cut" aria-label="${txt.cut}"><span>${txt.cut}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.cutKey || ''}</small>`}</button><button class="pel-btn pel-drop pel-dejada" data-k="drop" aria-label="${txt.drop}"><span>${txt.drop}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.dropKey || ''}</small>`}</button></div><div class="pel-gcol"><button class="pel-btn pel-sprint" data-k="sprint" aria-label="${txt.sprint || 'ESPRINT'}"><span>${txt.sprint || 'ESPRINT'}</span>${touch ? '' : `<small class="pel-hk">${txt.sprintKey || ''}</small>`}</button><button class="pel-btn pel-hit" aria-label="${txt.hit}"><span class="pel-hl">${txt.hit}</span><b class="pel-pw" aria-hidden="true"></b>${touch ? '' : `<small class="pel-hk">${txt.hitKey || ''}</small>`}<i class="pel-tring" aria-hidden="true"></i></button></div></div>`;
+      <div class="pel-stickhint"><svg viewBox="0 0 48 48" width="46" height="46"><path d="M24 6l6 7h-4v8h8v-4l7 7-7 7v-4h-8v8h4l-6 7-6-7h4v-8h-8v4l-7-7 7-7v4h8v-8h-4z" fill="#fff" opacity=".9"/></svg></div>
+      <div class="pel-btns con-teclas"><div class="pel-bcol"><button class="pel-btn pel-drop pel-cut" data-k="cut" aria-label="${txt.cut}"><span>${txt.cut}</span><b class="pel-pw" aria-hidden="true"></b><small class="pel-hk de-tec">${txt.cutKey || ''}</small></button><button class="pel-btn pel-drop pel-dejada" data-k="drop" aria-label="${txt.drop}"><span>${txt.drop}</span><b class="pel-pw" aria-hidden="true"></b><small class="pel-hk de-tec">${txt.dropKey || ''}</small></button></div><div class="pel-gcol"><button class="pel-btn pel-sprint" data-k="sprint" aria-label="${txt.sprint || 'ESPRINT'}"><span>${txt.sprint || 'ESPRINT'}</span><small class="pel-hk de-tec">${txt.sprintKey || ''}</small></button><button class="pel-btn pel-hit" aria-label="${txt.hit}"><span class="pel-hl">${txt.hit}</span><b class="pel-pw" aria-hidden="true"></b><small class="pel-hk de-tec">${txt.hitKey || ''}</small><i class="pel-tring" aria-hidden="true"></i></button></div></div>`;
     // (en cada botón, el aro del pulso y la pieza del relleno: ver el estilo, «EL PULSO, SIN REPINTAR»)
     for (const b of r.querySelectorAll('.pel-btn')) { const ll = document.createElement('i'); ll.className = 'pel-llena'; ll.setAttribute('aria-hidden', 'true'); ll.innerHTML = '<i></i>';
       const pu = document.createElement('i'); pu.className = 'pel-pulso'; pu.setAttribute('aria-hidden', 'true'); b.prepend(pu, ll); }
@@ -1020,7 +1023,7 @@ export class PelotaHud {
     if (text) luego(q); else fuera(q); this.qT = kind ? 1 : 0.8;   // (se vuelve a poner para que rebote cada vez)
   }
   // (lo último escrito va en el propio elemento, _t: en euskera, el texto que se lee ya está traducido y no coincidiría)
-  teclas(on) { this.$('.pel-teclas')?.classList.toggle('on', !!on); }
+  teclas(on) { this.$('.pel-teclas')?.classList.toggle('on', !!on && /teclado|consola/.test(control())); }
   // (en el móvil apaisado el consejo va arriba: si se cruza con el marcador, justo debajo de él. El del súper golpe tapaba lo que explica)
   // (SE COLOCA FUERA DEL PASO DEL JUEGO —27 dic 2026—: medirlo aquí mismo, en mitad del paso, obligaba al navegador a recolocar la página con cada consejo nuevo; lo cazó
   // prueba-fluido, U4, al entrar el consejo del primer saque)
@@ -1046,7 +1049,7 @@ export class PelotaHud {
     const k = lista.map(b => b.n).join() + '|' + (actual?.n ?? '') + '|' + editable + '|' + pista;
     if (el._k === k) return; el._k = k;
     el.querySelector('.pr-bnom').textContent = actual ? rotulo(actual)[0] : '';
-    el.querySelector('.pb-pista').textContent = pista;
+    el.querySelector('.pb-pista').innerHTML = pista;
     el.querySelector('.pb-lista').innerHTML = lista.map(b => { const [c, w] = rotulo(b); return `<button type="button" class="pr-op" role="menuitemradio" data-bola="${b.n}" aria-checked="${b === actual}"${editable ? '' : ' disabled'}>${BOLA}<b>${esc(c)}</b><small>${esc(w)}</small></button>`; }).join('');
   }
   /** El aro del momento justo: t, segundos hasta el momento de soltar el golpe (null, sin aro). Llega al botón a tiempo */

@@ -136,8 +136,7 @@ function direccion() {
   return { corta: `${base}mando/`, qr: `${base}mando/index.html${par ? '?' + par : ''}#${qr?.secreto || ''}` };
 }
 function pinta() {
-  // (conectado, fuera los controles de pantalla en todo el juego: <html class="con-mando">, util/tactil.js; y el botón del menú lo dice)
-  const ok = uno.vivo, mb = document.querySelector('[data-mando]'); document.documentElement.classList.toggle('con-mando', ok);
+  const ok = uno.vivo, mb = document.querySelector('[data-mando]');   // (el botón del menú lo dice; los controles de la pantalla los quita control.js)
   if (mb) { mb.classList.toggle('ok', ok); mb.querySelector('span').textContent = ok ? 'Mando conectado' : 'Mando del móvil'; }
   aviso(!!cuantos() && !ok && !document.querySelector('#hub:not(.hidden)'), abrirMando);   // (el de abajo, solo si se espera a un móvil, y fuera del menú, que tiene su botón arriba)
   if (!panel()) return; const d = direccion();

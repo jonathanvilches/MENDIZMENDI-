@@ -133,7 +133,7 @@ function fijo(m, extra = {}) { const F = FIJOS[m]; return { m, tit: F.tit, pal: 
 function espejo(m, root, tit) {
   const esp = botones(root), prim = esp.find(x => x.el.matches(PRIM)) || esp.find(x => !CERRAR.test(x.t)) || esp[0];
   const h = root.querySelector('h1, h2, h3');
-  return { m, tit: tit || (h ? rotulo(h) : ''), pal: '', mira: false, tac: true, nativo: false, b: { 9: ['Atrás', 'Escape', 'back'] }, fijo: [], esp, prim };
+  return { m, tit: tit || (h ? rotulo(h) : ''), pal: '', mira: false, tac: true, nativo: false, b: { 9: ['Atrás', 'Escape', 'back'] }, fijo: [], esp, prim, raiz: root };
 }
 
 // (en el fútbol, PASE y TIRO dicen lo que dice su pantalla en cada momento: al defender, ROBAR y ENTRADA; con el portero,

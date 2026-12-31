@@ -416,14 +416,15 @@ summary { line-height: 1.3; }
    se pulsan con el ratón y cada uno lleva escrita su tecla, espacio, L y mayúsculas. Hasta el 14 de noviembre de 2026
    solo quedaba GOLPE, pequeño y sin poder pulsarlo, y el autor echaba de menos los controles en el escritorio) */
 html:not(.tactil) :is(.fb-btns, .enc-btns, #bino .bbtn),
-.con-mando :is(#controls, #stick, #stickHint, .fb-stick, .fb-stickhint, .fb-btns, .fb-keys, .pel-stick, .pel-stickhint, .pel-btns, .enc-stick, .enc-stickhint, .enc-btns, .enc-cam, #bino .bbtn) { display: none !important; }
+:is(.con-mando, [data-control=consola]) :is(#controls, #stick, #stickHint, .fb-stick, .fb-stickhint, .fb-btns, .fb-keys, .pel-stick, .pel-stickhint, .pel-btns, .enc-stick, .enc-stickhint, .enc-btns, .enc-cam, #bino .bbtn) { display: none !important; }
 /* (con el móvil de mando, ningún botón en la pantalla, tampoco GOLPE: se juega con el móvil. El autor, 19 de noviembre de
    2026: «si estamos jugando con el mando conectado, no hace falta que salgan los botones en la pantalla». Antes quedaba
    GOLPE pequeño, sin tocar, con su aro de carga) */
 .pel-hk { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font: 800 var(--fs-xs)/1 'MZ Texto', sans-serif; text-transform: none; opacity: .6; }
 .pel-drop .pel-hk, .pel-sprint .pel-hk { bottom: 8px; }
-html:not(.con-mando) .con-teclas .pel-hit .pel-hl, html:not(.con-mando) .con-teclas .pel-drop > span, html:not(.con-mando) .con-teclas .pel-sprint > span { transform: translateY(-5px); }
-.con-mando .pel-hk { display: none; }   /* (con el mando, GOLPE es su botón: la tecla sobra) */
+[data-control=teclado] .con-teclas .pel-hit .pel-hl, [data-control=teclado] .con-teclas .pel-drop > span, [data-control=teclado] .con-teclas .pel-sprint > span { transform: translateY(-5px); }
+/* (cómo se nombra un botón según con qué se juega —mando/control.js—: con el teclado, su tecla; con un mando de consola, su botón; con el dedo o el móvil de mando, su nombre) */
+html:not([data-control=teclado]) .de-tec, html:not([data-control=consola]) .de-con, html:is([data-control=teclado], [data-control=consola]) .de-bot { display: none !important; }
 .con-mando .touch #prompt { bottom: calc(var(--sb) + 110px); left: 50%; right: auto; transform: translateX(-50%); }
 /* (en una pantalla grande, util/tele.js: las vistas 3D a pantalla entera, que se miden con la ventana, sin el zoom de la interfaz) */
 .pantalla3d { zoom: calc(1 / var(--z, 1)); }

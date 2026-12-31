@@ -62,7 +62,7 @@ const CSS = `
 .en-ico{display:grid;place-items:center;width:clamp(34px,9vh,48px);aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}.en-ico svg{width:56%;height:56%}
 .en-que{display:flex;flex-direction:column;gap:3px;min-width:0}
 .en-que b{font:400 clamp(17px,4.8vh,26px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.02em}
-.en-que small{font:500 clamp(11.5px,3vh,14px)/1.25 var(--f-body,'MZ Texto'),sans-serif;color:#b9add9}.en-que small em{font-style:normal;color:var(--c);font-weight:700}
+.en-que small{font:500 clamp(11.5px,3vh,14px)/1.25 var(--f-body,'MZ Texto'),sans-serif;color:#b9add9;text-wrap:balance}.en-que small em{font-style:normal;color:var(--c);font-weight:700}
 .en-val{display:flex;flex-direction:column;gap:5px}
 .en-val span{display:flex;align-items:baseline;justify-content:space-between;gap:6px}.en-val span small{font:700 11px/1 var(--f-cond,'MZ Cond'),sans-serif;letter-spacing:.12em;color:#b9add9}
 .en-val span b{font:400 clamp(20px,5.6vh,30px)/1 var(--f-display,'MZ Display'),sans-serif;color:#fff}
@@ -85,10 +85,9 @@ const CSS = `
 .eh-dat .lg-btn.go{width:auto;min-width:0;margin:clamp(4px,1vh,8px) 0 0;min-height:clamp(38px,10.5vh,52px);padding:0 clamp(26px,3.4vw,46px);font-size:clamp(15px,4.4vh,21px)}
 @keyframes en-entra{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes en-fila{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
-@media (orientation:landscape) and (max-height:430px){.en-q{padding:4px 8px}.en-lista h3{margin-bottom:2px}.en-nota{display:none}.en-hoy small{display:none}}
-/* (con la barra del navegador puesta —320 a 350 px de alto— la última fila se salía por abajo: la lista, más ancha, y sin «Entrenar» repetido en cada fila, que toda la fila se toca. 28 dic 2026) */
-@media (orientation:landscape) and (max-height:350px){.en{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}.en-ir{display:none}.en-q{grid-template-columns:auto minmax(0,1fr) clamp(90px,15vw,170px);padding:3px 8px}.en-que{gap:1px}}
-@media (orientation:portrait){.en,.eh{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;overflow-y:auto;align-content:start}.en-yo{height:min(35vh,330px)}.eh .en-yo{height:min(48vh,400px)}.en-lista{justify-content:flex-start;padding-top:6px}.en-q{grid-template-columns:auto minmax(0,1fr) 90px}.en-ir{display:none}.eh-dat{align-items:center;text-align:center}.eh-num{justify-content:center}}
+/* (en el móvil tumbado, la lista más ancha y sin «Entrenar» repetido en cada fila, que toda la fila se toca: con los márgenes de un iPhone, cada frase iba en cuatro renglones, unas pegadas a otras. 31 dic 2026) */
+@media (orientation:landscape) and (max-height:430px){.en-lista h3{margin-bottom:4px}.en-nota,.en-hoy small{display:none}.en{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}.en-ir{display:none}.en-q{grid-template-columns:auto minmax(0,1fr) clamp(90px,15vw,170px);padding:3px 8px}.en-que{gap:1px}}
+@media (orientation:portrait){.en,.eh{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;overflow-y:auto;align-content:start}.en-yo{height:min(var(--util-h) * .25,330px)}.eh .en-yo{height:min(48vh,400px)}.en-lista{justify-content:flex-start;padding-top:6px}.en-q{grid-template-columns:auto minmax(0,1fr) 90px}.en-ir{display:none}.eh-dat{align-items:center;text-align:center}.eh-num{justify-content:center}}
 @media (prefers-reduced-motion:reduce){.en-figura,.en-q{animation:none}.eh-barra em{transition:none}}
 `;
 const css = () => ponEstilo('en-css', CSS);

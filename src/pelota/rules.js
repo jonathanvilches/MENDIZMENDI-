@@ -24,7 +24,7 @@ export const COURT = {
   FALTA: 14,        // cuadro 4: el saque tiene que botar más allá…
   PASA: 24.5,       // …y antes del cuadro 7
   // el radio de la pelota, el de verdad: 63 mm de lado a lado, como las del cestaño (material.js). La física bota y rebota con él, y en la mano y de cerca se dibuja
-  // así; de lejos crece un poco, para que se vea (match.js, tamBola). Hasta el 31 dic 2026 medía 12 cm en juego y 9 en la mano; el autor: «el tamaño que sea lógico»
+  // así; jugando crece lo justo para que se vea en la pantalla (match.js, tamBola). Hasta el 31 dic 2026 medía 12 cm en juego y 9 en la mano; el autor: «el tamaño que sea lógico»
   BALL_R: 0.0315,
   REBOTE: 36,       // el rebote: la pared de atrás, a 36 m del frontis (1 m después de la raya del cuadro 10)
   REBOTE_H: 10.2,   // tan alto como la pared izquierda, con su chapa a 10 m
@@ -311,7 +311,7 @@ export const TEXT = {
     rebote: '¡Al rebote!',
     play: '¡A jugar!', later: 'Ahora no', again: 'Otra partida', revancha: 'Revancha', cont: 'Volver al pueblo', contMenu: 'Volver al menú', contTorneo: 'Seguir con el torneo', exit: 'Salir', sure: '¿Seguro que quieres dejar el partido?', yes: 'Sí, salir', no: 'Seguir jugando', ficha: 'Ficha', fichas: 'Fichas de los pelotaris', vistaFP: 'Primera persona', vsYou: 'Tú', vsEven: 'Equilibrado',
     deAire: 'Al aire', hit: 'GOLPE', drop: 'DEJADA', cut: 'CORTADA', hitVolley: 'VOLEA', hitGancho: 'GANCHO', hitKey: 'J', cutKey: 'L', dropKey: 'K', sprint: 'ESPRINT', sprintKey: '⇧', potMax: 'MÁX', camYa: { saca: 'Saca: mueve el brazo', viene: 'Prepárate', pega: '¡Pega!', bien: '¡Bien!' }, superBtn: 'SÚPER', superTxt: { listo: '★ Súper golpe listo: mantén pulsado', boton: 'Súper golpe', ayuda: 'Los peloteos largos llenan la barra de tu nombre. Llena: súper golpe ★', usa: 'Mantén SÚPER hasta MÁX y suelta con la pelota cerca', empuja: '¡El público empuja!', nombres: { cortada: 'Cortada imposible', dosparedes: 'Súper dos paredes', gancho: 'Súper gancho', ancho: 'Pegada al ancho', dejada: 'Dejada perfecta', largo: 'Pelotazo al rebote' } },
-    teclas: [['← ↑ ↓ →', 'moverte y apuntar'], ['J', 'golpe'], ['K', 'dejada'], ['L', 'cortada'], ['⇧ Mayús', 'esprint'], ['', 'mantén la tecla para cargar']],
+    teclas: [['← ↑ ↓ →', 'moverte y apuntar', 'x'], ['J', 'golpe', 0], ['K', 'dejada', 1], ['L', 'cortada', 2], ['⇧ Mayús', 'esprint', 7], ['', 'mantén pulsado para cargar']],   // (la tecla, lo que hace y su botón en un mando de consola)
     tipServe: 'Te toca sacar: mantén GOLPE o CORTADA, apunta y suelta.', tipServeDos: (n) => `Saca ${n}: mantén GOLPE o CORTADA, apunta y suelta.`,
     tipServeRun: 'Corres hacia el 4: botas la pelota y el saque sale solo.',
     tipServe2: '¡Ahora! Golpea cuando la pelota brille.',
@@ -438,7 +438,7 @@ export const TEXT = {
     rebote: 'Errebotera!',
     play: 'Jolastera!', later: 'Orain ez', again: 'Beste partida bat', revancha: 'Errebantxa', cont: 'Herrira itzuli', contMenu: 'Menura itzuli', contTorneo: 'Txapelketarekin jarraitu', exit: 'Irten', sure: 'Ziur partida utzi nahi duzula?', yes: 'Bai, irten', no: 'Jolasten jarraitu', ficha: 'Fitxa', fichas: 'Pilotarien fitxak', vistaFP: 'Lehen pertsona', vsYou: 'Zu', vsEven: 'Orekatua',
     deAire: 'Airean', hit: 'JO', drop: 'DEJADA', cut: 'CORTADA', hitVolley: 'BOLEIA', hitGancho: 'GANCHOA', hitKey: 'J', cutKey: 'L', dropKey: 'K', sprint: 'ESPRINTA', sprintKey: '⇧', potMax: 'MAX', camYa: { saca: 'Sakea: mugitu besoa', viene: 'Prest', pega: 'Jo!', bien: 'Ondo!' }, superBtn: 'SUPER', superTxt: { listo: '★ Super kolpea prest: eutsi sakatuta', boton: 'Super kolpea', ayuda: 'Pilotaldi luzeek zure izenaren barra betetzen dute. Betetzean: super kolpea ★', usa: 'Eutsi SUPER MAX arte eta askatu pilota gertu dagoenean', empuja: 'Publikoa zutik!', nombres: { cortada: 'Cortada ezinezkoa', dosparedes: 'Super bi pareta', gancho: 'Super ganchoa', ancho: 'Zabalera itsatsita', dejada: 'Dejada perfektua', largo: 'Errebotera, indar betean' } },
-    teclas: [['← ↑ ↓ →', 'mugitu eta zuzendu'], ['J', 'jo'], ['K', 'dejada'], ['L', 'cortada'], ['⇧ Maius', 'esprinta'], ['', 'eutsi tekla kargatzeko']],
+    teclas: [['← ↑ ↓ →', 'mugitu eta zuzendu', 'x'], ['J', 'jo', 0], ['K', 'dejada', 1], ['L', 'cortada', 2], ['⇧ Maius', 'esprinta', 7], ['', 'eutsi sakatuta kargatzeko']],
     tipServe: 'Zuri dagokizu sakea: eutsi JO edo CORTADA, zuzendu eta askatu.', tipServeDos: (n) => `Sakea: ${n}. Eutsi JO edo CORTADA, zuzendu eta askatu.`,
     tipServeRun: '4rantz korrika: pilotari bote eragin eta sakea berez aterako da.',
     tipServe2: 'Orain! Jo pilotak distira egiten duenean.',

@@ -6,12 +6,13 @@ import { TEXT } from '../src/pelota/rules.js';
 let mal = 0; const ok = (c, t) => { if (!c) { mal++; console.log('  MAL', t); } };
 const ids = (h) => [...h.matchAll(/class="gg-c gg-(\w+)"/g)].map(m => m[1]).join();
 let base = null;
-for (const l of ['es', 'eu']) for (const touch of [true, false]) {
-  const h = guiaHtml(TEXT[l], { eu: l === 'eu', touch }), q = `${l} ${touch ? 'dedo' : 'teclas'}`;
+for (const l of ['es', 'eu']) {
+  const h = guiaHtml(TEXT[l], { eu: l === 'eu' }), q = l;   // (cada tarjeta lleva las tres maneras —su botón, su tecla y su botón del mando de consola— y se ve la de lo que se use: src/mando/control.js. 31 dic 2026)
   ok((h.match(/class="gg-c /g) || []).length === 10, `${q}: no son diez golpes`); ok(!/undefined|NaN|null|\[object/.test(h), `${q}: algo sin definir`);
   ok((h.match(/<b>[^<]+<\/b><small>[^<]{6,}<\/small>/g) || []).length === 10, `${q}: falta un nombre o su explicación`);
-  if (touch) for (const k of ['hit', 'cut', 'drop', 'sprint']) ok(h.includes(`>${TEXT[l][k]}<`), `${q}: el botón «${TEXT[l][k]}» no lleva su nombre del partido`);
-  if (!touch) for (const k of ['hitKey', 'cutKey', 'dropKey', 'sprintKey']) ok(h.includes(`>${TEXT[l][k] || TEXT.es[k]}<`), `${q}: falta la tecla ${TEXT[l][k] || TEXT.es[k]}`);
+  for (const k of ['hit', 'cut', 'drop', 'sprint']) ok(h.includes(`>${TEXT[l][k]}<`), `${q}: el botón «${TEXT[l][k]}» no lleva su nombre del partido`);
+  for (const k of ['hitKey', 'cutKey', 'dropKey', 'sprintKey']) ok(h.includes(`>${TEXT[l][k] || TEXT.es[k]}<`), `${q}: falta la tecla ${TEXT[l][k] || TEXT.es[k]}`);
+  ok((h.match(/class="gg-m de-con"><kbd class="gg-k" data-bt="[0127]">/g) || []).length === 10, `${q}: algún golpe sin su botón del mando de consola`);
   base ??= ids(h); ok(ids(h) === base, `${q}: los golpes no van en el mismo orden`);
   const L = TEXT[l].pausa?.guia; ok(L?.[0] === guiaTitulo(l === 'eu') && L[1], `${l}: la fila de la pausa no se llama igual que la guía`);
 }

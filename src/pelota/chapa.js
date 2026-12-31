@@ -8,12 +8,14 @@
 // tira una pequeña chapa, pero nosotros vemos en primer plano la grande». Era de 34 cm, para que se leyera desde lejos: en la mano del juez
 // parecía un escudo y, echada, desde la cámara del sorteo se veía pequeña; ya en el suelo, de cerca, otra vez enorme. Ahora es una sola, de
 // su tamaño, y la cámara se le acerca —camara()— lo que haga falta para verla bien en la mano, en el aire y en el suelo)
+import { bolaLienzo } from './bola.js';
 const R = 0.05, H = 0.008;
 // (lo que tarda cada plano de la cámara en soltar lo que traía del anterior, en segundos: camara())
-const ENLACE = { aire: 0.45, suelo: 0.35 };
-// (el hueco que deja el cartel del sorteo: a qué altura de la pantalla está su centro y qué parte de ella ocupa. Y lo que hay que ver de la jueza: de la
-// coronilla a la mano con la chapa, en metros)
-const HUECO = { tumbado: { centro: 0.56, alto: 0.6 }, pie: { centro: 0.34, alto: 0.37 } }, JUEZ = { arriba: 1.84, alto: 0.86 };
+const ENLACE = { aire: 0.9, suelo: 0.35 };
+// (el hueco que deja el cartel del sorteo —comienzo.css, «el sorteo»—. De pie, encima de las cartas, para la jueza sola: a qué altura de la pantalla está su centro y qué parte de ella ocupa; y de la
+// jueza, de la coronilla a la mano con la chapa, en metros. Tumbado, entre las dos cartas y debajo del título, para los tres —la jueza y, a cada lado, el pelotari de esa carta—: lo que hay del centro
+// de la pantalla a la carta, en partes del ancho, y a qué altura quedan las cabezas; y de ellos, lo alto que son y lo que asoma el de al lado por fuera de su sitio, en metros)
+const HUECO = { tumbado: { centro: 0.56, alto: 0.6 }, pie: { centro: 0.36, alto: 0.37 }, medio: (a) => a > 1.9 ? 0.2 : 0.245, cabeza: (a) => 0.5 - 0.1665 * a + 46 * Math.min(a / 844, 1 / 390) }, JUEZ = { arriba: 1.84, alto: 0.86 }, AL_LADO = 0.3;
 // (mover lo que se mira a otra altura de la pantalla, sin mover la cámara: k, en altos de pantalla a un metro)
 const sube = ([p, l], k) => { const d = l.map((v, i) => v - p[i]), D = Math.hypot(...d), n = d.map(v => v / D), a = [-n[0] * n[1], 1 - n[1] * n[1], -n[2] * n[1]], A = Math.hypot(...a) || 1; return [p, l.map((v, i) => v + a[i] / A * k * D)]; };
 
@@ -29,14 +31,7 @@ function cara(T, col, es, eu) {
   // (los aros: uno dorado al borde y otro fino, claro, por dentro)
   g.lineWidth = 22; g.strokeStyle = '#f2c94c'; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 12, 0, Math.PI * 2); g.stroke();
   g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 52, 0, Math.PI * 2); g.stroke();
-  // (la pelota: blanca, con sus dos costuras curvas)
-  const pr = S * 0.15;
-  const bola = g.createRadialGradient(S / 2 - pr * 0.35, S / 2 - pr * 0.4, pr * 0.1, S / 2, S / 2, pr);
-  bola.addColorStop(0, '#ffffff'); bola.addColorStop(1, '#d9d2c4');
-  g.fillStyle = bola; g.beginPath(); g.arc(S / 2, S / 2, pr, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#a23a2c'; g.lineWidth = 6; g.lineCap = 'round';
-  g.beginPath(); g.arc(S / 2 - pr * 1.25, S / 2, pr * 0.95, -0.75, 0.75); g.stroke();
-  g.beginPath(); g.arc(S / 2 + pr * 1.25, S / 2, pr * 0.95, Math.PI - 0.75, Math.PI + 0.75); g.stroke();
+  bolaLienzo(g, S / 2, S / 2, S * 0.16);   // (la pelota del juego, la misma que se saca: bola.js)
   // (el nombre del color en arco: arriba de izquierda a derecha y abajo al revés, para leerse los dos derechos)
   const arco = (txt, rad, arriba) => {
     g.save(); g.translate(S / 2, S / 2); g.fillStyle = '#ffffff'; g.font = '900 54px "MZ Display", "Lilita One", Nunito, Arial, sans-serif';
@@ -71,10 +66,11 @@ export class Chapa3D {
     this.sombra.rotation.x = -Math.PI / 2; this.sombra.position.set(x, 0.004, z);
     this.grupo = new T.Group(); this.grupo.add(this.mesh, this.sombra); padre.add(this.grupo);
     this.estado = 'espera'; this.t = 0; this.y0 = 1.35; this.giroY = 0;
-    // (hacia dónde mira la cámara al final, en el suelo: la chapa se asienta con el texto derecho para ella)
-    this.giroLee = Math.atan2(0.8, -0.85);
+    this.desde([0.73, 0.68]);
     this.update(0);
   }
+  /** Desde dónde la mira la cámara —[x, z], de largo 1—: en la mano, en el aire y en el suelo; y en el suelo se asienta con el texto derecho para ella. fila, la de la salida (match.js): { x, z: la jueza de la chapa, sep: a cuánto tiene a los de al lado } */
+  desde(d, fila = null) { this.d = d; this.fila = fila; this.giroLee = Math.atan2(d[0], d[1]) + Math.PI / 2; }
   /** La lanza: win, 'azul' o 'rojo' (la cara que queda arriba). Se cumple al quedarse quieta en el suelo; alSuelo, al tocarlo. */
   lanza(win, alSuelo) {
     this.win = win; this.estado = 'aire'; this.t = 0; this.alSuelo = alSuelo; this.tumbada = !!this.nMano;   // (de la palma, ya tumbada: sale así, sin ponerse de canto)
@@ -132,19 +128,25 @@ export class Chapa3D {
   // detrás de las cartas—. `lente`, la cámara que la dibuja: su apertura y su forma dicen a qué distancia cabe la jueza de la cabeza a la chapa, y a qué
   // altura de la pantalla está el hueco: entre las dos cartas, o encima de ellas con el móvil de pie: HUECO)
   camara(lente) {
-    const p = this.mesh.position, x = this.x, z = this.z, est = this.estado === 'quieta' ? 'suelo' : this.estado;
+    const p = this.mesh.position, x = this.x, z = this.z, est = this.estado === 'quieta' ? 'suelo' : this.estado, [dx, dz] = this.d;
     let r;
-    // (en la mano: tumbada en la palma, desde algo más arriba, para ver su cara)
-    const V = lente ? HUECO[lente.aspect < 1 ? 'pie' : 'tumbado'] : null, tg = V ? Math.tan(lente.fov * Math.PI / 360) : 0;
-    if (est === 'espera') { const d = V ? JUEZ.alto / (2 * tg * V.alto) : 0.85, m = V ? (JUEZ.arriba - JUEZ.alto / 2) : p.y - 0.02; r = [[x + d * 0.72, m + d * 0.12, z + d * 0.69], [x, m, z]]; }
-    else if (est === 'aire') { const k = Math.min(1, this.t / 1.5); r = [[x + 0.8 - k * 0.1, Math.max(0.5, p.y + 0.12 - k * 0.1), z + 0.75 - k * 0.1], [x, p.y, z]]; }
-    else { const s = Math.min(1, this.t / 0.8), e = 1 - (1 - s) ** 3; r = [[x + 0.7 - e * 0.48, 0.55 - e * 0.23, z + 0.65 - e * 0.45], [x, 0.01 + (1 - e) * 0.05, z]]; }   // (en el suelo, se acerca y la mira desde arriba)
+    // (en la mano. Con la fila de la salida —fila, match.js— y la pantalla tumbada, de frente y a la distancia en que caben los tres: antes, de lado, y el colorado salía detrás de la carta azul y el
+    // azul, junto a la colorada; el autor, 31 dic 2026: «está mal alineado». De pie, o sin la fila, la jueza sola —o la chapa—, de cerca)
+    const a = lente?.aspect, pie = a < 1, tg = lente ? Math.tan(lente.fov * Math.PI / 360) : 0, F = this.fila, tres = est === 'espera' && lente && F && !pie, H = pie ? HUECO.pie : HUECO.tumbado;
+    if (est === 'espera') {
+      const cx = F ? F.x : x, cz = F ? F.z : z, alto = tres ? (F.sep + AL_LADO) / (HUECO.medio(a) * a) : JUEZ.alto / H.alto, d = lente ? alto / (2 * tg) : 0.85;
+      const y = tres ? JUEZ.arriba + (HUECO.cabeza(a) - 0.5) * alto : lente ? JUEZ.arriba - JUEZ.alto / 2 : p.y - 0.02; r = [[cx + dx * d, y + d * (tres ? 0.08 : 0.12), cz + dz * d], [cx, y, cz]];
+    }
+    // (y en el aire y en el suelo, por el mismo lado, acercándose: así, de las figuras, solo la jueza queda detrás de la chapa. De lado, asomaban por abajo las cabezas de todos, cortadas)
+    else if (est === 'aire') { const k = Math.min(1, this.t / 1.5), c = 1.1 - k * 0.14; r = [[x + dx * c, Math.max(0.5, p.y + 0.12 - k * 0.1), z + dz * c], [x, p.y, z]]; }
+    else { const s = Math.min(1, this.t / 0.8), e = 1 - (1 - s) ** 3, c = 0.955 - e * 0.658; r = [[x + dx * c, 0.55 - e * 0.23, z + dz * c], [x, 0.01 + (1 - e) * 0.05, z]]; }   // (en el suelo, se acerca y la mira desde arriba)
+    if (lente && !tres) r = sube(r, (H.centro - 0.5) * 2 * tg);
     const C = [x, p.y, z], de = (q) => q.map(v => v.map((c, j) => c - C[j]));
     if (est !== this._camEst) { const U = this._camEst && !globalThis.__camFichaCorta ? this._camUlt : null, N = de(r); this._camDe = U ? U.map((v, i) => v.map((c, j) => c - N[i][j])) : null; this._camEst = est; }
     if (this._camDe) { const u = Math.min(1, this.t / (ENLACE[est] || 0.4));
       if (u >= 1) this._camDe = null; else { const e = 1 - u * u * (3 - 2 * u), D = this._camDe; r = r.map((v, i) => v.map((c, j) => c + D[i][j] * e)); } }
     this._camUlt = de(r);
-    return V ? sube(r, (V.centro - 0.5) * 2 * tg) : r;
+    return r;
   }
   dispose() {
     this.padre.remove(this.grupo); this.mesh.geometry.dispose(); this.sombra.geometry.dispose(); this.sombra.material.dispose();

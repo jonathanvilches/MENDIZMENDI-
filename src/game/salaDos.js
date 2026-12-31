@@ -30,7 +30,7 @@ export const ICO = {
 
 const CSS = `
 .sd-raiz > .lg-card{position:relative;z-index:1}
-.sd-medio{margin-inline:calc(-1 * clamp(6px,1.4vw,20px));padding-inline:clamp(6px,1.4vw,20px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(6px,1.8vh,14px);min-height:0}
+.sd-medio{margin-inline:calc(-1 * clamp(6px,1.4vw,20px));padding-inline:clamp(6px,1.4vw,20px);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(6px,1.8vh,14px);min-height:0}
 /* (--sd-h, el alto de las figuras; --sd-nf, la letra del nombre, que baja de --sd-n0 si alguno no cabe —data-f, en encajaNombres—; --sd-r, el hueco entre renglones; --sd-cab, los dos primeros —quién es y su nombre—, que en el centro son el VS) */
 .sd-ring{--sd-h:clamp(150px,70vh,620px);--sd-n0:clamp(32px,10vh,84px);--sd-nf:var(--sd-n0);--sd-em:clamp(13px,2.1vh,18px);--sd-r:clamp(6px,1.7vh,16px);--sd-cab:calc(var(--sd-em) + var(--sd-r) + var(--sd-nf));--sd-y:calc(var(--sd-h) * .2);flex:none;width:min(100%,1500px);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,56px)}
 .sd-j{display:flex;align-items:center;gap:clamp(8px,1.8vw,26px);min-width:0}
@@ -72,14 +72,15 @@ const CSS = `
   @keyframes sd-vs{from{opacity:0;transform:scale(1.7)}to{opacity:1;transform:none}}
   @keyframes sd-late{0%,100%{opacity:1}50%{opacity:.35}}
 }
-/* (en el móvil tumbado, lo mismo en pequeño: caben los dos pelotaris, lo de cada uno y el centro sin tener que bajar) */
+/* (en el móvil tumbado, lo mismo en pequeño: caben los dos pelotaris, lo de cada uno y el centro sin tener que bajar; y con quién juega cada uno, sin dibujo: con él, «Este dispositivo» salía cortado) */
 @media (max-height:460px){
-  .sd-raiz{--sd-bh:44px}.sd-ring{--sd-h:clamp(140px,66vh,270px);--sd-n0:clamp(28px,9.6vh,38px);--sd-y:calc(var(--sd-h) * .16);gap:clamp(8px,2vw,24px)}.sd-info{flex-basis:176px}
+  .sd-raiz{--sd-bh:44px}.sd-ring{--sd-h:clamp(120px,min(62vh,var(--util-w) * .34),270px);--sd-n0:clamp(28px,9.6vh,38px);--sd-y:calc(var(--sd-h) * .16);gap:clamp(6px,1.5vw,24px)}.sd-j{gap:8px}.sd-info{flex-basis:176px}.sd-ops .sd-bt{justify-content:center;padding:0 8px}.sd-ops .sd-bt svg{display:none}.sd-info{min-width:max-content}
   .sd-bt{padding:0 13px;font-size:15px}.sd-bt i{width:30px;height:30px}.sd-ops{max-height:calc(44px * 2 + 8px)}.sd-centro{width:clamp(168px,22vw,200px)}.sd-bt.go{font-size:20px}.sd-est{font-size:13px}.sd-nota{font-size:13px}
 }
+@media (max-width:620px) and (max-height:460px){.sd-ring{--sd-h:clamp(110px,var(--util-w) * .25,160px)}.sd-centro .sd-bt svg{display:none}}
 /* (de pie, uno encima de otro, sea cual sea el ancho: en un iPad de pie —820 × 1180— iban en tres columnas y no cabían, con el «VS» encima de los nombres. 28 dic 2026) */
 @media (max-width:700px) and (min-height:461px),(orientation:portrait) and (min-height:461px){
-  .sd-ring{--sd-h:clamp(130px,25vh,340px);--sd-n0:clamp(30px,9vw,64px);--sd-y:0px;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(10px,2.4vh,30px)}.sd-j,.sd-j.dos{justify-content:center}.sd-j.dos{flex-direction:row-reverse}
+  .sd-ring{--sd-h:clamp(130px,var(--util-h) * .25,340px);--sd-n0:clamp(30px,9vw,64px);--sd-y:0px;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(8px,var(--util-h) * .02,30px)}.sd-j,.sd-j.dos{justify-content:center}.sd-j.dos{flex-direction:row-reverse}
   .sd-raiz{--sd-bh:clamp(46px,6.2vh,60px)}.sd-est{font-size:clamp(14px,2.1vw,19px)}.sd-info{align-self:center;flex:0 0 clamp(186px,50vw,340px)}.sd-j.dos .sd-info{justify-items:start;text-align:left}.sd-centro{order:3;width:min(100%,400px)}.sd-vs{display:none}
 }
 /* (y en un móvil de pie pequeño —360 × 640—, con las figuras más bajas y los dos botones en una fila: cabe entero) */

@@ -84,7 +84,7 @@ const MEDIR = (rootSel) => {
 const ROOTS = '.champ,.screen,#reward,#dialog,.mg-overlay,.fb-panel,.pel-panel,.lg-root,.tn-root,.fb-msg.on,.pel-call.on,.modal,[role=dialog]';
 const EXTRA = {
   hud: { code: `null`, roots: '#ui' },
-  'pelota-hud': { code: `(() => { const root = document.createElement('div'); root.className = 'pm-test'; document.body.appendChild(root); const h = new M.PH.PelotaHud(root, M.PR.TEXT.es, { you: 'Ane', rival: 'Mikel Etxeberria' }, TOUCH); h.setScore(3, 2, 'you', 'a 7 tantos'); h.controls(true); })()`, roots: '.pel-root' },
+  'pelota-hud': { code: `(() => { const root = document.createElement('div'); root.className = 'pm-test'; document.body.appendChild(root); const h = new M.PH.PelotaHud(root, M.PR.TEXT.es, { you: 'Ane', rival: 'Mikel Etxeberria' }); h.setScore(3, 2, 'you', 'a 7 tantos'); h.controls(true); })()`, roots: '.pel-root' },
   'futbol-hud': { code: `(() => { const h = window.__fh = new M.FH.FutbolHud({ touch: TOUCH, home: { name: 'Club Atlético Osasuna', short: 'OSA', shirt: '#d00' }, away: { name: 'Club Deportivo Tudelano', short: 'TUD', shirt: '#06c' } }); h.setMode('atk'); h.setScore(1, 0); h.setClock(1234, 1); })()`, roots: '.fb-root' },
 };
 const report = {};
