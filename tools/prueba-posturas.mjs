@@ -196,9 +196,9 @@ async function pecho() {
       puesta.antes = ge?.fase || ''; if (R.hits !== puesta.hits && !ge) puesta = null; }
     // (P21: LA QUE CAE DELANTE, SE DEJA BOTAR. Cuando la pelota vuelve del frontis hacia un pelotari que no ha decidido cogerla de aire, se le cambia el camino para
     // que caiga desde arriba y bote a menos de un metro y cuarto de donde él se va a poner —lo dice el propio juego: interceptFor—, y se mira cómo le da: de bote o
-    // de aire, y a qué altura)
+    // de aire, y a qué altura. Con la pelota de 12 cm valía una de cada 48 maneras de tirarla; con la de verdad, que bota tres centímetros más bajo, ninguna: ahora hay más)
     const raso = [], cae = (w, P, lado) => { const R = g.rally, x = P.x + lado * 0.4; let mejor = null; const b0 = { x: g.ball.p.x, y: g.ball.p.y, z: g.ball.p.z, vx: g.ball.v.x, vy: g.ball.v.y, vz: g.ball.v.z }, bo0 = R.bounces;
-        for (const vz of [5, 6.5, 8, 10]) for (const y0 of [2.2, 2.8, 3.4]) for (const dz of [2.2, 2.8, 3.4, 4]) { g.ball.p.x = x; g.ball.p.y = y0; g.ball.p.z = P.z - dz; g.ball.v.x = 0; g.ball.v.y = -1; g.ball.v.z = vz; g.pred = null; g.predT = 0; R.bounces = 0; R.front = true;
+        for (const vz of [3, 4, 5, 6.5, 8]) for (const y0 of [1.9, 2.2, 2.8, 3.4]) for (const dz of [1.9, 2.2, 2.8, 3.4, 4]) { g.ball.p.x = x; g.ball.p.y = y0; g.ball.p.z = P.z - dz; g.ball.v.x = 0; g.ball.v.y = -1; g.ball.v.z = vz; g.pred = null; g.predT = 0; R.bounces = 0; R.front = true;
           g._aire = { [w]: { k: w + ':' + (R.hits || 0), quiere: false, gancho: false } }; const c = g.interceptFor(w, 5, 0.25); if (!c || c.air || !c.llega || Math.hypot(c.x - P.x, c.z - P.z) > 1.2) continue;
           const L = g.prediction().samples, a = L.find(q => q.bounces < 1 && q.y > 0.15 && q.y < 0.7 && Math.hypot(q.x - c.x, q.z - c.z) < 1.1); if (!a) continue;
           const coste = Math.hypot(c.x - P.x, c.z - P.z); if (!mejor || coste < mejor.coste) mejor = { coste, x, y0, z0: P.z - dz, vz }; }

@@ -8,13 +8,13 @@
 import { PelotaGame } from '../src/pelota/game.js';
 import { foto, Emisor, Receptor, pon, cambia } from '../src/online/espejo.js';
 const mal = [], M = (t) => { if (!mal.includes(t)) mal.push(t); };
-const REDES = [['wifi de casa', { d: 0.012, v: 0.01, p: 0 }], ['de casa a casa', { d: 0.03, v: 0.025, p: 0.01 }], ['datos del móvil', { d: 0.06, v: 0.05, p: 0.03 }], ['mala', { d: 0.1, v: 0.09, p: 0.1 }]];
-// (las cuatro redes a la vez, cada una en su proceso: en serie tardaba un minuto y medio)
+const REDES = [['wifi de casa', { d: 0.012, v: 0.01, p: 0 }], ['de casa a casa', { d: 0.03, v: 0.025, p: 0.01 }], ['datos del móvil', { d: 0.06, v: 0.05, p: 0.03 }], ['mala', { d: 0.1, v: 0.09, p: 0.1 }], ['mala, a la carrera', { d: 0.1, v: 0.09, p: 0.1, s: 9 }]];   // (s: el partido que se juega; en el 9, seis paquetes perdidos seguidos con un pelotari corriendo)
+// (todas las redes a la vez, cada una en su proceso: en serie tardaba un minuto y medio)
 if (process.argv[2] == null) { const { spawn } = await import('node:child_process'); const R = await Promise.all(REDES.map((_, i) => new Promise(ok => { let o = ''; const h = spawn(process.execPath, ['--no-warnings', process.argv[1], String(i)]); h.stdout.on('data', d => { o += d; }); h.stderr.on('data', d => { o += d; }); h.on('close', c => ok([c, o])); })));
   for (const [, o] of R) console.log(o.trim()); const f = R.filter(([c]) => c).length; console.log(f ? `online-espejo: mal en ${f}` : 'online-espejo: todo correcto'); process.exit(f ? 1 : 0); }
 for (const [nombre, red] of [REDES[+process.argv[2]]]) {
   let s = 11; const az = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const g = new PelotaGame({ mode: 'match', target: 3, level: 'normal', dos: true, seed: 5 }), e2 = new PelotaGame({ mode: 'match', target: 3, level: 'normal', dos: true, seed: 5 }), E = new Emisor(), R = new Receptor();
+  const g = new PelotaGame({ mode: 'match', target: 3, level: 'normal', dos: true, seed: red.s || 5 }), e2 = new PelotaGame({ mode: 'match', target: 3, level: 'normal', dos: true, seed: red.s || 5 }), E = new Emisor(), R = new Receptor();
   g.start(); const via = [], vuelta = [], hist = [], dichos = [], vistos = []; let t = 0, bytes = 0, paq = 0, grande = 0, errB = 0, errP = 0, medidas = 0, tAnt = null, peor = 0, parado = 0, fin = null, tg = 0, lejos = [], saltos = [], tf = 0, lento = 0, quieto = 0;
   // (dos que juegan: van a por la pelota, pegan al llegar y apuntan a cualquier lado)
   const da = (id, o) => { const p = g.players[id], b = g.ball.p, R2 = g.rally; const mio = R2?.turn === id, c = mio ? g.interceptFor(id, 6, 0.1) : null, x = c ? c.x - 0.3 : id === 'you' ? 1 : -1, z = c ? c.z + 0.2 : 19;
@@ -32,9 +32,11 @@ for (const [nombre, red] of [REDES[+process.argv[2]]]) {
     tg += dt; if (tg < 1 / 45 * (0.6 + az() * 0.8)) continue; const dg = tg; tg = 0;
     const r = R.paso(dg); if (!r) continue; pon(e2, r.f); for (const x of r.sucesos) { vistos.push(x); if (x.type === 'end') fin = x; }
     if (tAnt != null) { const av = R.th - tAnt; if (av < -1e-9) M(`O4 ${nombre}: la hora del espejo va hacia atrás`); if (g.phase !== 'end' && i > 200) { peor = Math.max(peor, Math.abs(av - dg)); if (av < dg * 0.25) parado++; } } tAnt = R.th;
-    // (lo que había en el de verdad a esa hora; no en la media décima de alrededor de una recolocación —el saque, la pelota a la mano—: entre dos fotos no se sabe en cuál de ellas fue)
+    // (lo que había en el de verdad a esa hora; no en la media décima de alrededor de una recolocación —el saque, la pelota a la mano—, ni entre las dos fotos que la tienen en medio: no se sabe cuándo
+    // fue. Con dos paquetes perdidos seguidos se llevan casi una décima; más de dos décimas y media, ya se vería, y cuenta)
+    const c0 = R.cola[0]?.f.clock, c1 = R.cola[1]?.f.clock ?? c0, recolocada = saltos.slice(-6).some(c => Math.abs(c - R.t) < 0.05 || (c1 - c0 < 0.25 && c >= c0 - 0.02 && c <= c1 + 0.02));
     let k = hist.findIndex(h => h.c >= R.t); if (k > 0) { const a = hist[k - 1], b = hist[k], q = (R.t - a.c) / Math.max(1e-6, b.c - a.c), en = (p, r2) => ({ x: p.x + (r2.x - p.x) * q, y: (p.y || 0) + ((r2.y || 0) - (p.y || 0)) * q, z: p.z + (r2.z - p.z) * q }), D = (p, r2) => Math.hypot(p.x - r2.x, (p.y || 0) - (r2.y || 0), p.z - r2.z);
-      if (Math.hypot(a.b.x - b.b.x, a.b.y - b.b.y, a.b.z - b.b.z) < 1.5 && a.ph === b.ph && i > 200 && !saltos.slice(-6).some(c => Math.abs(c - R.t) < 0.05)) { medidas++; const eb = D(en(a.b, b.b), e2.ball.p), ep = Math.max(D(en(a.y, b.y), { x: e2.players.rival.x, z: e2.players.rival.z }), D(en(a.r, b.r), { x: e2.players.you.x, z: e2.players.you.z })); errB = Math.max(errB, eb); errP = Math.max(errP, ep); if (eb > 0.35) lejos.push([+R.t.toFixed(2), +eb.toFixed(2)]); } }
+      if (Math.hypot(a.b.x - b.b.x, a.b.y - b.b.y, a.b.z - b.b.z) < 1.5 && a.ph === b.ph && i > 200 && !recolocada) { medidas++; const eb = D(en(a.b, b.b), e2.ball.p), ep = Math.max(D(en(a.y, b.y), { x: e2.players.rival.x, z: e2.players.rival.z }), D(en(a.r, b.r), { x: e2.players.you.x, z: e2.players.you.z })); errB = Math.max(errB, eb); errP = Math.max(errP, ep); if (eb > 0.35) lejos.push([+R.t.toFixed(2), +eb.toFixed(2)]); } }
     if (fin) break;
   }
   const red4 = (L) => L.map(x => x.type).join(' ');

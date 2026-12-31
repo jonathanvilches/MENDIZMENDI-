@@ -92,7 +92,7 @@ function entre(A, B, q) {
   // (la hora de la fase y la del gesto corren con el reloj, si la fase y el gesto son los mismos en las dos)
   if (A.phase === B.phase && B.phaseT >= A.phaseT) F.phaseT = mez(A.phaseT, B.phaseT, q);
   for (const c of ['y.', 'r.']) {
-    if (Math.hypot(B[c + 'x'] - A[c + 'x'], B[c + 'z'] - A[c + 'z']) > 1.2) continue;   // (recolocado para el saque: de un salto, a su hora)
+    if (Math.hypot(B[c + 'x'] - A[c + 'x'], B[c + 'z'] - A[c + 'z']) > Math.max(1.2, 9 * (B.clock - A.clock))) continue;   // (recolocado para el saque: de un salto, a su hora. Más de lo que se puede correr en ese rato: con varios paquetes perdidos seguidos, a la carrera se hace más de 1,2 m)
     for (const k of SUAVE) { const a = A[c + k], b = B[c + k]; if (typeof a === 'number' && typeof b === 'number') F[c + k] = mez(a, b, q); }
     for (const k of GIRO) { const a = A[c + k], b = B[c + k]; if (typeof a === 'number' && typeof b === 'number') { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; F[c + k] = a + d * q; } }
     for (const k of ['actT', 'swing', 'cool', 'swingT']) { const a = A[c + k], b = B[c + k]; if (typeof a === 'number' && typeof b === 'number' && Math.abs(b - a) < 0.12 && A[c + 'act'] === B[c + 'act']) F[c + k] = mez(a, b, q); }

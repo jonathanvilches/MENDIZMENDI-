@@ -90,6 +90,8 @@ const sample = async () => {
 };
 const linea = (t, s) => console.log(`${t.padEnd(30)} gráfica ${String(MB(s.tex + s.buf + s.rb)).padStart(4)} MB (texturas ${MB(s.tex)}, búferes ${MB(s.buf)}) · JS ${String(s.heap).padStart(4)} · binarios ${String(s.ab).padStart(4)} · lienzos ${s.lienzos} (${MB((s.lpx || 0) * 4)} MB) · contextos ${s.ctx} · página ${s.render} · GPU ${s.gpu}`);
 const gc = async () => { await p.evaluate(() => window.gc?.()); await p.waitForTimeout(1200); };
+// (lo que queda de verdad: el navegador recoge lo que ya no se usa cuando quiere, y midiendo una vez bailaban 10 o 15 MB de JavaScript de un partido a otro. Cuatro veces, justo después de recoger, y la más baja)
+const limpia = async () => { let m = null; for (let i = 0; i < 4; i++) { await gc(); await p.evaluate(() => window.gc?.()); const s = await sample(); if (!m || s.heap + s.ab < m.heap + m.ab) m = s; } return m; };
 let pico = { g: 0, heap: 0, ab: 0, suma: 0 }, vigila = null;
 const empieza = () => { pico = { g: 0, heap: 0, ab: 0, suma: 0 }; vigila = setInterval(async () => { const s = await sample().catch(() => null); if (!s) return; const g = MB(s.tex + s.buf + s.rb); pico.g = Math.max(pico.g, g); pico.heap = Math.max(pico.heap, s.heap); pico.ab = Math.max(pico.ab, s.ab); pico.suma = Math.max(pico.suma, g + s.heap + s.ab); }, 700); };
 const para = () => clearInterval(vigila);
@@ -135,7 +137,7 @@ for (let n = 1; n <= N; n++) {
   await p.waitForTimeout(2500); s = await sample(); linea(`partido ${n}, resumen`, s); filas.push([`partido ${n}, resumen`, s]);
   await p.evaluate(() => document.querySelector('[data-pel-cont]')?.click());
   for (let i = 0; i < 90; i++) { const e = await est(); if ((e.menu || CIRC) && !e.partido) break; await p.waitForTimeout(1000); }
-  await p.waitForTimeout(3000); para(); await gc(); s = await sample(); linea(`partido ${n}, de vuelta al menú`, s); filas.push([`partido ${n}, menú`, s]);
+  await p.waitForTimeout(3000); para(); s = await limpia(); linea(`partido ${n}, de vuelta al menú`, s); filas.push([`partido ${n}, menú`, s]);
   if (process.env.QUIEN) for (const [k, v] of await p.evaluate(() => { const T = {}; for (const w of window.__canvases) { const c = w.deref(); if (!c) continue; const k = window.__quien.get(c) + (c.isConnected ? ' [en la página]' : ''); (T[k] ||= [0, 0]); T[k][0] += c.width * c.height * 4 / 1048576; T[k][1]++; } return Object.entries(T).sort((a, b) => b[1][0] - a[1][0]).slice(0, 22); })) console.log('   ', v[0].toFixed(1).padStart(6), 'MB ×' + v[1], k);
   console.log(`  PICO del partido ${n}: gráfica ${pico.g} MB · JS ${pico.heap} MB · binarios ${pico.ab} MB · las tres juntas ${pico.suma} MB`);
 }
