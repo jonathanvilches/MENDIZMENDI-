@@ -1,6 +1,7 @@
 // Motor: carga una localidad (Salazar o generada), la actualiza y la libera al salir
 import { applyCharFill, skyFill, lampFill } from './charLight.js';
 import { empiezaImagen } from '../util/ventana.js';
+import './sombraBlanda.js';
 import { Weather, pickWeather } from '../world/weather.js';
 import * as THREE from 'three';
 import { setMeshyTexMax, GlbRig, isGlbAvatar, loadGlbAvatar, loadMeshy, cuerpoDePilota } from '../actors/glbChar.js';
@@ -201,7 +202,7 @@ export class Runtime {
     // lo que se añade al pueblo ya en juego (los objetos de una misión, el público del frontón, la criatura de una
     // leyenda): si trae materiales sin compilar, se compilan antes de dibujarlo (warm), como lo demás en la carga
     { const add0 = scene.add.bind(scene);
-      scene.add = (...objs) => { add0(...objs); if (this.active && this.scene === scene) for (const o of objs) if (o && this.needsWarm(o)) this.warm(o, this.camera, 1500); return scene; }; }
+      scene.add = (...objs) => { add0(...objs); if (this.active && this.scene === scene) for (const o of objs) if (o && this.needsWarm(o)) { if (this.game?.pelotaMatch) this.asoma(o); else this.warm(o, this.camera, 1500); } return scene; }; }
     onProgress(0.35, 'Extendiendo el paisaje…'); await frame();
     const solo = !salazar && !!opt.soloFronton; this.soloFronton = solo;
     this.terrain = solo && !opt.conSuelo ? vacio.terrain() : new Terrain(scene, q);
@@ -329,6 +330,13 @@ export class Runtime {
     } catch (e) { }
     this.tImagen = performance.now();
   }
+  /** Lo que entra en la escena con un partido en marcha (un botillero, un vecino, un pájaro): el partido no espera por ello. Se compila aparte y, hasta que está —como mucho segundo y
+   *  medio—, no se dibuja. Antes se paraba el juego entero, warm, y con la pelota en el aire era un parón (31 dic 2026; el autor: «se me ha vuelto a parar») */
+  asoma(obj) {
+    this.warmed.add(obj); const capas = []; obj.traverse(o => { if (o.material) { capas.push([o, o.layers.mask]); o.layers.mask = 0; } });
+    let job; try { job = compilarAsync(this.renderer, obj, this.camera, this.scene); } catch (e) { job = Promise.resolve(); }
+    Promise.race([job, new Promise(r => setTimeout(r, 1500))]).catch(() => { }).finally(() => { for (const [o, m] of capas) if (!o.layers.mask) o.layers.mask = m; });
+  }
   /** Antes de enseñar algo nuevo (la escena de un minijuego, el partido de fútbol, el encierro, el frontón cubierto),
    *  compila sus sombreadores en paralelo y sube sus texturas, sin dibujar mientras tanto (como mucho ms). Dibujar a
    *  medio compilar obliga al navegador a terminar de golpe: la imagen se quedaba congelada uno o dos segundos al
@@ -348,6 +356,14 @@ export class Runtime {
       if (/debug/.test(location.search)) console.log('[compilar]', obj.name || obj.type, Math.round(performance.now() - t0), 'ms');
     });
   }
+  /** LO QUE LLEGA CON EL PARTIDO YA EN PANTALLA —los botilleros, el rival nuevo del rey de la pista—: se compila y se suben sus texturas ANTES de meterlo en la escena, y el juego sigue
+   *  mientras. (31 dic 2026; el autor: «se me ha vuelto a parar».) Con warm, cada figura que llegaba paraba el juego entero hasta 1,5 s en plena salida de los pelotaris. Se espera como
+   *  mucho ms; lo que falte, al verse */
+  async prepara(obj, ms = 6000) {
+    if (!obj || !this.scene || this.warmed.has(obj)) return;
+    this.warmed.add(obj); const t0 = performance.now(), espera = (n) => new Promise(r => setTimeout(r, n)), cola = this.subePoco(obj, true), subida = async () => { while (!cola.listo() && performance.now() - t0 < ms) await espera(40); };
+    await Promise.race([Promise.all([compilarAsync(this.renderer, obj, this.camera, this.scene), subida()]), espera(ms)]);
+  }
   // (el panel que se está desvaneciendo, .out, ya no tapa: debajo se dibuja lo que viene)
   checkCover() { this.covered = !!document.querySelector('.lg-root.gx-bg:not(.out), .champ, .dia, .sport-bg.on'); this.cartel = !!document.querySelector('.pel-panel.entero:not(.pel-fuera)'); this.tapado = this.cartel || !!document.querySelector('body > .screen'); }
   // ¿trae algún material que aún no tiene su programa en la tarjeta gráfica? (los ya usados se dibujan sin esperar)
@@ -366,6 +382,8 @@ export class Runtime {
     // (salta: lo que no hay que subir aunque esté en la escena, con todo lo suyo; en Campeonatos, el personaje del jugador,
     // que no sale en el partido y con su textura de 2048 px eran 21 MB en la tarjeta)
     const recorre = (o, f) => { if (salta?.has(o) || (!todo && !o.visible)) return; f(o); for (const c of o.children) recorre(c, f); };
+    // (y las mallas de más de 100 kB, de una en una: las cuarenta del público, 15 MB, subían todas en la primera imagen en que se veía. 31 dic 2026)
+    if (obj && todo) recorre(obj, o => { const g = o.isMesh && o.geometry; if (!g || vistas.has(g) || Object.values(g.attributes).reduce((n, a) => n + (a.array?.byteLength || 0), 0) < 1e5) return; vistas.add(g); cola.push(g); mias.push(g); });
     if (obj) recorre(obj, o => { for (const m of [].concat(o.material || [])) {
       for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap']) { const t = m?.[k]; if (t?.isTexture && t.image && !t.isRenderTargetTexture && !vistas.has(t)) { vistas.add(t); cola.push(t); mias.push(t); } }
       if (m?.uniforms) for (const u of Object.values(m.uniforms)) { const t = u?.value; if (t?.isTexture && t.image && !t.isRenderTargetTexture && !vistas.has(t)) { vistas.add(t); cola.push(t); mias.push(t); } }
@@ -374,7 +392,12 @@ export class Runtime {
   }
   subeAlgo() {
     const c = this.cola; if (!c?.length) return;
-    for (let n = 0; n < 2 && c.length; n++) { const t = c.shift(); try { this.renderer.initTexture(t); } catch (e) { } }
+    for (let n = 0; n < 2 && c.length; n++) { const t = c.shift(); try { if (t.isBufferGeometry) { this.subeMalla(t); return; } this.renderer.initTexture(t); } catch (e) { } }
+  }
+  /** Una malla a la tarjeta gráfica sin dibujarla: con un material que no se ve, three sube sus datos y no pinta nada */
+  subeMalla(g) {
+    const M = this._sube ||= { e: new THREE.Scene(), m: new THREE.Mesh(g, new THREE.MeshBasicMaterial({ visible: false })), c: new THREE.Camera(), t: new THREE.WebGLRenderTarget(1, 1) }, R = this.renderer, antes = R.getRenderTarget();
+    M.m.frustumCulled = false; M.m.geometry = g; if (!M.m.parent) M.e.add(M.m); R.setRenderTarget(M.t); R.render(M.e, M.c); R.setRenderTarget(antes);
   }
   upload(obj) {
     const R = this.renderer, seen = new Set(), up = (t) => { if (!t?.isTexture || seen.has(t) || !t.image || t.isRenderTargetTexture) return; seen.add(t); try { R.initTexture(t); } catch (e) { } };

@@ -7,10 +7,11 @@ import * as THREE from 'three';
 
 /** Uniforme compartido por los sombreadores (personajes, animales, flora): color por el que se multiplica su relleno. */
 const CHAR_FILL = { value: new THREE.Color(1, 1, 1) };
-const MATS = new Set(), WHITE = new THREE.Color(1, 1, 1), tmp = new THREE.Color();
+// (la lista, sin sujetarlos: MATS guarda referencias débiles. Guardaba los materiales y, con ellos, la imagen de cada rival que había pasado por el juego: 3 MB más en cada partido, que ya nada soltaba. 31 dic 2026)
+const MATS = new Set(), PUESTOS = new WeakSet(), WHITE = new THREE.Color(1, 1, 1), tmp = new THREE.Color();
 
 /** Material que se rellena con su color emisivo (personajes de Meshy, ojos pintados): k = cuánto a pleno día. */
-export function fillMaterial(m, k) { m.userData.fillK = k; MATS.add(m); m.emissive.copy(CHAR_FILL.value).multiplyScalar(k); pintado(m); }
+export function fillMaterial(m, k) { m.userData.fillK = k; if (!PUESTOS.has(m)) { PUESTOS.add(m); MATS.add(new WeakRef(m)); } m.emissive.copy(CHAR_FILL.value).multiplyScalar(k); pintado(m); }
 
 // ---------- Pintura: el sombreado de gouache de personajes y animales ----------
 // En el pueblo, la luz del sol sobre un personaje no se funde de claro a oscuro como en una foto: cae en cuatro tonos
@@ -88,8 +89,9 @@ export function sharpMap(m) {
 
 /** Pone el relleno antes de dibujar el pueblo (con null, el neutro de siempre). */
 export function applyCharFill(c) {
-  CHAR_FILL.value.copy(c || WHITE); PINTURA.value = c ? 1 : 0;
-  for (const m of MATS) m.emissive.copy(CHAR_FILL.value).multiplyScalar(m.userData.fillK);
+  PINTURA.value = c ? 1 : 0; if (CHAR_FILL.value.equals(c || WHITE)) return;   // (si no ha cambiado, ya lo tienen: al entrar en la lista se les pone)
+  CHAR_FILL.value.copy(c || WHITE);
+  for (const r of MATS) { const m = r.deref(); if (m) m.emissive.copy(CHAR_FILL.value).multiplyScalar(m.userData.fillK); else MATS.delete(r); }
 }
 
 // A mediodía el cielo más la mitad del sol (lo que llega de lado) suman unos 2,2: ahí el relleno vale 1

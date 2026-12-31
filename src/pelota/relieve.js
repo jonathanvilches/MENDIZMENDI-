@@ -144,9 +144,16 @@ export function sombraEsquina(c, w, h, mW, mH, borde, ancho = 1, a = 0.28) {
   let gr;
   if (borde === 'izq') { gr = c.createLinearGradient(0, 0, d, 0); } else if (borde === 'der') { gr = c.createLinearGradient(w, 0, w - d, 0); }
   else if (borde === 'arriba') { gr = c.createLinearGradient(0, 0, 0, d); } else { gr = c.createLinearGradient(0, h, 0, h - d); }
-  gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.35, `rgba(0,0,0,${a * 0.4})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  for (let i = 0; i <= 10; i++) gr.addColorStop(i / 10, `rgba(0,0,0,${(a * Math.pow(1 - i / 10, 2.4)).toFixed(4)})`);   // (se apaga en curva: con tres colores se veía dónde cambiaba la cuesta)
   c.fillStyle = gr;
   if (borde === 'izq') c.fillRect(0, 0, d, h); else if (borde === 'der') c.fillRect(w - d, 0, d, h); else if (borde === 'arriba') c.fillRect(0, 0, w, d); else c.fillRect(0, h - d, w, d);
+}
+let MANCHA = null;
+/** La mancha de la sombra de la pelota: oscura en el centro y apagándose hasta nada antes del borde (la misma para todas las canchas) */
+export function manchaSuave(T) {
+  if (MANCHA) return MANCHA; const n = 64, d = new Uint8Array(n * n * 4);
+  for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) { const r = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) / (n / 2 - 1), k = Math.max(0, 1 - r * r); d[i] = d[i + 1] = d[i + 2] = Math.round(255 * k * k * k); d[i + 3] = 255; }
+  MANCHA = new T.DataTexture(d, n, n); MANCHA.minFilter = MANCHA.magFilter = T.LinearFilter; MANCHA.needsUpdate = true; return MANCHA;
 }
 /** Las rozaduras del suelo: arcos finos de las suelas y las pelotas, más donde más se juega (entre z0 y z1, en metros; el
  *  lienzo cubre de x0 a x1 de ancho y de 0 a mL de largo, con z = 0 arriba). claras: en un suelo oscuro, grises claras. */

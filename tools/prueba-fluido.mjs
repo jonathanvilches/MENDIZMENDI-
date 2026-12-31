@@ -25,6 +25,8 @@
 //  · U7 CAMBIAR EL MARCADOR NO REPASA LA PÁGINA ENTERA (28 dic 2026): poner el tanteo o un rótulo costaba de 8 a 20 ms, en cada tanto, por cuatro reglas de
 //    estilo con «:has(…) > *» (tools/estilos-pesados.mjs). Se compara con lo que cuesta de verdad repasarla entera: tiene que quedarse por debajo de la cuarta parte.
 //    __hasPesado: con una de aquellas reglas puesta otra vez
+//  · U8 LAS FIGURAS DE LEJOS SE SIMPLIFICAN APARTE (31 dic 2026; el autor: «se me ha vuelto a parar»): la malla ligera de cada pelotari se hacía en el mismo hilo que dibuja, hasta 200 ms de
+//    imagen parada con el partido empezando. Ahora la hace un trabajador (actors/lodPersonaje.js): tiene que recibir al menos una figura
 // Uso: node tools/prueba-fluido.mjs [carpeta]   URL=http://127.0.0.1:5190 (la web compilada). Unos 3 minutos. Acaba con «mal []» y «errores []».
 //      SIN=__camFichaCorta,__lodAntes,__rayoLento,__mideYa,__manosMapa,__pielTarde,__rayoTarde,__hasPesado: con el juego como antes; tiene que salir MAL
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'fs';
@@ -33,7 +35,7 @@ mkdirSync(OUT, { recursive: true });
 const mal = [], errores = [], M = (q) => { mal.push(q); console.log('  MAL', q); };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); p.on('pageerror', e => errores.push(e.message.slice(0, 200)));
-await p.addInitScript((SIN) => { window.__vs = true; for (const k of SIN) window[k] = 1; for (const m of ['herripilota-', 'herrizherri-']) { localStorage.setItem(m + 'lang', 'es'); localStorage.setItem(m + 'mando-noofrecer', '1'); localStorage.setItem(m + 'pelota-repe', '0'); localStorage.setItem(m + 'comentarios', 'no'); } }, SIN);
+await p.addInitScript((SIN) => { window.__vs = true; { const W = window.Worker; window.__aparte = 0; window.Worker = class extends W { postMessage(m, ...r) { if (Array.isArray(m) && m.length === 4 && ArrayBuffer.isView(m[0]) && ArrayBuffer.isView(m[1])) window.__aparte++; return super.postMessage(m, ...r); } }; } for (const k of SIN) window[k] = 1; for (const m of ['herripilota-', 'herrizherri-']) { localStorage.setItem(m + 'lang', 'es'); localStorage.setItem(m + 'mando-noofrecer', '1'); localStorage.setItem(m + 'pelota-repe', '0'); localStorage.setItem(m + 'comentarios', 'no'); } }, SIN);
 const t0 = Date.now(), seg = () => Math.round((Date.now() - t0) / 1000);
 await p.goto(BASE + '/?app=pilota', { timeout: 300000 }); await p.waitForSelector('.hp-jugar', { timeout: 300000 }); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('.hp-jugar')?.click());
 await p.waitForSelector('.pm-pant', { timeout: 300000 }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.pm-pant [data-tab=jugar]')?.click()); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-a=libre]')?.click());
@@ -142,5 +144,6 @@ else { console.log(`U7: lo que cuesta recolocar la página · al cambiar un text
   if (u7.entera < 1) M(`U7: repasar la página entera sale por ${u7.entera.toFixed(2)} ms: la prueba no prueba nada`);
   for (const [q, v] of [['cambiar un texto', u7.texto], ['poner una pieza', u7.pieza], ['cambiar el tanteo', u7.tanteo]]) if (v > u7.entera / 4) M(`U7: ${q} en el marcador hace repasar la página entera (${v.toFixed(1)} ms de ${u7.entera.toFixed(1)}): una regla de estilo con «:has» demasiado abierta (tools/estilos-pesados.mjs)`); }
 await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/3-partido.jpg`, type: 'jpeg', quality: 80 });
+const aparte = await p.evaluate(() => window.__aparte); console.log(`U8: figuras simplificadas en su propio hilo, ${aparte}`); if (!aparte) M('U8: ninguna figura se ha simplificado aparte: ese trabajo para la imagen');
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); console.log('tiempo', seg(), 's');
 await b.close(); process.exit(mal.length || errores.length ? 1 : 0);

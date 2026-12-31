@@ -18,6 +18,7 @@ void main() { float a = (1.0 - vL.y); a = opacity * a * a * (1.0 - vL.x * vL.x);
 }`;
 export class Estela {
   constructor(T, radio, color) {
+    this.radio = radio;
     const g = this.g = new T.BufferGeometry(), n = N * 2, idx = [];
     this.pos = new Float32Array(n * 3); this.rum = new Float32Array(n * 3); this.lad = new Float32Array(n * 2);
     for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -28,6 +29,8 @@ export class Estela {
   }
   /** De qué color y lo fuerte que va (0 a 1): un toque casi no deja; un pelotazo, larga */
   pon(k, color) { this.mat.uniforms.opacity.value = 0.1 + k * 0.6; this.mat.uniforms.color.value.copy(color); this.largo = 0.5 + k * 3; }
+  /** Tan ancha como la pelota: k, en veces la de verdad */
+  ancho(k) { this.mat.uniforms.uAncho.value = this.radio * k; }
   /** La pelota ha llegado a p: el trazo, desde ahí hacia atrás por donde ha venido */
   sigue(p) {
     const P = this.pts; P.unshift({ x: p.x, y: p.y, z: p.z }); if (P.length > N) P.pop();

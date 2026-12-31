@@ -824,11 +824,11 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
       graba('camina', NW, (k) => { c.mixer.setTime(k / NW * D); }, NW / D); c.mixer.stopAllAction(); reposo(); } }
   // de pie y en reposo, para la figura de lejos: dónde queda cada vértice
   postura({ u: 1, brazos: par(mCuelga()) }); root.updateMatrixWorld(true);
-  const Mr = vb.map(fn => fn().clone()), P = geo.attributes.position.array, Hh = geo.attributes.aHueso.array, Ww = geo.attributes.aPeso.array, posada = new Float32Array(P.length), q = new THREE.Vector3();
+  const Mr = vb.map(fn => fn().clone()), P = geo.attributes.position.array, Hh = geo.attributes.aHueso.array, Ww = geo.attributes.aPeso.array, posada = new Float32Array(P.length), q = new THREE.Vector3(); let talla = 0;   // (talla: lo que mide de pie)
   for (let i = 0; i < P.length / 3; i++) {
     let x = 0, y = 0, z = 0;
     for (let k = 0; k < 4; k++) { const w = Ww[i * 4 + k]; if (!w) continue; q.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(Mr[Hh[i * 4 + k]]); x += q.x * w; y += q.y * w; z += q.z * w; }
-    posada[i * 3] = x; posada[i * 3 + 1] = y; posada[i * 3 + 2] = z;
+    posada[i * 3] = x; posada[i * 3 + 1] = y; posada[i * 3 + 2] = z; if (y > talla) talla = y;
   }
   // (la cabeza: los vértices que mueve sobre todo el hueso de la cabeza o el del cuello)
   const deCabeza = new Set(); vbNombre.forEach((nm, k) => { if (/Head|Neck|head/.test(nm)) deCabeza.add(k); });
@@ -862,7 +862,7 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
   // (la de lejos, con la misma textura que la entera si la figura es de una pieza: la cara la pinta la textura y no se
   // queda en una mancha, que es lo que pasaba con el color por vértice; no gasta más memoria, es la misma imagen)
   const matLejos = mapas.length === 1 && mapas[0] ? mats[0] : conEsqueleto(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), tex, quieto, 'publico-anim-col', true, ropa, null, cab);
-  return { nombre: fig.meshy, geo, medio, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte, cab, avanza: AVANZA };
+  return { nombre: fig.meshy, geo, medio, lejos, mat: mats.length > 1 ? mats : mats[0], matLejos, tex, clips, huesos: vb.length, cuadros: Hf, ropa, tinte, cab, avanza: AVANZA, talla };
 }
 
 const cocinados = new Map();
@@ -1085,6 +1085,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   // sienta (4). Nunca en una celebración ni más de tres a la vez. Irse, solo el que está en la punta de su fila y por el lado
   // en el que no tiene a nadie: por su propia fila hacia fuera, sin pasar por delante de nadie (el autor: «ten cuidado
   // porque no sé yo si hay mucho espacio para movimiento»); y desaparece cuando ya no se le ve
+  const sombraDe = { fuera: new Uint8Array(n), vez: 0, anda: [] }, ahora = new Uint8Array(n);
   const pz = new Int8Array(n), pt0 = new Float64Array(n), pdir = new Int8Array(n), plar = new Float32Array(n), pdur = new Float32Array(n);
   const pvis = new Float64Array(n).fill(-99);   // (cuándo se le dibujó andando por última vez)
   let proximo = 5 + Math.random() * 6, forzado = null; const lista = [];
@@ -1268,7 +1269,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
         variA[i] = vari[i]; vari[i] = sorteaManera(i, vari[i]); variT[i] = t; cambiaHasta = Math.max(cambiaHasta, t + TV); break; } }
     const activo = t < hasta + 0.2 || mueve || t < cambiaHasta + 0.05;
     if (!activo && !otros && !sucio) return;
-    sucio = activo;
+    sucio = activo; if (pie) { sombraDe.anda.length = 0; ahora.fill(0); }
     for (const im of cerca) im.count = 0; for (const im of medio) im.count = 0; for (const im of lejos) im.count = 0;
     for (let k = 0; k < nNear; k++) {
       const i = near[k], f = figs[i]; let im = k < KC ? cerca[f] : k < KC + KM ? medio[f] : lejos[f];
@@ -1282,10 +1283,11 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       tc.setRGB(luz[i], luz[i], luz[i]); im.setColorAt(im.count, tc);
       if (pz[i] && (donde[0] || donde[1] || donde[2])) { const s = spots[i], yr = s[3], fx = Math.sin(yr), fz = Math.cos(yr), rx = Math.cos(yr), rz = -Math.sin(yr), y0 = yawI[i] + (yr - yawI[i]) * Math.min(1, Math.abs(donde[2]));   // (por el eje de su fila: ver hueco)
         pv.set(s[0] + rx * donde[0] + fx * donde[1], yI[i], s[2] + rz * donde[0] + fz * donde[1]);
-        if (pz[i] === 2 && Math.abs(donde[0]) > 1.2) { sph.center.set(pv.x, pv.y + 0.7, pv.z); if (!frustum.intersectsSphere(sph)) { seVa(i, t, Math.abs(donde[0])); continue; } } pq.setFromEuler(pe.set(0, y0 + donde[2] * Math.PI / 2, 0)); ps.setScalar(kI[i] * height / 1.5); m4.compose(pv, pq, ps); }
+        if (pz[i] === 2 && Math.abs(donde[0]) > 1.2) { sph.center.set(pv.x, pv.y + 0.7, pv.z); if (!frustum.intersectsSphere(sph)) { seVa(i, t, Math.abs(donde[0])); continue; } } if (pie) { ahora[i] = 1; sombraDe.anda.push(i, pv.x, pv.y, pv.z, y0 + donde[2] * Math.PI / 2); } pq.setFromEuler(pe.set(0, y0 + donde[2] * Math.PI / 2, 0)); ps.setScalar(kI[i] * height / 1.5); m4.compose(pv, pq, ps); }
       else m4.fromArray(mats, i * 16);
       im.setMatrixAt(im.count++, m4);
     }
+    if (pie) { for (const i of lista) if (pz[i] === 3) ahora[i] = 1; if (ahora.some((v, i) => v !== sombraDe.fuera[i])) { sombraDe.fuera.set(ahora); sombraDe.vez++; } }
     for (const capa of [cerca, medio, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.eq.needsUpdate = true; im.userData.tin.needsUpdate = true; im.userData.mir.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
   };
   // (lado: la camiseta del que gana el tanto, 'rojo' o 'azul': los de su bando se levantan; len: cuánto dura, en segundos)
@@ -1302,6 +1304,10 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     for (const [U, k, v] of [[uMiraA, 2.0, 7], [uMiraB, 1.0, 4.5]])   /* (más despacio: sin cabezas que saltan a la vez tras la pelota; el autor, 15 dic 2026, «sencillos balanceos») */ { const d = q.clone().sub(U.value).multiplyScalar(1 - Math.exp(-dt * k)), l = d.length(), max = v * dt; if (l > max) d.multiplyScalar(max / l); U.value.add(d); } };
   // (para las pruebas: dónde se sienta cada uno, hacia dónde mira, su tamaño, lo que adelanta la cadera de pie y por qué lado de su fila puede salir)
   group.diag = () => F && { n, spots: spots.map(s => s.slice(0, 4)), yaw: [...yawI], y: [...yI], sc: [...kI].map(k => k * height / 1.5), del: [...figs].map((f, i) => Math.max(DELANTE, (F[f].avanza || 0) * kI[i] * height / 1.5)), lados: spots.map((s, i) => libre(i, true)), puntas: spots.map((s, i) => { const [a, b] = libre(i, true); if (!a && !b) return null; const r = {}; for (const [d, ok] of [[1, a], [-1, b]]) if (ok) { const dbg = {}; r[d] = [+hueco(i, d, dbg).toFixed(2), dbg]; } return r; }).map((r, i) => r && { i, ...r }).filter(Boolean), vecinos: vecinos.map(v => v.slice(0, 4)), LARGO, plar: [3, 5.5] };
+  /** Los que están de pie, para sus sombras (sombraQuieta.js): dónde tienen los pies, hacia dónde miran y lo que miden; null si aún no han llegado sus figuras */
+  // (para su sombra, sombraQuieta.js. fuera: quién no está en su sitio, porque anda o se ha ido un rato; vez: cuántas veces ha cambiado eso; anda: de cada uno que anda, su número, dónde está y hacia dónde mira)
+  group.sombraDe = () => pie && F ? sombraDe : null;
+  group.dePie = () => pie && F ? spots.map((s, i) => ({ x: s[0], y: yI[i], z: s[2], ry: yawI[i], alto: F[figs[i]].talla * kI[i] * height / 1.5 })) : null;
   group.paseos = () => lista.map(i => ({ i, pz: pz[i], dir: pdir[i], largo: +plar[i].toFixed(2), sitio: spots[i].slice(0, 3).map(v => +v.toFixed(2)) }));   // (para las pruebas: window.__grada.pasea('va' | 'rato'))
   group.dispose = () => { resp?.dispose(); for (const capa of [cerca, medio, lejos]) if (capa) for (const im of capa) { im.geometry.dispose(); im.dispose(); } };
   return group;

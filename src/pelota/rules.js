@@ -23,10 +23,9 @@ export const COURT = {
   LEFT_LINE: 10,    // su chapa de arriba, a 10 m: por encima es mala
   FALTA: 14,        // cuadro 4: el saque tiene que botar más allá…
   PASA: 24.5,       // …y antes del cuadro 7
-  // radio visible de la pelota, algo mayor que la real para verla bien: junto a pelotaris de 1,80 m, 6 cm
-  // (12 de lado a lado, algo más que la de verdad, que en la mano mide 9): con 10 parecía un balón (el autor, 2 dic 2026:
-  // «En HERRI pilota adapta el frontón y las pelotas a los nuevos jugadores»). La física bota y rebota con este mismo radio
-  BALL_R: 0.06,
+  // el radio de la pelota, el de verdad: 63 mm de lado a lado, como las del cestaño (material.js). La física bota y rebota con él, y en la mano y de cerca se dibuja
+  // así; de lejos crece un poco, para que se vea (match.js, tamBola). Hasta el 31 dic 2026 medía 12 cm en juego y 9 en la mano; el autor: «el tamaño que sea lógico»
+  BALL_R: 0.0315,
   REBOTE: 36,       // el rebote: la pared de atrás, a 36 m del frontis (1 m después de la raya del cuadro 10)
   REBOTE_H: 10.2,   // tan alto como la pared izquierda, con su chapa a 10 m
 };

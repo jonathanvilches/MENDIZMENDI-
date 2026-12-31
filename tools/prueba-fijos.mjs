@@ -50,7 +50,7 @@ await p.evaluate(() => {
   const tag = () => { const g = Ma.game; return `${g.phase}${Ma.cere ? ':' + Ma.cere.fase : ''}${Ma.desc ? ':descanso' : ''} t${(Ma.t || 0).toFixed(1)}`; };
   const r0 = R.render.bind(R);
   const miraF1 = (sc) => { sc.updateMatrixWorld();
-    sc.traverse(o => { if ((o.name !== 'sombra-pie' && o.name !== 'sombra-cuerpo') || !o.visible || !o.figura || (o.material.opacity ?? 1) < 0.05) return;
+    sc.traverse(o => { if (o.name !== 'sombra-cuerpo' || !o.visible || !o.figura) return;
       const F = o.figura; let ve = true, q = F, top = F; while (q) { if (!q.visible) ve = false; top = q; q = q.parent; } if (top !== sc) ve = false;
       const nom = F.parent?.name || F.parent?.parent?.name || '?'; if (!ve) { apunta('F1', `${tag()}: ${o.name} a la vista con su figura escondida (${nom})`); return; }
       o.getWorldPosition(W); let d = 1e9; F.traverse(x => { if (x.isBone && /(Foot|ToeBase|Hips)$/.test(x.name)) { x.getWorldPosition(V); d = Math.min(d, Math.hypot(V.x - W.x, V.z - W.z)); } });
@@ -199,7 +199,7 @@ const arriba = await p.evaluate(() => window.__fijos.arriba ?? -9); if (arriba <
 await p.evaluate(() => document.querySelector('[data-pel-cont]')?.click());
 let menu = false; for (let i = 0; i < 60; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => !window.__game?.pelotaMatch && !!document.querySelector('.pm-pant') && getComputedStyle(document.querySelector('.pm-pant')).display !== 'none')) { menu = true; break; } }
 if (!menu) M('al acabar, no vuelve al menú');
-const quedan = await p.evaluate(() => { let n = 0; window.__game.scene.traverse(o => { if (o.name === 'sombra-pie' || o.name === 'sombra-cuerpo') n++; }); return n; });
+const quedan = await p.evaluate(() => { let n = 0; window.__game.scene.traverse(o => { if (o.name === 'sombra-cuerpo') n++; }); return n; });
 if (quedan) M(`al volver al menú quedan ${quedan} sombras en la escena`);
 await p.screenshot({ path: `${OUT}/5-menu.jpg`, type: 'jpeg', quality: 75 });
 console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify(errores.slice(0, 8))); console.log('tiempo', seg(), 's');

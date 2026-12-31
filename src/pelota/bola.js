@@ -1,8 +1,10 @@
-// La pelota de la pelota a mano, como las de verdad: cuero blanco, gastado y con su marca de tinta, y la costura
-// en forma de ocho (como la de una pelota de béisbol, pero más apretada) cosida a mano con un hilo color tabaco. En 3D,
-// para la cancha (y para la mano en primera persona, donde se ve de cerca): la esfera con el cuero pintado, el surco de la
-// costura y cada puntada en relieve, cruzando el surco en uve. Y en dibujo (SVG), para los menús y el cestaño.
-const CUERO = '#f1ede2', CUERO_OSCURO = '#cbc7ba', HILO = '#b59d73', SURCO = '#8a7f6b', TINTA = '#2a2420';
+// La pelota de la pelota a mano, como las de verdad: cuero blanco curtido por el uso —el polvo del suelo, el verde y el gris que se le pegan de las paredes, el poro— con su
+// marca de tinta, y la costura en forma de ocho: un hilo fino que apenas asoma, cosido en onda y hundido en el cuero. Todo va pintado en la esfera, con su relieve, y no en
+// piezas aparte: así nada sobresale del borde y, de lejos, la costura se funde con el cuero como en una pelota de verdad (31 dic 2026; el autor: «La pelota es muy poco real
+// ahora» y «se ve demasiado la costura en el juego»: eran un tubo oscuro y 108 puntadas gordas en relieve, que a diez metros seguían marcándose y centelleaban al girar).
+// En dibujo (SVG), para los menús y el cestaño, la misma pelota.
+import { QUALITY } from '../util/quality.js';
+const CUERO = '#f1ede2', CUERO_OSCURO = '#c3bcaa', HILO = '#a8946f', SURCO = '#8f8470', TINTA = '#2a2420';
 // el color de la pelota para comprobar que se ve contra las paredes (fronton.js): el del cuero
 export const COLOR_BOLA = CUERO;
 // LA PELOTA, SIEMPRE BLANCA Y DESGASTADA (30 dic 2026; el autor, con dos fotos: «asegúrate de revisar que no haya pelotas de color marrón. Las pelotas siempre suelen ser de color blanco, desgastado»).
@@ -23,37 +25,58 @@ export function cercoPara(look, tipo) {
 const B = 0.27, K = 2 * Math.sqrt(B * (1 - B));
 const curva = (t) => [(1 - B) * Math.cos(t) + B * Math.cos(3 * t), (1 - B) * Math.sin(t) - B * Math.sin(3 * t), K * Math.sin(2 * t)];
 
-// el cuero pintado (equirectangular, como lo pide la esfera): manchas suaves de uso, alguna rozadura y una cruz de tinta.
-// Pintado a mano, píxel a píxel, sin lienzo: en el iPhone, cuando Safari se queda sin memoria para lienzos (tiene un tope
-// para todos juntos), un lienzo nuevo sale vacío sin avisar, la textura sube en negro y la pelota se veía negra (el autor,
-// 19 dic 2026: «la pelota se ve negra»). Los píxeles se guardan y cada partido hace su textura con ellos.
-let cueroPix = null;
-const CW = 512, CH = 256;
-function cuero() {
-  if (cueroPix) return cueroPix;
-  const W = CW, H = CH, f = new Float32Array(W * H * 3), hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const base = hex(CUERO); for (let i = 0; i < W * H; i++) { f[i * 3] = base[0]; f[i * 3 + 1] = base[1]; f[i * 3 + 2] = base[2]; }
-  // (mezcla un color con su opacidad sobre el píxel x, y: x da la vuelta, como la esfera)
-  const pon = (x, y, c, a) => { y = Math.round(y); if (y < 0 || y >= H || a <= 0) return; x = ((Math.round(x) % W) + W) % W; const k = (y * W + x) * 3; f[k] += (c[0] - f[k]) * a; f[k + 1] += (c[1] - f[k + 1]) * a; f[k + 2] += (c[2] - f[k + 2]) * a; };
-  let s = 11; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  // (el grano del cuero: muchas motas pequeñas, claras y oscuras)
-  for (let i = 0; i < 2600; i++) { const osc = r() < 0.5, x = r() * W, y = r() * H, d = Math.max(1, Math.round(0.6 + r() * 1.8)); for (let u = 0; u < d; u++) for (let v = 0; v < d; v++) pon(x + u, y + v, osc ? [112, 108, 94] : [255, 254, 249], osc ? 0.07 : 0.09); }
-  // (el uso: manchas grandes y difusas, grises y del verde de las paredes, que es lo que se le pega de pegar en el frontis)
-  for (let i = 0; i < 26; i++) { const x = r() * W, y = H * 0.12 + r() * H * 0.76, rr = 10 + r() * 34, a0 = 0.1 + r() * 0.16, c = i % 3 ? [158, 154, 140] : [136, 158, 142];
-    for (let v = -rr; v <= rr; v++) for (let u = -rr; u <= rr; u++) { const d = Math.hypot(u, v) / rr; if (d < 1) pon(x + u, y + v, c, a0 * (1 - d)); } }
-  // (rozaduras: rayitas finas, de los golpes contra la pared)
-  for (let i = 0; i < 26; i++) { const x = r() * W, y = H * 0.2 + r() * H * 0.6, a = r() * Math.PI, l = 4 + r() * 12; for (let t = 0; t <= l; t += 0.7) pon(x + Math.cos(a) * t, y + Math.sin(a) * t, [96, 94, 84], 0.18); }
-  // (la marca de tinta del pelotari, una cruz pequeña, como en las de la foto de los frontones)
-  const tinta = hex(TINTA), mx = W * 0.71, my = H * 0.46;
-  for (let v = -8; v <= 8; v++) for (let u = -8; u <= 8; u++) { const d = Math.min(Math.abs(u) <= 6 ? Math.abs(v) : 9, Math.abs(v) <= 6 ? Math.abs(u) : 9); pon(mx + u, my + v, tinta, Math.max(0, Math.min(1, 1.6 - d))); }
-  // (las filas al revés: en una textura de datos la primera fila es la de abajo)
-  const px = new Uint8Array(W * H * 4);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 3, o = ((H - 1 - y) * W + x) * 4; px[o] = f[k]; px[o + 1] = f[k + 1]; px[o + 2] = f[k + 2]; px[o + 3] = 255; }
-  return (cueroPix = px);
+// LA PELOTA PINTADA: el color y el relieve, a la vez, en la proyección de la esfera (equirectangular). Píxel a píxel, sin lienzo: en el iPhone, cuando Safari se queda sin
+// memoria para lienzos (tiene un tope para todos juntos), un lienzo nuevo sale vacío sin avisar, la textura sube en negro y la pelota se veía negra (el autor, 19 dic 2026:
+// «la pelota se ve negra»). Los píxeles se guardan y cada partido hace sus texturas con ellos.
+let pintada = null;   // { px, rl, W, H }: 512 × 256 en el móvil y el doble en el ordenador
+// (el azar de siempre —la misma pelota en todos los partidos— y un ruido suave en el espacio: sin corte donde la imagen da la vuelta ni pellizcos en los polos)
+const dado = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const ruido = (x, y, z) => {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = x - i, v = y - j, w = z - k, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), c = w * w * (3 - 2 * w), m = (p, q, t) => p + (q - p) * t;
+  return m(m(m(dado(i, j, k), dado(i + 1, j, k), a), m(dado(i, j + 1, k), dado(i + 1, j + 1, k), a), b), m(m(dado(i, j, k + 1), dado(i + 1, j, k + 1), a), m(dado(i, j + 1, k + 1), dado(i + 1, j + 1, k + 1), a), b), c);
+};
+const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function pinta() {
+  if (pintada) return pintada;
+  const W = QUALITY === 'low' ? 512 : 1024, H = W / 2, n = W * H, hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), col = new Float32Array(n * 3), alto = new Float32Array(n);
+  // (a qué distancia de la costura cae cada píxel, de qué lado y por dónde del recorrido: solo cerca de ella. La curva, tumbada: así no pasa por los polos, donde la imagen se estira)
+  const cerca = new Float32Array(n).fill(9), lado = new Float32Array(n), por = new Float32Array(n), ANCHO = 0.11, PASOS = 1600, V = [];
+  for (let i = 0; i <= PASOS; i++) { const [x, y, z] = curva((i / PASOS) * Math.PI * 2), l = Math.hypot(x, y, z); V.push([x / l, z / l, y / l]); }
+  let largo = 0; const L = V.map((c, i) => (i ? (largo += Math.hypot(c[0] - V[i - 1][0], c[1] - V[i - 1][1], c[2] - V[i - 1][2])) : 0));
+  const punto = (x, y) => { const f = ((x + 0.5) / W) * Math.PI * 2, t = ((y + 0.5) / H) * Math.PI, q = Math.sin(t); return [-Math.cos(f) * q, Math.cos(t), Math.sin(f) * q]; };
+  const PT = new Float32Array(n * 3); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) PT.set(punto(x, y), (y * W + x) * 3);
+  for (let i = 0; i < PASOS; i++) {
+    const c = V[i], d = V[i + 1], tx = d[0] - c[0], ty = d[1] - c[1], tz = d[2] - c[2], tl = Math.hypot(tx, ty, tz), nx = (ty * c[2] - tz * c[1]) / tl, ny = (tz * c[0] - tx * c[2]) / tl, nz = (tx * c[1] - ty * c[0]) / tl;
+    const t = Math.acos(c[1]), f = (Math.atan2(c[2], -c[0]) + Math.PI * 2) % (Math.PI * 2), cy = (t / Math.PI) * H, cx = (f / (Math.PI * 2)) * W, ry = Math.ceil((ANCHO / Math.PI) * H), rx = Math.ceil(ry / Math.sin(t)) + 1;
+    for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(H - 1, cy + ry); y++) for (let u = Math.floor(cx - rx); u <= cx + rx; u++) {
+      const o = y * W + ((u % W) + W) % W, k = o * 3, dx = PT[k] - c[0], dy = PT[k + 1] - c[1], dz = PT[k + 2] - c[2], q = Math.sqrt(dx * dx + dy * dy + dz * dz); if (q < cerca[o]) { cerca[o] = q; lado[o] = dx * nx + dy * ny + dz * nz; por[o] = L[i]; } }
+  }
+  const claro = hex(CUERO), hueso = [214, 202, 174], polvo = [158, 151, 136], verde = [140, 158, 142], hilo = hex(HILO), surco = hex(SURCO), poro = [120, 113, 98], ONDAS = Math.round(largo / 0.125);
+  for (let o = 0; o < n; o++) {
+    const k = o * 3, x = PT[k], y = PT[k + 1], z = PT[k + 2], c = [claro[0], claro[1], claro[2]], mezcla = (q, a) => { for (let e = 0; e < 3; e++) c[e] += (q[e] - c[e]) * a; };
+    // el cuero: marfil por donde más se agarra, el polvo del suelo en manchas y, a trozos, el verde de las paredes; y el poro, fino y repartido a corros
+    const g = ruido(x * 1.7 + 9, y * 1.7 + 4, z * 1.7 + 2), m = ruido(x * 4.3 + 31, y * 4.3 + 7, z * 4.3 + 19) * 0.62 + ruido(x * 11 + 3, y * 11 + 40, z * 11 + 8) * 0.38, v = ruido(x * 2.6 + 51, y * 2.6 + 17, z * 2.6 + 33), p = ruido(x * 46 + 5, y * 46 + 60, z * 46 + 70), fino = ruido(x * 90 + 80, y * 90 + 12, z * 90 + 44);
+    mezcla(hueso, 0.34 * suave(0.35, 0.8, g)); mezcla(polvo, 0.34 * suave(0.46, 0.8, m)); mezcla(verde, 0.32 * suave(0.6, 0.84, v) * (0.4 + 0.6 * m)); mezcla(poro, 0.26 * suave(0.66, 0.88, p) * suave(0.3, 0.7, m + (g - 0.5) * 0.5));
+    let h = (fino - 0.5) * 0.06 - 0.1 * suave(0.66, 0.88, p);
+    // la costura: los dos cueros se hunden hacia la junta, que guarda la suciedad, y el hilo la cruza en onda, casi del color del cuero
+    const q = cerca[o]; if (q < ANCHO) { const s = lado[o], onda = 0.017 * Math.sin((por[o] / largo) * Math.PI * 2 * ONDAS), th = 1 - suave(0.006, 0.017, Math.abs(s - onda)), junta = 1 - suave(0.004, 0.013, Math.abs(s));
+      mezcla(polvo, 0.2 * (1 - suave(0.02, 0.09, q))); mezcla(surco, 0.45 * junta); mezcla(hilo, 0.62 * th * (0.8 + 0.4 * fino)); h += -1.1 * (1 - suave(0, 0.055, q)) + 0.75 * th; }
+    const luz = 1 + (fino - 0.5) * 0.05; col[k] = c[0] * luz; col[k + 1] = c[1] * luz; col[k + 2] = c[2] * luz; alto[o] = h;
+  }
+  // (rozaduras: rayitas finas, de los golpes contra la pared; y la marca de tinta de quien la eligió, una cruz pequeña a boli)
+  const pon = (x, y, c, a) => { y = Math.round(y); if (y < 0 || y >= H) return; const k = (y * W + ((Math.round(x) % W) + W) % W) * 3; for (let e = 0; e < 3; e++) col[k + e] += (c[e] - col[k + e]) * a; }, E = W / 512;
+  for (let i = 0; i < 22; i++) { const x = dado(i, 1, 5) * W, y = H * (0.22 + dado(i, 2, 5) * 0.56), a = dado(i, 3, 5) * Math.PI, l = (3 + dado(i, 4, 5) * 9) * E; for (let t = 0; t <= l; t += 0.7) pon(x + Math.cos(a) * t, y + Math.sin(a) * t, poro, 0.22 * (1 - t / l)); }
+  const tinta = hex(TINTA), mx = W * 0.47, my = H * 0.52; for (let v = -6 * E; v <= 6 * E; v++) for (let u = -6 * E; u <= 6 * E; u++) { const d = Math.min(Math.abs(u) <= 4.6 * E ? Math.abs(v + u * 0.12) : 9, Math.abs(v) <= 4.2 * E ? Math.abs(u - v * 0.1) : 9) / E; const a = Math.max(0, Math.min(1, 1.25 - d)) * 0.82; if (a) pon(mx + u, my + v, tinta, a); }
+  // (del relieve, hacia dónde mira cada punto. Las filas, al revés: en una textura de datos la primera es la de abajo)
+  const px = new Uint8Array(n * 4), rl = new Uint8Array(n * 4), F = W / 512 * 0.9;
+  for (let y = 0; y < H; y++) { const q = Math.max(0.2, Math.sin(((y + 0.5) / H) * Math.PI)); for (let x = 0; x < W; x++) {
+    const i = y * W + x, k = i * 3, o = ((H - 1 - y) * W + x) * 4, gx = (alto[y * W + (x + 1) % W] - alto[y * W + (x + W - 1) % W]) * F / q, gy = (alto[Math.max(0, y - 1) * W + x] - alto[Math.min(H - 1, y + 1) * W + x]) * F, l = Math.hypot(gx, gy, 1);
+    for (let e = 0; e < 3; e++) px[o + e] = Math.max(0, Math.min(255, col[k + e])); px[o + 3] = 255; rl[o] = 127.5 - (gx / l) * 127.5; rl[o + 1] = 127.5 - (gy / l) * 127.5; rl[o + 2] = 127.5 + 127.5 / l; rl[o + 3] = 255; } }
+  return (pintada = { px, rl, W, H });
 }
-/** La textura del cuero (una nueva cada vez: quien la usa la suelta al acabar) */
-function texCuero(T) {
-  const t = new T.DataTexture(cuero(), CW, CH, T.RGBAFormat); t.colorSpace = T.SRGBColorSpace;
+/** Una textura de la pelota con esos píxeles (nueva cada vez: quien la usa la suelta al acabar) */
+function textura(T, px, color) {
+  const t = new T.DataTexture(px, pintada.W, pintada.H, T.RGBAFormat); if (color) t.colorSpace = T.SRGBColorSpace;
   t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
   return t;
 }
@@ -61,28 +84,9 @@ function texCuero(T) {
 /** La pelota en 3D, de radio R: { group, mat } (mat, el material del cuero, para el brillo cuando se puede golpear).
  *  M: la fábrica de materiales de quien la usa (la de la cancha guarda sus materiales para soltarlos al final) */
 export function bolaMalla(THREE, R, M = (o) => new THREE.MeshStandardMaterial(o)) {
-  const T = THREE, group = new T.Group();
-  const tex = texCuero(T);
-  const mat = M({ color: '#ffffff', map: tex, roughness: 0.62, metalness: 0, emissive: '#000000' });
-  group.add(new T.Mesh(new T.SphereGeometry(R, 28, 18), mat));
-  // el surco de la costura: un tubo fino y oscuro, a ras del cuero
-  const pts = []; for (let i = 0; i < 160; i++) { const [x, y, z] = curva((i / 160) * Math.PI * 2); pts.push(new T.Vector3(x, y, z).multiplyScalar(R * 1.002)); }
-  const via = new T.CatmullRomCurve3(pts, true);
-  group.add(new T.Mesh(new T.TubeGeometry(via, 220, R * 0.026, 6, true), M({ color: SURCO, roughness: 0.85, metalness: 0 })));
-  // las puntadas: cada una cruza el surco en diagonal y la siguiente al revés, como una uve (en una sola malla repetida)
-  const N = 108, hilo = new T.InstancedMesh(new T.CapsuleGeometry(R * 0.018, R * 0.15, 2, 6), M({ color: HILO, roughness: 0.75, metalness: 0 }), N);
-  const p = new T.Vector3(), tg = new T.Vector3(), nrm = new T.Vector3(), lado = new T.Vector3(), d = new T.Vector3(), m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), esc = new T.Vector3(1, 1, 1);
-  for (let i = 0; i < N; i++) {
-    const u = i / N; via.getPointAt(u, p); via.getTangentAt(u, tg);
-    nrm.copy(p).normalize(); lado.crossVectors(tg, nrm).normalize();
-    // (a través del surco, inclinada hacia delante o hacia atrás según toque; un poco por encima del cuero)
-    const a = (i % 2 ? 1 : -1) * 0.5; d.copy(lado).multiplyScalar(Math.cos(a)).addScaledVector(tg, Math.sin(a)).normalize();
-    q.setFromUnitVectors(up, d); p.addScaledVector(nrm, R * 0.012);
-    hilo.setMatrixAt(i, m4.compose(p, q, esc));
-  }
-  hilo.instanceMatrix.needsUpdate = true; hilo.frustumCulled = false;
-  group.add(hilo);
-  group.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const T = THREE, group = new T.Group(), { px, rl } = pinta();
+  const mat = M({ color: '#ffffff', map: textura(T, px, true), normalMap: textura(T, rl, false), roughness: 0.74, metalness: 0, emissive: '#000000' });
+  const bola = new T.Mesh(new T.SphereGeometry(R, 40, 28), mat); bola.castShadow = true; group.add(bola);
   return { group, mat };
 }
 
@@ -101,11 +105,9 @@ export function cercoMalla(T, R) {
 let nSvg = 0;
 export function bolaSVG(trazo = '') {
   const id = 'bc' + (++nSvg);   // (cada dibujo con su degradado: si se quita uno de la página, los demás no se quedan sin él)
-  // (la costura vista de frente: dos arcos que se miran, como en la pelota de verdad; las puntadas, rayitas que los cruzan)
-  const arco = (s) => { let d = '', ticks = ''; for (let i = 0; i <= 14; i++) { const t = -1.15 + (i / 14) * 2.3, x = 16 + s * (9.6 - 4.4 * Math.cos(t)), y = 16 + 11 * Math.sin(t); d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); if (i % 2 && i < 14) { const nx = Math.cos(t) * s, ny = 0.4 * Math.sin(t); ticks += `M${(x - nx * 1.6 - ny).toFixed(1)} ${(y - 1.1).toFixed(1)}L${(x + nx * 1.6 + ny).toFixed(1)} ${(y + 1.1).toFixed(1)}`; } } return [d, ticks]; };
-  const [a1, t1] = arco(-1), [a2, t2] = arco(1);
+  // (la costura vista de frente: dos arcos que se miran, finos, con el hilo en onda)
+  const arco = (s) => { let d = ''; for (let i = 0; i <= 44; i++) { const t = -1.15 + (i / 44) * 2.3, x = 16 + s * (9.6 - 4.4 * Math.cos(t)) + Math.sin(i * 1.45) * 0.42, y = 16 + 11 * Math.sin(t); d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } return d; };
   return `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="${id}" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fdfcf7"/><stop offset=".7" stop-color="${CUERO}"/><stop offset="1" stop-color="${CUERO_OSCURO}"/></radialGradient></defs>`
     + `<circle cx="16" cy="16" r="13" fill="url(#${id})"${trazo ? ` stroke="${trazo}" stroke-width="2.5"` : ''}/>`
-    + `<path d="${a1}${a2}" stroke="${SURCO}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`
-    + `<path d="${t1}${t2}" stroke="${HILO}" stroke-width="1" fill="none" stroke-linecap="round"/></svg>`;
+    + `<path d="${arco(-1)}${arco(1)}" stroke="${HILO}" stroke-opacity=".8" stroke-width=".9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }

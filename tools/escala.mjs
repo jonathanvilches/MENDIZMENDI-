@@ -4,6 +4,7 @@
 //  · E2 los pelotaris, de 1,75 a 1,87 m con su pelo; los jueces y los botilleros, de 1,60 a 1,85; el público adulto, de 1,50 a 1,85, y los niños, de 1,10 a 1,35.
 //  · E3 cada asiento, a la altura de una silla (de 39 a 47 cm) sobre el suelo donde se apoyan los pies: de cada sitio del público se baja una plomada al asiento y otra al suelo de delante.
 //  · E4 sentados: el culo encima del asiento, ni metido ni en el aire, y los pies de los mayores en el suelo.
+//  · E5 la pelota, de 6 a 6,5 cm, y la que se dibuja mide lo que la del juego: ni la costura ni nada le sobresale.
 // URL=http://127.0.0.1:5197 node tools/escala.mjs [id…]   (con `npx vite`; sin id, todos los frontones: los que no tienen asientos, con su gente de pie, solo E1)   → «mal []» y «errores []»
 import { chromium } from 'playwright-core';
 const URL = process.env.URL || 'http://127.0.0.1:5197', ids = process.argv.slice(2), mal = [], errores = [], cm = (x) => Math.round(x * 100);
@@ -15,6 +16,12 @@ await p.goto(URL + '/?app=pilota&q=low', { timeout: 90000 }); await p.waitForFun
 // ── la cancha ──
 const c = await p.evaluate(async () => { const { COURT } = await import('/src/pelota/rules.js'); return { ...COURT }; });
 for (const [k, v, que] of [['W', 10, 'el ancho'], ['LINE', 10, 'la línea de arriba'], ['CUADRO', 3.5, 'el cuadro'], ['CHAPA', 1, 'la chapa']]) if (k in c && Math.abs(c[k] - v) > 0.011) mal.push(`E1 ${que}: ${c[k]} m, no ${v}`);
+
+// ── la pelota: la de mano, de 6 a 6,5 cm, con la costura metida en el cuero (no sobresale) ──
+const bola = await p.evaluate(async () => { const T = window.__THREE, { COURT } = await import('/src/pelota/rules.js'), { bolaMalla } = await import('/src/pelota/bola.js'); const m = bolaMalla(T, COURT.BALL_R).group; m.updateMatrixWorld(true); let max = 0, min = 9; const v = new T.Vector3(); m.traverse(o => { if (!o.isMesh || /cerco/.test(o.name)) return; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const d = v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).length(); max = Math.max(max, d); min = Math.min(min, d); } }); return { juego: COURT.BALL_R * 2, max: max * 2, min: min * 2 }; });
+if (!(bola.juego >= 0.06 && bola.juego <= 0.065)) mal.push(`E5 la pelota mide ${cm(bola.juego)} cm (de 6 a 6,5)`);
+if (Math.abs(bola.max - bola.juego) > 0.002 || bola.max - bola.min > 0.002) mal.push(`E5 la pelota dibujada va de ${cm(bola.min)} a ${cm(bola.max)} cm, y la del juego mide ${cm(bola.juego)}: algo le sobresale`);
+console.log('pelota', JSON.stringify(bola));
 
 // ── los personajes, de pie ──
 const alto = await p.evaluate(async () => { const T = window.__THREE, { loadMeshy } = await import('/src/actors/glbChar.js'), o = {};

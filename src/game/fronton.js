@@ -6,7 +6,9 @@ import { ENTORNO } from '../data/frontonEntorno.js';
 import * as THREE from 'three';
 import { giraMuelle } from '../util/math.js';
 import { relojPartido } from '../world/sky.js';
-import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, nitido, avatarIsGirl, sueltaModelos, sombrasPies, repasaSombras } from '../actors/glbChar.js';
+import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, nitido, avatarIsGirl, sueltaModelos, sombrasPartido, repasaSombras } from '../actors/glbChar.js';
+import { luzDeSombras } from '../actors/sombraCuerpo.js';
+import { SombraQuieta } from '../actors/sombraQuieta.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
 import { figure, nFigs } from '../actors/crowdSprites.js';
 import { sharpMap } from '../engine/charLight.js';
@@ -89,6 +91,25 @@ const SET_PUBLICO = 'aficionPilota', ALTO_PUBLICO = 1.5;
 // El autor, de los de Meshy: «andan como a trompicones. No me gustan, no los quiero». Aquellos, juez_nuevo y jueza_nueva, ya no están.
 // Desde la noche del 13 dic vuelven, como juez_pilota y jueza_pilota, con los movimientos de los pelotaris: glbChar.js)
 const JUECES = ['jueza_pilota', 'juez_pilota'];
+// DE DÓNDE VIENE LA LUZ DEL PARTIDO, para la sombra de cada figura (31 dic 2026; actors/sombraCuerpo.js): la misma que la del cielo —engine/runtime.js, sombraDelSol—, para que la del
+// pelotari caiga hacia donde la de la pared. Al sol, una sola; nublado, más ancha y más floja; con los focos de noche, dos; bajo techo, dos y muy suaves, que las lámparas son muchas y anchas
+const _ls = { grupo: null, muro: null, sup: null, luces: [{ dir: new THREE.Vector3(), k: 0, ancha: 0 }, { dir: new THREE.Vector3(), k: 0, ancha: 0 }] };
+const _lm = new THREE.Matrix4();
+function luzPartido(G, C) {
+  const s = G.sky, [a, b] = _ls.luces, dentro = !!s.indoor, noche = dentro ? 0 : s.nocheK || 0, nubes = dentro ? 0 : G.rt?.cubierto || 0, fuerza = (dentro ? 0.36 : 0.62 - 0.4 * nubes) * (dentro ? 1 : s.sun.shadow.intensity);
+  a.dir.copy(s.sun.position).sub(s.sun.target.position).transformDirection(_lm.copy(C.group.matrixWorld).invert()); b.dir.set(-a.dir.x * 0.8, a.dir.y, -a.dir.z * 0.8);
+  const otra = dentro ? 0.42 : 0.3 * noche; a.k = fuerza * (1 - otra); b.k = fuerza * otra; a.ancha = b.ancha = dentro ? 0.13 : 0.06 + 0.08 * nubes + 0.03 * noche;
+  _ls.grupo = C.group; _ls.muro = C.tipo === 'izquierda' ? -COURT.W / 2 : null; _ls.sup = C.superficie; return luzDeSombras(_ls);
+}
+// (y la de lo que no se mueve de su sitio, el público de pie y las sillas: sombraQuieta.js. Se hace cuando llegan las figuras o se ponen las sillas, y otra vez si cambian)
+const _qv = new THREE.Vector3();
+function sombrasQuietas(S, C, publico, sillas, luz, r) {
+  const marcha = publico?.sombraDe?.() || null, piezas = sillas?.userData?.piezas || null;
+  if (!S || S.marcha !== marcha || S.piezas !== piezas) { S?.quita(); C.group.updateMatrixWorld(true);
+    const yaw = new THREE.Euler().setFromQuaternion(C.group.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y;
+    S = Object.assign(new SombraQuieta(C, (marcha ? publico.dePie() : []).map(p => { C.group.worldToLocal(_qv.set(p.x, p.y, p.z)); return { x: _qv.x, y: _qv.y, z: _qv.z, ry: p.ry - yaw, alto: p.alto }; }), piezas || [], marcha), { piezas }); }
+  S.pon(luz, r); return S;
+}
 function makeJueces(G, C) {
   const g = C.group; g.updateMatrixWorld(true);
   const yaw = new THREE.Euler().setFromQuaternion(g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, x = COURT.W / 2 + (C.contra || 2.6) * 0.62;
@@ -99,7 +120,7 @@ function makeJueces(G, C) {
       // tamaño, la misma perspectiva y la misma escala»—: los tres, de la altura del pelotari nuevo, meshyHeight('pelotari_nuevo'), 1,812 con
       // el pelo; antes, 1,76 y 1,70, y en la cancha se veían un palmo más bajos)
       look: { juez: true, meshy: JUECES[i], height: ALTO_JUECES[JUECES[i]] || ALTO_JUEZ, shirt: '#16151b', pants: '#1b1a20', shoes: '#16161c', hair: ['#5a3a22', '#8a8278'][i] } }, G.scene);
-    a.frozen = true; a.animaSiempre = true; a.zl = z; a.caraH = a.heading; return a;   // (caraH: de cara a la cancha, desde su silla)
+    a.blob?.removeFromParent(); a.frozen = true; a.animaSiempre = true; a.zl = z; a.caraH = a.heading; return a;   // (caraH: de cara a la cancha, desde su silla)
   });
 }
 // Los botilleros (el autor, 25 de noviembre de 2026: «que cuando elijas pelotari también puedas elegir entrenador»; «que no
@@ -170,7 +191,8 @@ async function makeBotilleros(G, C, pairs) {
   // (el del rival, otra persona que el tuyo, una distinta cada día)
   const tuyo = botilleroTuyo(), otros = BOTILLEROS.filter(b => b.id !== tuyo.id);
   const suyo = otros.length ? otros[(Date.now() / 86400000 | 0) % otros.length] : tuyo;
-  const out = [];
+  // (cada uno entra ya compilado, con sus texturas y con sus medidas de la piel hechas, de uno en uno: el partido no se para a esperarlos. runtime.js, prepara)
+  const out = [], listo = async (o) => { await G.rt?.prepara?.(o); preparaPiel(o); await new Promise(r => setTimeout(r, 60)); };
   for (const [lado, B] of [['you', tuyo], ['rival', suyo]]) {
     const nombre = B.meshy;
     const r = new GlbRig(await loadMeshy(nombre, true), nombre); r.char.vary = true; r.caracter = caracterDe(nombre);   // (de pie, su quieto y su hablar, cada uno desde su punto)
@@ -185,11 +207,12 @@ async function makeBotilleros(G, C, pairs) {
     r.obj.position.copy(r.pie); r.obj.visible = false; r.viene = false;
     // (sus materiales, solo suyos: al levantarse y al sentarse se funde con su figura sentada, y la de la grada no debe notarlo)
     r.obj.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); });
+    await listo(r.obj); if (G.disposed || !G.scene) { r.dispose?.(); break; }   // (se ha salido del partido mientras tanto)
     G.scene.add(r.obj);
     // (y sentado en su silla, de cara a la cancha: el respaldo queda a 0,19 detrás del centro del asiento)
     // (ya con su postura —la espalda y las manos en los muslos— al entrar en la escena: entraba con la de la animación en bruto y, a la
     // primera imagen del partido con él a la vista, los brazos le daban un salto de 35 cm. 22 dic 2026, tools/prueba-ritmo.mjs, R5)
-    try { const m = await sentadoNuevo(nombre, g, b, yaw); if (m) { m.name = 'botillero-sentado-' + lado; r.sentado = m; r.sentadoRig = m.userData.rig; enderezaSentado(r, null, 1 / 60); G.scene.add(m); } else console.warn('botillero nuevo: sin huesos de las piernas', nombre); } catch (e) { console.warn('botillero sentado', e); }
+    try { const m = await sentadoNuevo(nombre, g, b, yaw); if (m) { m.name = 'botillero-sentado-' + lado; r.sentado = m; r.sentadoRig = m.userData.rig; enderezaSentado(r, null, 1 / 60); await listo(m); G.scene.add(m); } else console.warn('botillero nuevo: sin huesos de las piernas', nombre); } catch (e) { console.warn('botillero sentado', e); }
     // (y sus gestos, despacio y seguidos: al hablar, el clip a un 70 % y los cambios de uno a otro en medio segundo. El autor, 16 dic 2026, con
     // su vídeo del botillero explicándole la jugada: «no quiero movimientos rápidos y robóticos… lentos, continuados, fluidos»)
     for (const c of [r.char, r.sentadoRig?.char]) if (c) { c.fadeK = 2.5; c.clipExtras.Talk = { ...(c.clipExtras.Talk || {}), rate: 0.7 }; }
@@ -2013,7 +2036,7 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
   return new Promise(res => {
     try { fronton.plaza?.(true); } catch (e) { console.warn('plaza', e); }   // (la plaza de pueblo de alrededor, mientras dura el partido)
     const P = G.player, rig0 = P.rig, home = { x: rival.pos.x, z: rival.pos.z, h: rival.heading };
-    let seated = null, seatedZ = 0, cheerT = 0;
+    let seated = null, seatedZ = 0, cheerT = 0, quietas = null;
     let relojAntes = null, nocheDada = -1, lejosN = null;   // (el partido a otra hora: anochece, más abajo)
     let temporal = false, natu = null, vd0 = null, flo0 = false;   // (el pueblo sin vecinos ni bosque mientras dura el partido, y cómo estaba)
     let runAt0 = null, rig = rig0, pel = null, red = null, bf = null, bfWas = false, ended = false, match = null, mates = null, rivName = nombreRival(G, rival, yo?.name || nombreTuyo(), rivalName, rivalTown), rStatsKeep = null, jueces = [], botis = []; const reyIds = [];   /* (el rey de la pista: los modelos de los rivales que han pasado por la cancha, para soltarlos al acabar; aquí arriba, a la vista de la limpieza del final: declarada más abajo, el 20 dic, la limpieza de TODOS los partidos daba «reyIds is not defined» y el juego no volvía al menú) */ const hidden = [], hiddenR = [];
@@ -2086,7 +2109,7 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
     bf = G.fauna?.bfMesh; bfWas = bf?.visible; if (bf) bf.visible = false;   // sin mariposas sobre la cancha
     rig.setStance?.('Ready');                     // en la cancha, postura de pelotari
     G.pelotaRig = rig;
-    sombrasPies(true);   // (en el móvil, una sombra pequeña bajo cada pie de pelotaris y jueces: sin ella parecían flotar; glbChar.js)
+    sombrasPartido(true);   // (la sombra de cada figura de la cancha, con su forma: actors/sombraCuerpo.js)
     rival.frozen = true; rival.talking = 0;
     const flags = { you: {}, rival: {} };
     // (de noche: los focos encendidos y los montes de lejos —que no llevan niebla— a oscuras)
@@ -2262,7 +2285,7 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
         n1 = pairs?.partner?.name || free.splice(Math.floor(Math.random() * free.length), 1)[0], n2 = pairs?.rivalMate?.name || free.filter(n => n !== n1)[Math.floor(Math.random() * (free.length - 1))];
       const mk = async (color, name, lv, stats = null) => {
         let r = null;
-        try { r = await rigPelotari(color, name); } catch (e) { console.warn('pareja', e); apunta('pareja', e); }
+        try { r = await rigPelotari(color, name); await G.rt?.prepara?.(r?.char.root); } catch (e) { console.warn('pareja', e); apunta('pareja', e); }
         const obj = new THREE.Group(); obj.visible = false; G.scene.add(obj);
         if (r) { obj.add(r.char.root); r.setStance?.('Ready'); }
         else { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color: color === 'rojo' ? '#c0392b' : '#f2f2f2' })); m.position.y = 0.8; obj.add(m); }
@@ -2293,6 +2316,10 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
     try { await juecesListos(); } catch (e) { console.warn('jueces', e); }
     if (G.disposed) { fail(new Error('el pueblo se ha rehecho mientras llegaban los jueces')); return; }
     try { jueces = G.pelotaJueces = makeJueces(G, fronton.court); for (const j of jueces) if (j.glb) j.glb.fadeK = 2.2; } catch (e) { console.warn('jueces', e); apunta('jueces', e); }   // (fadeK: sus cambios de gesto, sin brusquedad)
+    // (los pelotaris, los jueces y el público, compilados y en la tarjeta gráfica antes de empezar, poco a poco y aún con la pantalla de la presentación delante: 41 MB de texturas y 15 de mallas subían
+    // juntos en la primera imagen, con el juego parado casi un segundo. 31 dic 2026)
+    await Promise.all([pel?.char.root, red?.char.root, seated, ...jueces.map(j => j.glb?.root)].filter(Boolean).map(o => G.rt?.prepara?.(o, 4000)));
+    if (G.disposed) { fail(new Error('el pueblo se ha rehecho mientras se preparaban los pelotaris')); return; }
     const rStats = dos?.red ? { ...IGUALES } : rivalStats || pelotariStats(rivName, levelTier(level)); rStatsKeep = rStats;
     // (EL REY DE LA PISTA: contigo, el rival del frontón y tres más de la plantilla, sin repetir nombre; los que esperan en la fila
     // no están en la cancha: entra cada uno cuando le toca, 'reyCambia')
@@ -2312,7 +2339,7 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
     try { match = G.pelotaMatch = new PelotaMatch({
       THREE, court: fronton.court, camera: G.camera, lang: isEU() ? 'eu' : 'es', mode, target, tBase, level, fixedLevel, rivalStats: rStats, dos: !!dos, online: dos?.red || null,   // (dos: el uno contra uno; al rival lo lleva otra persona, con el segundo mando)
       tacosSentado,
-      you: { obj: P.obj, sombra: P.blob, name: tuNombre, town: yo?.town || '', animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para mover al pelotari)   // (sombra: la redonda de los móviles, que en primera persona se esconde)
+      you: { obj: P.obj, name: tuNombre, town: yo?.town || '', animate: animYou, rig, girl: yo ? pelotariGirl(yo.name) : ella },   // (rig: su esqueleto, para mover al pelotari)
       rival: { obj: rival.obj, name: rivName, animate: animRival, rig: red, girl: pelotariGirl(rivName) },
       onEnd: (r) => done(r), onExit: (r) => done(r),
       // (el resultado, apuntado en cuanto se acaba el partido, antes de la ceremonia, las repeticiones y el panel: si el móvil se queda sin
@@ -2354,13 +2381,13 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
         // su manera de armar el brazo y ya compilada; la del que sale, fuera. Y el marcador de la pared, con su nombre. Si su figura no
         // llega, sigue la de antes con el nombre nuevo: el juego no se para. e.hecho(): ya está)
         if (e.type === 'reyCambia') { (async () => {
-          let nuevo = null; try { nuevo = await rigPelotari(colors.rival, e.nombre); } catch (er) { console.warn('rey de la pista: figura', er); apunta('rey de la pista: figura', er); }
+          let nuevo = null; try { nuevo = await rigPelotari(colors.rival, e.nombre); await G.rt?.prepara?.(nuevo?.char.root); } catch (er) { console.warn('rey de la pista: figura', er); apunta('rey de la pista: figura', er); }
           try {
             if (nuevo && !ended && !G.disposed) {
               const viejo = red; if (viejo) { viejo.char.post = null; rival.obj.remove(viejo.char.root); if (viejo.id) reyIds.push(viejo.id); }
               rival.obj.add(nuevo.char.root); nuevo.setStance('Ready'); armSwing(nuevo.char, () => stRival.v, { windOnly: true });
               red = nuevo; if (match?.o?.rival) match.o.rival.rig = nuevo; flags.rival = {};
-              try { G.rt?.warm?.(nuevo.char.root); } catch (er) { /* sin compilar antes */ } preparaPiel(nuevo.char.root); if (!globalThis.__pielTarde) nuevo.char.calienta?.();
+              preparaPiel(nuevo.char.root); if (!globalThis.__pielTarde) nuevo.char.calienta?.();
               try { viejo?.dispose(); } catch (er) { console.warn('rey de la pista: suelta', er); }
             } else nuevo?.dispose();
             rivName = e.nombre;
@@ -2420,12 +2447,10 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
         return true;
       };
     }
-    if (mode === 'match') makeBotilleros(G, fronton.court, !!match.game?.pairs).then(b => { if (ended) { for (const r of b) quitaBotillero(r); return; } botis = b; G.pelotaBotis = b; for (const r of b) { G.rt?.warm?.(r.obj); if (r.sentado) G.rt?.warm?.(r.sentado); preparaPiel(r.obj, r.sentado); } }, e => { console.warn('botilleros', e); apunta('botilleros', e); });
+    if (mode === 'match') makeBotilleros(G, fronton.court, !!match.game?.pairs).then(b => { if (ended) { for (const r of b) quitaBotillero(r); return; } botis = b; G.pelotaBotis = b; }, e => { console.warn('botilleros', e); apunta('botilleros', e); });
     // (si el partido falla una y otra vez, se acaba y se vuelve al pueblo: nunca el marcador puesto en mitad de la calle)
     let bad = 0;
     G.pelotaAbort = () => done({ win: false, quit: true, error: true }); G.pelotaLoading = false;
-    // (los pelotaris, sus parejas y el público, compilados antes del primer saque: si no, la imagen se paraba al empezar)
-    for (const o of [pel?.char.root, red?.char.root, seated]) if (o) G.rt?.warm?.(o);
     preparaPiel(pel?.char.root, red?.char.root, ...jueces.map(j => j.glb?.root));
     if (!globalThis.__pielTarde) { pel?.char?.calienta?.(); red?.char?.calienta?.(); try { seated?.preparaRayos?.(); } catch (e) { /* al usarlos */ } }
     // (para las pruebas —tools/prueba-fluido.mjs, U5—: la medida de las manos de ahora y la de antes, con la misma figura en la misma postura, y las
@@ -2474,19 +2499,11 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
       try { if (fronton.court?.tipo === 'trinquete' && jueces.length) { const ven = (!!match.cere && match.cere.fase !== 'vuelve') || !!match.filaPend; for (const j of jueces) if (j.obj) j.obj.visible = ven; } } catch (e) { /* nada */ }   // (y al volver de la salida, ya fuera: su sitio queda detrás de la pared derecha, delante de la cámara)
       // (y al final, el cuello y la cabeza de los pelotaris y los jueces, sin tirones: suavizaCabeza)
       try { if (!match.replay) { for (const k of ['you', 'rival', 'youMate', 'rivalMate']) { const o = match.o?.[k]?.obj || match.mateObjs?.[k]?.obj; if (o?.visible) suavizaCabeza(o, dt); } for (const jz of jueces) if (jz.obj?.visible !== false && jz.glb?.root) suavizaCabeza(jz.glb.root, dt); } } catch (e) { /* sin suavizar */ }
-      // (LAS SOMBRAS, REPASADAS EN CADA FOTOGRAMA —20 dic 2026; el autor: «Hay sombras en los botilleros y por ahí que no tienen mucho sentido»—.
-      // Cada figura coloca las suyas cuando se mueve, y aquí, al final, se colocan todas otra vez con la postura ya definitiva (al botillero
-      // sentado se le endereza después de moverse); la que este fotograma no se ha movido —el botillero de pie, escondido mientras se ve el
-      // sentado— también: si no se ve, sus sombras tampoco. Y el disco suave del suelo, el mismo que llevan tu pelotari y los jueces, para
-      // el rival, los compañeros y el botillero de pie, que solo tenían las de los pies: actors/glbChar.js, _ponSombras)
-      // (Y LA DE TU PELOTARI, IGUAL QUE LAS DEMÁS —24 dic 2026; el autor: «jugando, la sombra del jugador de pelota se quedaba quieta en el suelo y el
-      // jugador seguía jugando. Por favor, estas cosas no pueden ocurrir»—. La suya era otra: el disco de los personajes del juego —actors/player.js—,
-      // que no se coloca desde la figura que se dibuja sino desde la posición que el partido le va pasando al juego; en la repetición la figura se
-      // mueve sin pasar por ahí y el disco se quedaba donde acabó el tanto —medido: a casi 5 m de él durante toda la repetición—, y en la primera
-      // imagen del partido, donde estaba antes de entrar —a 11 m—. Ahora lleva el mismo disco que el rival, bajo su cadera tal como se dibuja y
-      // puesto aquí, al final de cada imagen; el otro, escondido mientras dura el partido. tools/prueba-sombras.mjs lo vigila)
-      try { const yoC = match.o?.you?.rig?.char; for (const c of [yoC, match.o?.rival?.rig?.char, mates?.youMate?.rig?.char, mates?.rivalMate?.rig?.char]) if (c) c.sombraCuerpo = true; for (const a of botis) if (a.char) a.char.sombraCuerpo = true; repasaSombras();
-        if (P.blob) { if (yoC?._sp?.cuerpo) P.blob.visible = false; else if (P.obj) { P.obj.getWorldPosition(_miraP); P.blob.position.x = _miraP.x; P.blob.position.z = _miraP.z; } } } catch (e) { /* sin repaso */ }
+      // (LAS SOMBRAS, AL FINAL DE CADA IMAGEN Y TODAS POR EL MISMO SITIO —20 y 24 dic 2026; el autor: «Hay sombras en los botilleros y por ahí que no tienen mucho sentido»,
+      // «la sombra del jugador de pelota se quedaba quieta en el suelo y el jugador seguía jugando. Por favor, estas cosas no pueden ocurrir»—: con la postura ya definitiva —al botillero
+      // sentado se le endereza después de moverse—, y la que no se ve, sin sombra. La redonda de los personajes del juego —actors/player.js—, escondida mientras dura el partido, que
+      // sigue a la posición y no a la figura. actors/glbChar.js y sombraCuerpo.js; tools/prueba-sombras.mjs lo vigila)
+      try { const luz = luzPartido(G, fronton.court); repasaSombras(luz); if (P.blob) P.blob.visible = false; quietas = sombrasQuietas(quietas, fronton.court, seated, match.sillasG, luz, G.rt.renderer); } catch (e) { /* sin sombras */ }
     };
     })().catch(fail);
     function done(r) {
@@ -2520,8 +2537,8 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
         safe(() => fronton.plaza?.(false));   // (la plaza de pueblo de los partidos, fuera: al andar por el pueblo no está)
         safe(() => { if (seated) { seated.parent?.remove(seated); seated.dispose(); seated = null; } if (typeof window !== 'undefined') window.__grada = null; });
         safe(() => { for (const j of jueces) { j.obj.parent?.remove(j.obj); removeMover(j.collider); j.glb?.dispose(); } jueces = []; G.pelotaJueces = null; });
-        safe(() => sombrasPies(false));   // (la sombra de cada pie, solo en el partido: glbChar.js)
-        safe(() => { for (const r of botis) quitaBotillero(r); botis = []; });
+        safe(() => sombrasPartido(false)); safe(() => { quietas?.quita(); quietas = null; });
+        safe(() => { for (const r of botis) quitaBotillero(r); botis = []; G.pelotaBotis = null; });
         safe(() => { if (mates) for (const m of Object.values(mates)) m.dispose(); mates = null; });
         safe(() => { if (rig.char) rig.char.post = null; if (rival.glb) rival.glb.post = null; rig.setStance?.(null); });
         safe(() => { if (pel) { P.obj.remove(pel.char.root); pel.dispose(); } });

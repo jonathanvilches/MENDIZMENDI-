@@ -822,7 +822,7 @@ export class PelotaHud {
     // (el desplegable de la pelota: se abre y se cierra con su botón, sin parar el partido; se elige y se cierra)
     const bolas = this.abreBolas = (on) => { if (bol.classList.contains('on') === on) return; bol.classList.toggle('on', on); bol.querySelector('.pr-bbtn').setAttribute('aria-expanded', String(on)); };
     const abre = this.abreMenu = (on, mano = true) => {
-      if (m.classList.contains('on') === on) return;
+      if (m.classList.contains('on') === on || (on && this.panelEl)) return;   // (con una ventana puesta, no: se quedaba abierto y escondido detrás de ella, con el partido parado)
       m.classList.toggle('on', on); m.querySelector('.pm-btn').setAttribute('aria-expanded', String(on));
       if (mano || !on) this.onMenu?.(on, mano);
       if (on) bolas(false);
@@ -1133,7 +1133,7 @@ export class PelotaHud {
   // (entero: a toda la pantalla y sin tarjeta, el cartel del final; finPartido.js)
   panel(html, { entero = false } = {}) {
     this.onPanel?.();   // (al salir un aviso encima, el joystick se suelta)
-    const sigue = entero && !!this.panelEl?.querySelector('.fp'); this.closePanel();
+    const sigue = entero && !!this.panelEl?.querySelector('.fp'); this.closePanel(); this.abreMenu?.(false);   // (si el menú de la pausa estaba abierto, se cierra: una cosa cada vez)
     const p = document.createElement('div'); p.className = entero ? 'pel-panel entero' : 'pel-panel'; p.innerHTML = entero ? html : `<div class="pel-card">${html}</div>`;
     this.root.appendChild(p); this.panelEl = p; this.root.classList.add('paneled'); if (entero) { if (sigue) p.firstElementChild.classList.add('sigue'); return p; }   // (de un paso al siguiente el fondo no vuelve a entrar: lo cruza un destello; ui/cartel.css)
     // (si no cabe y se desplaza, la fila de los botones lleva su fundido: se mira al abrirlo y cada vez que cambia de tamaño

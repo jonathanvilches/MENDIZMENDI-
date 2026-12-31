@@ -1,6 +1,8 @@
 // EL FRONTÓN DE CADA RONDA (28 dic 2026; rehecha el 29, cuando el autor pidió que los campeonatos «empiecen en frontones… más viejos, más antiguos, pueblos más pequeños, y conforme
 // vayamos jugando cuartos de final, semifinales y final, mejore el frontón»). Se recorren campeonatos enteros, ronda a ronda, en las tres categorías, y se mira que:
-//  · S1 cada frontón con foto del juego esté en un nivel, y en uno solo (circuito.js, NIVELES): uno nuevo no se queda fuera del sorteo;
+//  · S1 cada frontón con foto y con pared izquierda esté en un nivel, y en uno solo (circuito.js, NIVELES): uno nuevo no se queda fuera del sorteo;
+//  · S8 ningún partido de campeonato se juegue en un frontón sin pared izquierda (31 dic 2026, el autor: «solo para jugar exhibiciones, no para circuito o campeonatos»), tampoco lo que queda
+//    de los que ya estaban empezados con uno;
 //  · S2 cada ronda se juegue en un frontón distinto y mejor que el de la anterior, y se empiece y se acabe donde toca a esa categoría: la final, de aficionado en un buen
 //    cubierto de pueblo, en segunda en el Labrit y en primera en el Navarra Arena;
 //  · S3 lo mismo, ronda por ronda, sea mejor en segunda que de aficionado y en primera que en segunda; y también en los escalones del Circuito y en el Trinquete;
@@ -25,12 +27,13 @@ try {
   { const { canchaImg } = await V.ssrLoadModule('/src/ui/frontonFotos.js'), { LEVELS, SEDES_PELOTA, hayFronton, pueblosCampeonato } = await V.ssrLoadModule('/src/data/levels.js'), sin = LEVELS.filter(l => hayFronton(l.id) && !canchaImg(l.id, 'cubierto')).map(l => l.id); if (sin.length) M(`sin imagen de su cubierto: ${sin.join(', ')}`);
     for (const s of SEDES_PELOTA) { const P = pueblosCampeonato(LEVELS.find(l => l.id === s)), raro = P.filter(v => { const l = LEVELS.find(x => x.id === v.id); return l.bosque || l.special || l.id === 'irulegi'; }); if (P.length < 8) M(`S6 ${s}: solo ${P.length} pueblos para su campeonato`); if (raro.length) M(`S6 ${s}: hay rivales de sitios sin frontón: ${raro.map(v => v.name).join(', ')}`); } }
   // S1
-  for (const f of DESTACADOS) { const n = NIVELES.filter(L => L.includes(f.id)).length, toca = f.foto && f.tipo !== 'trinquete' ? 1 : 0; if (n !== toca) M(`S1 «${f.id}» está en ${n} niveles y tendría que estar en ${toca}`); }
+  for (const f of DESTACADOS) { const n = NIVELES.filter(L => L.includes(f.id)).length, toca = f.foto && f.tipo === 'izquierda' ? 1 : 0; if (n !== toca) M(`S1 «${f.id}» está en ${n} niveles y tendría que estar en ${toca}`); }
   for (const id of NIVELES.flat()) if (!DESTACADOS.some(f => f.id === id)) M(`S1 «${id}» no es ningún frontón del juego`);
   // (las partidas de cada categoría: quien empieza; quien ya ha ganado dos campeonatos de aficionado; y quien ya ha fichado)
   const partida = (P) => { localStorage.clear(); for (const [k, v] of P) localStorage.setItem(k, v); }, copia = () => [KT, KC].map(k => [k, localStorage.getItem(k)]).filter(([, v]) => v);
+  const sinPared = (id) => DESTACADOS.find(f => f.id === id)?.tipo === 'plaza';
   const recorre = (T, que) => { const L = [], N = []; for (let r = 0; r < 12 && !T.done; r++) { const m = yourMatch(T); if (!m) { M(`${que}: en la ronda ${T.round} no hay partido`); break; }
-    const F = sedeDe(T, m), nombre = F ? nombreSede(F).join(' ').trim() : ''; L.push(F?.id); N.push(m.round); if (!nombre || /undefined|null|\/|,/.test(nombre)) M(`S4 ${que}, ${m.round}: el frontón se llama «${nombre}»`); playTorneoRound(T, m.target, 1); } return [L, N]; };
+    const F = sedeDe(T, m), nombre = F ? nombreSede(F).join(' ').trim() : ''; L.push(F?.id); N.push(m.round); if (F?.tipo === 'plaza') M(`S8 ${que}, ${m.round}: en ${F.nombre}, que no tiene pared izquierda`); if (!nombre || /undefined|null|\/|,/.test(nombre)) M(`S4 ${que}, ${m.round}: el frontón se llama «${nombre}»`); playTorneoRound(T, m.target, 1); } return [L, N]; };
   const sube = (L, N, que, igual = false) => L.forEach((id, i) => { const d = !i ? 1 : igual ? TQ(id) - TQ(L[i - 1]) : orden.indexOf(id) - orden.indexOf(L[i - 1]); if (orden.indexOf(id) < 0) M(`S2 ${que}, ${N[i]}: «${id}» no está en ningún nivel`); else if (d < 0 || (!d && !igual)) M(`S2 ${que}: ${N[i]} en «${id}», que no es mejor que «${L[i - 1]}»`); });
   const P1 = []; localStorage.clear(); for (const k of ['cuatro', 'parejas']) recorre(torneo(yo, ctx, true, k), k); const P2 = copia(), P3 = [...P2.filter(([k]) => k !== KC), [KC, JSON.stringify({ empresa: 'ezkerra' })]];
   const van = {}, FINAL = [3, 4, 5]; let n = 0;
@@ -53,6 +56,12 @@ try {
   // S6: uno a medias, de cuando el frontón se elegía
   { partida(P1); const T = torneo(yo, ctx, false, 'mano'); playTorneoRound(T, yourMatch(T).target, 1); const G0 = JSON.parse(localStorage.getItem(KT)); for (const t of Object.values(G0)) { delete t.sedes; t.venues = [{ id: 'senorio-bertiz', name: 'Señorío de Bertiz' }]; t.sede = { ri: 1, edition: 1, kind: 'fuera' }; } localStorage.setItem(KT, JSON.stringify(G0));
     const V2 = torneo(yo, ctx, false, 'mano'), [L, N] = recorre(V2, 'uno a medias'); if (L.length !== 3 || nivel(L[0]) !== 1) M(`S6 uno a medias sigue en ${L}`); sube(L, N, 'uno a medias'); }
+  // S8: los empezados antes, con plazas libres en lo que les queda —y en lo jugado, que se queda como fue—
+  { const PL = DESTACADOS.filter(f => f.tipo === 'plaza' && f.foto).map(f => f.id); if (PL.length < 5) M(`S8 solo hay ${PL.length} plazas libres con foto: ¿ha cambiado su ficha?`);
+    for (const kind of ['circuito', 'mano', 'parejas', 'cuatro']) for (const jugadas of [0, 1]) { partida(P1); const T = torneo(yo, ctx, true, kind), que = `S8 ${kind} con ${jugadas} jugadas`; for (let i = 0; i < jugadas; i++) playTorneoRound(T, yourMatch(T).target, 1);
+      const G0 = JSON.parse(localStorage.getItem(KT)), t = Object.values(G0).find(x => x.kind === kind); t.sedes = t.sedes.map((_, i) => PL[i % PL.length]); if (kind === 'circuito') Object.assign(t, { sedeId: t.sedes[t.sedes.length - 1], lugar: 'Marañón', nombre: { es: 'Torneo de Marañón', eu: 'Marañónko txapelketa' } }); localStorage.setItem(KT, JSON.stringify(G0));
+      const V2 = torneo(yo, ctx, false, kind), ya = V2.sedes.slice(0, jugadas), [L, N] = recorre(V2, que); if (ya.some(id => !sinPared(id))) M(`${que}: cambia lo que ya se había jugado`); if (new Set(L).size !== L.length) M(`${que}: repite frontón: ${L}`); sube(L, N, que);
+      if (kind === 'circuito' && (!V2.nombre.es.endsWith(V2.lugar) || !String(DESTACADOS.find(f => f.id === L[L.length - 1]).lugar).startsWith(V2.lugar))) M(`${que}: «${V2.nombre.es}», con la final en ${L[L.length - 1]}`); } }
   // S7: con tu frontón en cada una de sus categorías
   { const { RANGOS } = await V.ssrLoadModule('/src/data/miFronton.js'), MF = await V.ssrLoadModule('/src/game/miFronton.js'), PF = await V.ssrLoadModule('/src/game/profile.js'), { rondaDe } = await V.ssrLoadModule('/src/game/circuito.js'), P = PF.profile(); let casas = 0, cobros = new Set();
     const pon = (k) => { const hecho = {}; RANGOS.slice(0, k + 1).forEach(r => Object.entries(r.pide).forEach(([id, v]) => { hecho[id] = Math.max(hecho[id] || 0, v); })); P.pelotari ||= {}; P.pelotari.fronton = k < 0 ? {} : { pueblo: 'Urbasola', hecho }; if (k >= 0 && MF.miFronton().rango !== RANGOS[k]) M(`S7 no se llega a ${RANGOS[k].id}`); };

@@ -66,9 +66,9 @@ export function sillasDe(contra = 2.6, pairs = false) {
  *  marca) y encima una botella de agua y otra de zumo: una malla opaca con los colores en los vértices y otra para el
  *  agua, que se transparenta. T: three; S: sillasDe. Devuelve el grupo, para quitarlo luego. */
 export function montaSillas(T, S) {
-  const op = [], agua = [];
+  const op = [], agua = [], piezas = [];   // (piezas: cada una, sus dos esquinas, para su sombra en el suelo; actors/sombraQuieta.js)
   const col = (g, c) => { const k = new T.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = k.r; a[i * 3 + 1] = k.g; a[i * 3 + 2] = k.b; } g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; };
-  const caja = (c, w, h, d, x, y, z) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); op.push(col(g, c)); };
+  const caja = (c, w, h, d, x, y, z) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); op.push(col(g, c)); piezas.push({ a: [x - w / 2, Math.max(0, y - h / 2), z - d / 2], b: [x + w / 2, y + h / 2, z + d / 2] }); };
   const cil = (arr, c, r0, r1, h, x, y, z, n = 10) => { const g = new T.CylinderGeometry(r0, r1, h, n); g.translate(x, y, z); arr.push(col(g, c)); };
   const NEG = '#1b1b1e', TUBO = '#6a6d72';
   // (la silla mira hacia -x, a la cancha: el respaldo, del lado de +x, arriba de las patas de atrás)
@@ -91,8 +91,8 @@ export function montaSillas(T, S) {
     cil(op, '#2a7fd4', 0.016, 0.016, 0.03, x - 0.08, H + 0.285, z - 0.15, 8);  // (su tapón)
     cil(op, '#f0a020', 0.04, 0.04, 0.22, x - 0.05, H + 0.14, z + 0.13);       // (y la de zumo)
     cil(op, '#f4f2ee', 0.017, 0.017, 0.03, x - 0.05, H + 0.265, z + 0.13, 8); }
-  const G = new T.Group(); G.name = 'descanso-rincon';
-  const une = (arr, mat) => { if (!arr.length) return; const m = new T.Mesh(juntar(T, arr), mat); m.castShadow = true; m.receiveShadow = true; G.add(m); };
+  const G = new T.Group(); G.name = 'descanso-rincon'; G.userData.piezas = piezas;
+  const une = (arr, mat) => { if (!arr.length) return; const m = new T.Mesh(juntar(T, arr), mat); m.receiveShadow = true; G.add(m); };
   une(op, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 }));
   une(agua, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0, transparent: true, opacity: 0.78 }));
   return G;

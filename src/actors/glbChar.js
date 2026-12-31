@@ -80,36 +80,21 @@ function zapaDato(o) { const g = o.geometry, P = g.attributes.position, SI = g.a
 }
 import { sinCabeza, preparaCabeza } from '../pelota/sinCabeza.js';   // (el cuerpo nuevo: las manos fuera de la cabeza, dentro de su ajuste; armSwing)
 import { QUALITY } from '../util/quality.js';
-import { makeBlob } from '../util/blob.js';   // (la sombra redonda del cuerpo: _ponSombras)
+import { SombraCuerpo } from './sombraCuerpo.js';
 import { PILOTA } from '../util/clave.js';
 
 const cache = new Map();
 globalThis.__cacheGlb = cache;
-// LA SOMBRA DE CADA PIE (16 dic 2026; el autor: «me sigue pareciendo que los jugadores levitan… un pequeño margen de levitación con respecto al
-// suelo»). Medido en el partido: la suela, en el suelo —a ±1 cm—. Lo que faltaba en el móvil, sin sombras de verdad (calidad baja), es lo que
-// pega un pie al suelo a la vista: solo había un disco difuso de casi un metro bajo el cuerpo, y nada debajo de los pies. Ahora, en el partido
-// —sombrasPies, game/fronton.js—, cada pie lleva la suya: pequeña, alargada como el pie, oscura donde apoya y que se aclara al levantarlo
-let SOMBRA_PIES = false, SP_TEX = null, SP_GEO = null;
 // CADA SOMBRA, CON SU FIGURA (20 dic 2026; el autor, con dos capturas del móvil: «Hay sombras en los botilleros y por ahí que no tienen mucho
 // sentido. Por favor revisa las sombras, cómo funcionan»). Las sombras van sueltas en la escena —pegadas al suelo, no al cuerpo— y cada figura
-// colocaba las suyas al moverse; una figura que dejaba de moverse porque la escondían (el botillero de pie cuando vuelve a sentarse: se ve
-// el sentado, que es otra figura) dejaba las suyas a la vista donde estaba, junto a las sillas o en mitad de la cancha, sin nadie encima.
-// Ahora hay una lista de las figuras con sombra —SP_TODAS— y un repaso en cada fotograma del partido (repasaSombras, game/fronton.js): la
-// que no se ha movido en ese fotograma se coloca igual, y si no se ve o ya no está en la escena, sus sombras tampoco. Al apagarlas, se quitan
-// todas de la escena en el momento
-const SP_TODAS = new Set();
-export const sombrasPies = (on) => { SOMBRA_PIES = !!on; if (!on) for (const c of [...SP_TODAS]) c._quitaSombras(); };
-// (Y TODAS SE COLOCAN OTRA VEZ AL FINAL DEL FOTOGRAMA, con la postura ya definitiva: al botillero sentado se le endereza la postura después de
-// moverse —game/fronton.js, enderezaSentado— y la sombra de cada pie, puesta antes, se quedaba a 33 cm de la zapatilla (medido tal como se
-// dibuja: tools/_tmp-ver/_sombras-vistas.mjs). Y la que han escondido después de moverse —el rival, cuando empieza a hablarte tu botillero—
-// se esconde en ese mismo fotograma)
-export function repasaSombras() { for (const c of [...SP_TODAS]) { if (!c._sp) { SP_TODAS.delete(c); continue; } c._ponSombras(0); } }
-const _spA = new THREE.Vector3(), _spB = new THREE.Vector3(), _spR = new THREE.Vector3();
-function texPie() {
-  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-  const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.95)'); r.addColorStop(0.5, 'rgba(0,0,0,0.82)'); r.addColorStop(0.72, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}   // (para medir desde las herramientas cuánto ocupa lo guardado: tools/_tmp-ver)
+// colocaba las suyas al moverse; la que dejaba de moverse porque la escondían (el botillero de pie cuando vuelve a sentarse) dejaba las suyas a la
+// vista, sin nadie encima. Hay una lista de las figuras con sombra —CON_SOMBRA: las que se han movido desde que empezó el partido— y se ponen todas
+// en un solo sitio, al final de cada imagen y con la postura ya definitiva (repasaSombras, game/fronton.js): la que no se ve o ya no está en la escena,
+// sin sombra. Al apagarlas, se quitan todas en el momento. Cómo es cada una: sombraCuerpo.js. luz: de dónde viene (luzDeSombras)
+let SOMBRAS = false;
+const CON_SOMBRA = new Set();
+export const sombrasPartido = (on) => { SOMBRAS = !!on; if (!on) for (const c of [...CON_SOMBRA]) c._quitaSombra(); };
+export function repasaSombras(luz) { for (const c of [...CON_SOMBRA]) c._ponSombra(luz); }
 let loader = null, soloCuerpo = null;
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _GV = new THREE.Vector3();
 const _qBoca = new THREE.Quaternion(), _ejeBoca = new THREE.Vector3(1, 0, 0);   // (la mandíbula del pelotari base abre girando sobre su X)
@@ -2155,50 +2140,22 @@ export class GlbChar {
     if (this.giros && !globalThis.__sinPisar) { this._sacaPies(); this._sinParedes(dt); }
     if (this.giros) mueveGiros(this.giros, true);
     this._updateSprings(dt);
-    if (SOMBRA_PIES || this._sp) this._sombraPies(dt);
+    if (SOMBRAS) CON_SOMBRA.add(this);
   }
   /** La pelota que lleva en la mano, donde la mano está ahora: lo que se mueva o se gire desde que se calculó su sitio —el alisado, los brazos que se
    *  separan del cuerpo—, la pelota con ella. La llama match.js al dibujarla, con los dos pelotaris ya colocados. (22 dic 2026; el autor: «la pelota no
    *  la tiene agarrada con la mano. La pelota sale y entra de la mano»: antes se ponía a mitad de camino y lo que la mano se movía después la dejaba atrás) */
   bolaAhora() { const B = this._bolaMano; if (B?.w) { B.h.updateWorldMatrix(true, false); B.h.localToWorld(B.w.copy(B.l)); } }
-  // (la sombra de cada pie: ver sombrasPies, arriba. _sombraPies, cuando la figura se mueve; _ponSombras, también desde el repaso)
-  _sombraPies(dt) { this._ponSombras(dt); }
+  // (su sombra: ver sombrasPartido, arriba, y sombraCuerpo.js)
   _seVe() { for (let o = this.root; o; o = o.parent) if (!o.visible) return false; return true; }
-  _quitaSombras() { const S = this._sp; if (S) { for (const m of S.m) { m.parent?.remove(m); m.material.dispose(); } S.cuerpo?.parent?.remove(S.cuerpo); } this._sp = null; SP_TODAS.delete(this); }
-  _ponSombras(dt) {
-    let S = this._sp;
-    if (!SOMBRA_PIES || QUALITY !== 'low') { if (S) this._quitaSombras(); return; }
+  _quitaSombra() { this._sombra?.quita(); this._sombra = null; CON_SOMBRA.delete(this); }
+  _ponSombra(luz) {
     let top = this.root, F = top; while (top.parent) { F = top; top = top.parent; }
-    if (!top.isScene) { if (S?.m.length) this._quitaSombras(); return; }   // (la figura, fuera de la escena: sus sombras, también)
+    if (!top.isScene) { this._quitaSombra(); return; }   // (la figura, fuera de la escena: su sombra, también)
     // (LA QUE ACABA DE VOLVER A VERSE, CON SU SITIO DE AHORA —29 dic 2026—: a lo escondido el motor no lo recoloca hasta que dibuja —engine/runtime.js, marcaRecolocar—, y
     // preguntarle dónde está daba el sitio de antes: el rival, que vuelve del descanso en la misma imagen en que cambia de sitio, dejaba su sombra en la silla, a 11 m de él)
     if (F.visible && !F.matrixWorldAutoUpdate) { F.matrixWorldAutoUpdate = true; F.updateMatrixWorld(true); }
-    if (!S) {
-      const B = {}; this.root.traverse(o => { if (o.isBone) for (const k of ['LeftFoot', 'LeftToeBase', 'RightFoot', 'RightToeBase', 'Hips']) if (!B[k] && o.name.endsWith(k)) B[k] = o; });
-      if (!B.LeftFoot || !B.RightFoot) { this._sp = { m: [] }; return; }
-      SP_TEX ||= texPie(); SP_GEO ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-      const m = ['Left', 'Right'].map(() => { const x = new THREE.Mesh(SP_GEO, new THREE.MeshBasicMaterial({ map: SP_TEX, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-        x.renderOrder = 1; x.frustumCulled = false; x.userData.noShadow = true; x.name = 'sombra-pie'; x.figura = this.root; return x; });   // (figura: de quién es, para las pruebas)
-      S = this._sp = { B, m, base: null, cuerpo: null }; SP_TODAS.add(this);
-    }
-    if (!S.m.length) return;
-    // (LA SOMBRA DEL CUERPO, LA MISMA PARA TODOS LOS QUE PISAN LA CANCHA: tu pelotari y los jueces llevaban su disco suave en el suelo —el de los
-    // personajes del juego, util/blob.js— y el rival, los compañeros y el botillero de pie, solo las de los pies: uno parecía apoyado y el otro,
-    // flotando. A quien el partido se lo pide —sombraCuerpo, game/fronton.js—, el mismo disco, bajo su cadera)
-    if (this.sombraCuerpo && S.cuerpo === null) { S.cuerpo = makeBlob(0.5) || false; if (S.cuerpo) { S.cuerpo.name = 'sombra-cuerpo'; S.cuerpo.figura = this.root; } }
-    const vis = this._seVe();
-    for (const m of S.m) { if (m.parent !== top) top.add(m); m.visible = vis; }
-    const C = S.cuerpo; if (C) { if (C.parent !== top) top.add(C); C.visible = vis && !!this.sombraCuerpo; }
-    if (!vis) return;
-    const y0 = this.root.getWorldPosition(_spR).y, h = [], P = [];
-    for (const s of ['Left', 'Right']) { const F = S.B[s + 'Foot'], T = S.B[s + 'ToeBase'] || F; F.getWorldPosition(_spA); T.getWorldPosition(_spB);
-      h.push(Math.min(_spA.y, _spB.y) - y0); P.push([_spA.x, _spA.z, _spB.x, _spB.z]); }
-    // (a qué altura queda el hueso del pie cuando apoya: baja al momento con el pie más bajo y sube muy despacio)
-    const lo = Math.min(h[0], h[1]); S.base = S.base == null ? lo : Math.min(S.base + (dt || 0) * 0.02, lo);
-    for (let i = 0; i < 2; i++) { const m = S.m[i], [ax, az, bx, bz] = P[i], dx = bx - ax, dz = bz - az, L = Math.max(0.06, Math.hypot(dx, dz));
-      const k = THREE.MathUtils.clamp(1 - (h[i] - S.base) / 0.16, 0, 1); m.visible = k > 0.03; m.material.opacity = 0.78 * k;
-      m.position.set(ax + dx * 0.55, y0 + 0.018, az + dz * 0.55);   /* (a 2 cm: a 6 mm la tapaba el suelo del frontón y no se veía) */ m.rotation.set(0, Math.atan2(dx, dz), 0); m.scale.set(0.22, 1, Math.max(0.36, L * 1.2 + 0.24)); }   // (más grande que la zapatilla —11 por 28 cm—: si no, quedaba escondida debajo y no se veía)
-    if (C && C.visible) { (S.B.Hips || this.root).getWorldPosition(_spA); C.position.set(_spA.x, y0 + 0.03, _spA.z); C.scale.set(0.95, 1, 0.95); }   // (del tamaño de la de tu pelotari: actors/player.js)
+    const S = this._sombra ||= new SombraCuerpo(this.root); if (S.vale) this._seVe() ? S.pon(luz) : S.esconde();
   }
 
   // LOS PIES, FIRMES EN EL SUELO (7 dic 2026, el autor: «el jugador al sacar no toca el suelo, va como levitando»; «es muy
@@ -2787,7 +2744,7 @@ export class GlbChar {
   cierraMano(v) { this.mano('R', v ? 'mango' : null); }
 
   dispose() {
-    this._quitaSombras();   // (sus sombras del suelo, fuera de la escena con ella)
+    this._quitaSombra();   // (su sombra, fuera de la escena con ella)
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     if (this.eyeMat) { this.eyeMat.map && this.eyeMat.map.dispose(); this.eyeMat.dispose(); }

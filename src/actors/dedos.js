@@ -13,6 +13,7 @@
 // muñeca. Se hace una vez, en el modelo cargado, antes de copiarlo para cada personaje (las copias comparten la malla y
 // llevan sus propios huesos).
 import * as THREE from 'three';
+import { COURT } from '../pelota/rules.js';
 
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const GR = Math.PI / 180;
@@ -427,8 +428,8 @@ function posturas(digs, { d, N, pc, grosor, metro }) {
   // de la mano, contra la base de los dedos; los cuatro la rodean por debajo y el pulgar la aprieta por encima. Antes
   // quedaba apoyada en el centro de la palma, por fuera, y los dedos apenas la tocaban. Se prueban sitios para la pelota
   // y se queda el que mejor rodean los dedos, cada uno tocándola con su primera falange; el juego la pone luego en ese
-  // sitio (bola, glbChar.js). El radio es el de la pelota del juego en la mano, en metros: BOLA_EN_MANO en match.js)
-  const rb = 0.047 / metro, META_B = [0.45, 0.4, 0.4, 0.45], MAXB = [90 * GR, 100 * GR, 80 * GR];
+  // sitio (bola, glbChar.js). El radio es el de la pelota del juego, en metros: rules.js, BALL_R)
+  const rb = COURT.BALL_R / metro, META_B = [0.45, 0.4, 0.4, 0.45], MAXB = [90 * GR, 100 * GR, 80 * GR];
   const anchoM = Math.abs(ind.J[0].clone().sub(men.J[0]).dot(w)), corteB = (g, C) => { const v = C.clone().sub(g.J[0]), lat = v.dot(g.eje), Rs = rb + 0.55 * g.r; return Math.abs(lat) < 0.95 * Rs ? Math.sqrt(Rs * Rs - lat * lat) : 0; };
   let Cb = null, mejorB = Infinity;
   // (en el plano del corazón: de su nudillo hacia la muñeca o hacia la punta, y apoyada en la palma, que queda a la altura
@@ -482,10 +483,10 @@ function dedosConHuesos(root, hand, lado, metro) {
   let N = new THREE.Vector3().crossVectors(I1.clone().sub(P1), M1.clone().sub(H)).normalize();
   // (la palma: el lado hacia el que queda la punta del pulgar respecto a los nudillos)
   if (por.Thumb && W(por.Thumb.bs[2]).sub(M1).dot(N) < 0) N.negate();
-  const r = 0.047 / metro * hand.getWorldScale(new THREE.Vector3()).x;          // (la pelota, en metros del mundo de la malla)
+  const um = hand.getWorldScale(new THREE.Vector3()).x / metro, r = COURT.BALL_R * um;          // (lo que mide un metro en la malla, y la pelota)
   // (la palma, medida en la malla: lo que sobresale hacia el lado de la palma —con el guante— la piel que mueve la mano,
   // entre la muñeca y los nudillos; la pelota se apoya ahí, sin meterse)
-  let grosor = 0.013 * (r / 0.047), radioDedo = 0.009 * (r / 0.047);
+  let grosor = 0.013 * um, radioDedo = 0.009 * um;
   { const linea = M1.clone().sub(H), L2 = linea.lengthSq(), v = new THREE.Vector3(); let mx = -Infinity;
     root.traverse(m => { if (!m.isSkinnedMesh || !m.skeleton?.bones.includes(hand)) return;
       const g = m.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight; if (!P || !SI || !SW) return;

@@ -10,6 +10,7 @@
 
 const NDIR = 46, ALCANCE = 5, HONDA = 1.6;   // (direcciones por cubo, metros hasta donde algo tapa y lo honda que es la sombra: con 2,1, detrás de la última fila quedaban manchas negras en la pared)
 export const FUERA = /^(monte|pajaros|ball|sombra|estela|trail|nubes|cielo|bruma|humo|raya|marca)/i;
+const RAMAS = 20;   // (de 255, lo que tapa la madera de una copa: ramas más finas que un cubo, con el cielo por medio. Contadas como macizas, un árbol sin hojas daba la sombra de un muro)
 const DELGADO = /^(barandillas|menudo|matas)/;   // (barrotes, macetas y canalones: más finos que una celda. Contados, dejaban en el muro un cerco negro, como de humo)
 
 /** Escondido de verdad: lo que solo espera a que llegue su textura (lugar.js, espera: casas, árboles, suelos) ya cuenta */
@@ -55,9 +56,10 @@ export function* cuentaOclusion(T, raiz, { x0, x1, y0 = -0.5, y1, z0, z1, celda 
           for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, mi); mi.premultiply(m4); const A = Math.max(1, Math.ceil((bb.max.x - bb.min.x) / paso)), B = Math.max(1, Math.ceil((bb.max.y - bb.min.y) / paso)), D = Math.max(1, Math.ceil((bb.max.z - bb.min.z) / paso)); if (A * B * D > 4000) continue;
             for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) for (let l = 0; l < D; l++) { a.set(bb.min.x + (bb.max.x - bb.min.x) * (i + 0.5) / A, bb.min.y + (bb.max.y - bb.min.y) * (j + 0.5) / B, bb.min.z + (bb.max.z - bb.min.z) * (l + 0.5) / D).applyMatrix4(mi); marca(a.x, a.y, a.z, val); } } }
         else { const tot = ix ? ix.count : pos.count, gr = G.groups.length && Array.isArray(o.material) ? G.groups : [{ start: 0, count: tot, materialIndex: 0 }];
-          for (const q of gr) { const val = V[q.materialIndex ?? 0]; if (!val) continue; const fin = Math.min(tot, q.start + q.count);
+          const A = o.userData.arbol, copa = A ? o.position.y + A.alto * 0.3 : Infinity;
+          for (const q of gr) { const val = V[q.materialIndex ?? 0], alta = A && !q.materialIndex ? RAMAS : val; if (!val) continue; const fin = Math.min(tot, q.start + q.count);
             for (let i = q.start; i + 2 < fin; i += 3) { a.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(m4); b.fromBufferAttribute(pos, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(m4); c.fromBufferAttribute(pos, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(m4);
-              if (Math.max(a.x, b.x, c.x) < ox || Math.min(a.x, b.x, c.x) > ox + NX * celda || Math.max(a.z, b.z, c.z) < oz || Math.min(a.z, b.z, c.z) > oz + NZ * celda) continue; triangulo(val); } } } } } };
+              if (Math.max(a.x, b.x, c.x) < ox || Math.min(a.x, b.x, c.x) > ox + NX * celda || Math.max(a.z, b.z, c.z) < oz || Math.min(a.z, b.z, c.z) > oz + NZ * celda) continue; triangulo(a.y > copa ? alta : val); } } } } } };
   junta(raiz); for (const o of mallas) { mira(o); yield; }
   // --- lo que tapa cada cubo libre pegado a algo
   const R = rayos(NX, NXY, celda), sal = new Uint8Array(N).fill(255), veo = new Uint8Array(N), dentroDe = (i, j, k) => i > 0 && j > 0 && k > 0 && i < NX - 1 && j < NY - 1 && k < NZ - 1;
@@ -82,15 +84,17 @@ export function* cuentaOclusion(T, raiz, { x0, x1, y0 = -0.5, y1, z0, z1, celda 
  *  daban sombra a nada. Aquí sale de la misma rejilla: desde cada cubo pegado a algo se mira hacia el sol, y lo que hay por medio
  *  lo tapa. Va en la segunda cifra de la misma textura que ya se lee, así que dibujar no cuesta más. El sol de un partido casi
  *  no se mueve: se calcula al empezar y, si cambia de sitio, otra vez, a trocitos (avanza). */
-const VARIOS = [[0, 0, 0], [0.4, 0.15, -0.35], [-0.35, -0.2, 0.4], [0.3, -0.35, 0.3], [-0.4, 0.3, -0.25]];   // (cinco rayos, repartidos dentro del cubo: el borde de la sombra, suave)
+// (nueve rayos, abiertos en abanico hacia el sol y repartidos dentro del cubo: cerca de lo que da la sombra van juntos y el borde es estrecho; lejos se separan y se abre poco a poco.
+// El autor, 31 dic 2026: «Todas las sombras que sean suaves y graduales». Lo mismo que hace en el ordenador engine/sombraBlanda.js)
+const ABANICO = 0.06, VARIOS = Array.from({ length: 9 }, (_, i) => { const r = Math.sqrt((i + 0.5) / 9), a = i * 2.39996; return [r * Math.cos(a), r * Math.sin(a)]; });
 export class SombraSol {
   constructor(r) { this.r = r; this.dir = null; this.k = 0; this.hecha = false; this.va = null; }
   /** ¿Hay que rehacerla? dir: hacia el sol, en las coordenadas de la cancha. Solo con el sol ya parado (al empezar el partido gira hacia los focos) */
   pide(dir) {
     const quieto = this.ant && this.ant.dot(dir) > 0.999999; (this.ant ||= dir.clone()).copy(dir);
     if (!quieto || this.va || (this.dir && this.dir.dot(dir) > 0.9986)) return;   // (3 grados)
-    const { NX, NY, NZ } = this.r, L = this.dir = dir.clone(), m = Math.max(Math.abs(L.x), Math.abs(L.y), Math.abs(L.z)), px = L.x / m, py = L.y / m, pz = L.z / m;
-    this.va = { k: 1, sal: new Uint8Array(NX * NY * NZ).fill(255), rayos: VARIOS.map(([a, b, c]) => { const P = []; for (let s = 1.4; s < 220; s++) { const x = Math.round(a + px * s), y = Math.round(b + py * s), z = Math.round(c + pz * s); if (Math.abs(x) > NX || y > NY || Math.abs(z) > NZ) break; P.push(x, y, z); } return Int16Array.from(P); }) };
+    const { NX, NY, NZ } = this.r, L = this.dir = dir.clone(), U = dir.clone().set(0, 0, 1).cross(L).normalize(), V = L.clone().cross(U), R = L.clone();
+    this.va = { k: 1, kLisa: 1, kPone: 1, sal: new Uint8Array(NX * NY * NZ).fill(255), rayos: VARIOS.map(([u, v]) => { const a = (U.x * u + V.x * v) * 0.45, b = (U.y * u + V.y * v) * 0.45, c = (U.z * u + V.z * v) * 0.45, m = R.copy(L).addScaledVector(U, u * ABANICO).addScaledVector(V, v * ABANICO).toArray().reduce((x, y) => Math.max(x, Math.abs(y)), 0), px = R.x / m, py = R.y / m, pz = R.z / m, P = []; for (let s = 1.4; s < 220; s++) { const x = Math.round(a + px * s), y = Math.round(b + py * s), z = Math.round(c + pz * s); if (Math.abs(x) > NX || y > NY || Math.abs(z) > NZ) break; P.push(x, y, z); } return Int16Array.from(P); }) };
   }
   /** Sigue con la cuenta, como mucho ms milisegundos */
   avanza(ms) {
@@ -100,9 +104,13 @@ export class SombraSol {
       const k = v.k; for (let j = 1; j < NY - 1; j++) for (let i = 1, q = i + j * NX + k * NXY; i < NX - 1; i++, q++) { if (!cerca[q] || occ[q] === 255) continue; let t = 0;
         for (let n = 0; n < nr; n++) { const P = v.rayos[n]; let pasa = 1; for (let s = 0; s < P.length; s += 3) { const x = i + P[s], y = j + P[s + 1], z = k + P[s + 2]; if (x < 0 || x >= NX || y >= NY || y < 0 || z < 0 || z >= NZ) break; const o = occ[x + y * NX + z * NXY]; if (o) { if (o === 255) { pasa = 0; break; } pasa *= 1 - o / 255 * 0.55; if (pasa < 0.05) break; } } t += pasa; }
         v.sal[q] = Math.round(255 * t / nr); } }
+    // (cada cubo libre, con sus vecinos: la cuenta de rayos va a saltos de un noveno, y así no se notan)
+    const LADOS = [-1, 1, -NX, NX, -NXY, NXY], c = v.sal, d = v.lisa ||= new Uint8Array(NX * NY * NZ).fill(255), dat = tex.image.data;
+    for (; v.kLisa < NZ - 1; v.kLisa++) { if (performance.now() > fin) return;
+      const k = v.kLisa; for (let j = 1; j < NY - 1; j++) for (let i = 1, q = i + j * NX + k * NXY; i < NX - 1; i++, q++) { if (!cerca[q] || occ[q] === 255) continue; let t = c[q] * 2, n = 2; for (const o of LADOS) if (cerca[q + o] && occ[q + o] !== 255) { t += c[q + o]; n++; } d[q] = t / n; } }
     // (los cubos macizos, con el más claro de los libres de al lado: la cara que da al sol; a la otra no le llega de todas formas)
-    const dat = tex.image.data, sal = v.sal, LADOS = [-1, 1, -NX, NX, -NXY, NXY];
-    for (let k = 1; k < NZ - 1; k++) for (let j = 1; j < NY - 1; j++) for (let i = 1, q = i + j * NX + k * NXY; i < NX - 1; i++, q++) { let x = sal[q]; if (occ[q] === 255) { x = 0; for (const o of LADOS) if (occ[q + o] !== 255 && cerca[q + o] && sal[q + o] > x) x = sal[q + o]; } dat[q * 2 + 1] = x; }
+    for (; v.kPone < NZ - 1; v.kPone++) { if (performance.now() > fin) return;
+      const k = v.kPone; for (let j = 1; j < NY - 1; j++) for (let i = 1, q = i + j * NX + k * NXY; i < NX - 1; i++, q++) { let x = d[q]; if (occ[q] === 255) { x = 0; for (const o of LADOS) if (occ[q + o] !== 255 && cerca[q + o] && d[q + o] > x) x = d[q + o]; } dat[q * 2 + 1] = x; } }
     tex.needsUpdate = true; this.va = null; this.hecha = true;
   }
 }

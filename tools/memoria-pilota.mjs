@@ -7,6 +7,8 @@
 // En la calidad del iPhone (la baja); Q=mid o Q=high para las otras.
 // CIRCUITO=1: en vez de partidos libres, El Circuito seguido, de cuartos a la final, cada ronda en su frontón (28 dic 2026; el autor: «al empezar la final, se ha
 // reiniciado solo»).
+// QUIEN=1: después de cada partido, quién hizo los lienzos 2D que siguen vivos (mejor con «npx vite», que da los nombres).
+// Acaba con «mal []» si de un partido a otro no se quedan más de 9 MB sin soltar (31 dic 2026: los pelotaris de cada partido se quedaban guardados para siempre), y «errores []».
 // Uso: node tools/memoria-pilota.mjs [partidos=3]   (URL=http://127.0.0.1:5190: la web compilada, servida)
 import { chromium } from 'playwright-core';
 import { execSync } from 'child_process';
@@ -67,9 +69,10 @@ await p.addInitScript((q) => {
   // sonidos ya descodificados que siguen vivos
   { const L = window.__audios = []; for (const P of [window.BaseAudioContext?.prototype]) if (P) { const d = P.decodeAudioData; P.decodeAudioData = function (...a) { const r = d.apply(this, a); r?.then?.(x => L.push(new WeakRef(x)), () => {}); return r; }; const c = P.createBuffer; P.createBuffer = function (...a) { const x = c.apply(this, a); L.push(new WeakRef(x)); return x; }; } }
   // lienzos 2D vivos
-  const C = window.__canvases = []; const ce = Document.prototype.createElement;
-  Document.prototype.createElement = function (t, ...r) { const e = ce.call(this, t, ...r); if (String(t).toLowerCase() === 'canvas') C.push(new WeakRef(e)); return e; };
-  if (window.OffscreenCanvas) { const O = window.OffscreenCanvas; window.OffscreenCanvas = function (w, h) { const o = new O(w, h); C.push(new WeakRef(o)); return o; }; window.OffscreenCanvas.prototype = O.prototype; }
+  const C = window.__canvases = [], quien = window.__quien = new WeakMap(), pila = () => new Error().stack.split('\n').slice(3, 7).map(x => x.trim().replace(/^at /, '').replace(/\(?https?:[^)]*\//, '').replace(/\?[^:]*/, '').slice(0, 52)).join(' < ');
+  const ce = Document.prototype.createElement;
+  Document.prototype.createElement = function (t, ...r) { const e = ce.call(this, t, ...r); if (String(t).toLowerCase() === 'canvas') { C.push(new WeakRef(e)); quien.set(e, pila()); } return e; };
+  if (window.OffscreenCanvas) { const O = window.OffscreenCanvas; window.OffscreenCanvas = function (w, h) { const o = new O(w, h); C.push(new WeakRef(o)); quien.set(o, pila()); return o; }; window.OffscreenCanvas.prototype = O.prototype; }
 }, q);
 const cdp = await ctx.newCDPSession(p); await cdp.send('Performance.enable');
 // procesos de este navegador (renderizador y GPU): RSS en MB
@@ -133,9 +136,12 @@ for (let n = 1; n <= N; n++) {
   await p.evaluate(() => document.querySelector('[data-pel-cont]')?.click());
   for (let i = 0; i < 90; i++) { const e = await est(); if ((e.menu || CIRC) && !e.partido) break; await p.waitForTimeout(1000); }
   await p.waitForTimeout(3000); para(); await gc(); s = await sample(); linea(`partido ${n}, de vuelta al menú`, s); filas.push([`partido ${n}, menú`, s]);
+  if (process.env.QUIEN) for (const [k, v] of await p.evaluate(() => { const T = {}; for (const w of window.__canvases) { const c = w.deref(); if (!c) continue; const k = window.__quien.get(c) + (c.isConnected ? ' [en la página]' : ''); (T[k] ||= [0, 0]); T[k][0] += c.width * c.height * 4 / 1048576; T[k][1]++; } return Object.entries(T).sort((a, b) => b[1][0] - a[1][0]).slice(0, 22); })) console.log('   ', v[0].toFixed(1).padStart(6), 'MB ×' + v[1], k);
   console.log(`  PICO del partido ${n}: gráfica ${pico.g} MB · JS ${pico.heap} MB · binarios ${pico.ab} MB · las tres juntas ${pico.suma} MB`);
 }
 const suma = (r) => MB(r.tex + r.buf + r.rb) + r.heap + r.ab, men = filas.filter(f => /menú$/.test(f[0])).map(f => suma(f[1]));
 console.log('menú tras cada partido (gráfica + JS + binarios):', men.join(' → '), 'MB');
 console.log(errs.length ? 'errores: ' + [...new Set(errs)].slice(0, 6).join(' | ') : 'sin errores');
-await b.close();
+const mal = [], crece = men.length > 1 ? Math.round(men[men.length - 1] - men[0]) : 0;
+if (men.length < 2) mal.push('hacen falta dos partidos para saber si crece'); if (crece > 9 * (men.length - 1)) mal.push(`cada partido deja memoria sin soltar: ${men.join(' → ')} MB`);
+console.log('mal', JSON.stringify(mal)); console.log('errores', JSON.stringify([...new Set(errs)].slice(0, 6))); await b.close(); process.exit(mal.length || errs.length ? 1 : 0);

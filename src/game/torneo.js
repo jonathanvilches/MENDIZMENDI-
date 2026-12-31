@@ -43,7 +43,7 @@ import { iconSVG } from '../ui/icons.js';
 import { afinaFotos } from '../util/nitidez.js';
 import { minstd } from '../util/math.js';
 import { archivaEdicion, filasDe, TXAPELA as VALE } from './rankingPelota.js';
-import { ESCALONES, CATEGORIAS, categoriaDe, empresaDe, medida, sorteo, puerta, estadoCircuito, cierre, sedesDe, nivelesDe, categoriaPorVale, nombreTorneo } from './circuito.js';
+import { ESCALONES, CATEGORIAS, categoriaDe, empresaDe, medida, sorteo, puerta, estadoCircuito, cierre, sedesDe, sedesAlDia, nivelesDe, categoriaPorVale, nombreTorneo, puebloDe } from './circuito.js';
 import { arqDe, ARQ_REF } from '../data/frontonArq.js';
 import { fotoFronton, canchaImg, canchaFoto } from '../ui/frontonFotos.js';
 import { fondoSuave } from '../ui/fondoSuave.js';
@@ -382,12 +382,23 @@ export function torneo(you, ctx, fresh = false, kind = 'mano') {
   // (EL FRONTÓN DE CADA RONDA, a sorteo y cada uno mejor que el anterior: circuito.js, NIVELES. También los campeonatos que ya estaban empezados: lo que les queda, con el
   // reparto nuevo. Las ferias y el del Trinquete tienen los suyos: sedeDe)
   if (!K.sede && !K.trinquete && !T.sedes?.length && !T.done) {
-    const semilla = [...`${T.comarca}${T.kind}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 1e8, (T.edition || 1) * 7919), E = K.circuito && ESCALONES.find(e => e.id === T.cat);
-    T.sedes = E?.niveles ? sedesDe(E.niveles, semilla, T.sedeId) : sedesDe(nivelesDe(categoriaPorVale(T.vale || VALE).id, planOf(T)), semilla); save(T);
+    T.sedes = sedesDe(nivelesEn(T), semillaDe(T), K.circuito ? T.sedeId : null); save(T);
   }
-  if (!K.sede && !K.trinquete) enCasa(T);
+  if (!K.sede && !K.trinquete) { sedesDeAhora(T); enCasa(T); }
   if (K.circuito) ponCircuito(T);
   return T;
+}
+const semillaDe = (T) => [...`${T.comarca}${T.kind}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 1e8, (T.edition || 1) * 7919);
+/** El nivel (circuito.js, NIVELES) del frontón de cada ronda: el de su escalón, en el Circuito, y el de su categoría en los demás */
+const nivelesEn = (T) => (KINDS[T.kind].circuito && ESCALONES.find(e => e.id === T.cat)?.niveles) || nivelesDe(categoriaPorVale(T.vale || VALE).id, planOf(T));
+/** Un campeonato empezado antes del 31 dic 2026 podía tener rondas en una plaza libre: las que le quedan pasan a otro frontón del mismo nivel. Si era la final del Circuito, el torneo coge el nombre
+ *  del pueblo nuevo */
+function sedesDeAhora(T) {
+  if (T.done) return; const suyo = T.casa && T.sedes[T.casa.ri]; if (T.casa) T.sedes[T.casa.ri] = T.casa.de;   // (debajo del tuyo sigue el que le había tocado)
+  const L = sedesAlDia(T.sedes, nivelesEn(T), T.past.length, semillaDe(T)), fin = L?.length - 1;
+  if (L) { if (T.sedeId && L[fin] !== T.sedes[fin]) { const lugar = puebloDe(DESTACADOS.find(f => f.id === L[fin])), de = { nombre: nombreTorneo(T.cat, lugar), lugar }; T.sedeId = L[fin]; if (T.casa?.nombre) Object.assign(T.casa, de); else Object.assign(T, de); } T.sedes = L; }
+  if (T.casa) { T.casa.de = T.sedes[T.casa.ri]; T.sedes[T.casa.ri] = suyo; }
+  if (L) save(T);
 }
 /** TU FRONTÓN, EN LOS CAMPEONATOS (30 dic 2026; el autor: «poco a poco vayamos mejorándolo, el frontón entrará dentro de los campeonatos. Conforme vaya mejorando el frontón, irán siendo
  *  campeonatos más grandes y porque se pueda jugar en nuestro frontón, nos darán dinero»). La ronda que está a su altura (miFronton.js, rondaEnCasa) se juega en él, en el sitio del que había
@@ -397,7 +408,7 @@ function enCasa(T) {
   const antes = JSON.stringify([T.sedes, T.casa, T.nombre]), esCircuito = !!KINDS[T.kind].circuito;
   if (!T.past.length && !T.done) {
     if (T.casa) { T.sedes[T.casa.ri] = T.casa.de; if (T.casa.nombre) Object.assign(T, { nombre: T.casa.nombre, lugar: T.casa.lugar }); delete T.casa; }
-    const niveles = (esCircuito && ESCALONES.find(e => e.id === T.cat)?.niveles) || nivelesDe(categoriaPorVale(T.vale || VALE).id, planOf(T)), ri = esCircuito && T.edition % 2 ? -1 : rondaEnCasa(niveles);
+    const niveles = nivelesEn(T), ri = esCircuito && T.edition % 2 ? -1 : rondaEnCasa(niveles);
     if (ri >= 0) { T.casa = { ri, de: T.sedes[ri], ...(esCircuito && ri === niveles.length - 1 ? { nombre: T.nombre, lugar: T.lugar } : {}) }; T.sedes[ri] = 'mio'; }
   }
   if (T.casa?.nombre) { T.lugar = miFronton().pueblo; T.nombre = nombreTorneo(T.cat, T.lugar); }   // (el de ahora, aunque se le haya cambiado el pueblo)
@@ -1626,7 +1637,6 @@ const frontonDe = (id) => (id === 'mio' ? fichaMiFronton() : DESTACADOS.find(f =
  *  el trinquete de esa ronda; o el que salió en el sorteo para ella, de menos a más (T.sedes) */
 export const sedeDe = (T, m = null) => { const K = KINDS[T.kind] || KINDS.mano; return K.trinquete ? trinqueteDe(T, m) : frontonDe(K.sede || sedeRonda(T, m?.ri ?? T.round)); };
 const sedeRonda = (T, ri) => T.sedes?.[Math.max(0, Math.min(ri, T.sedes.length - 1))] || 'labrit';
-const puebloDe = (F) => String(F?.lugar || F?.nombre || '').split(/[,/]/)[0].trim();
 /** Cómo se llama en una línea: [qué es, cuál es]. Los de pueblo, por su pueblo («Frontón de Nazar»), aunque el suyo tenga otro nombre; los que se conocen por el suyo, por él */
 const POR_NOMBRE = new Set(['labrit', 'navarra-arena', 'lopez', 'manueta']);
 export function nombreSede(F) {

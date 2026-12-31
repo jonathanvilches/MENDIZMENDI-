@@ -12,11 +12,13 @@ const seed = (k) => 104729 * (k + 5) + 13;
 console.log('1. mano a mano: los golpes caros y esprintar cansan; pelotear normal y el parón entre tantos devuelven algo');
 {
   // (dos pelotaris con el piloto automático; en la segunda tanda, el rival juega sobre todo cortadas y dos paredes)
+  // (40 partidos: con 4, que acabara cansado salía bien o mal por suerte —31 dic 2026: en 160 partidos, uno de cada tres—)
+  const PARTIDOS = 40;
   const play = (style) => {
-    let minYou = 1, minRival = 1, longHits = 0, rec = [], errors = 0; const alSacar = [];
-    for (let k = 0; k < 4; k++) {
+    let minYou = 1, minRival = 1, longHits = 0, rec = [], errors = 0, bajos = 0; const alSacar = [];
+    for (let k = 0; k < PARTIDOS; k++) {
       const g = new PelotaGame({ mode: 'match', target: 5, level: 'normal', autoplay: true, seed: seed(k), rivalStats: style ? { fuerza: 3, agilidad: 3, velocidad: 3, style } : undefined });
-      g.start(); let t = 0, hits = 0, atPoint = null;
+      g.start(); let t = 0, hits = 0, atPoint = null, suya = 1;
       try {
         while (g.phase !== 'end' && t < 900) {
           const ev = g.update(1 / 30, {}); t += 1 / 30;
@@ -27,18 +29,19 @@ console.log('1. mano a mano: los golpes caros y esprintar cansan; pelotear norma
             if (e.type === 'serveReady') alSacar.push(g.players.rival.en);
             if (e.type === 'serveReady' && atPoint != null) { rec.push(g.players.you.en - atPoint); atPoint = null; }
           }
-          if (atPoint == null) { minYou = Math.min(minYou, g.players.you.en); minRival = Math.min(minRival, g.players.rival.en); }
+          if (atPoint == null) { minYou = Math.min(minYou, g.players.you.en); suya = Math.min(suya, g.players.rival.en); minRival = Math.min(minRival, suya); }
         }
       } catch (e) { errors++; console.log(e); }
+      if (suya < 0.5) bajos++;
     }
-    return { minYou, minRival, longHits, rec: rec.reduce((a, b) => a + b, 0) / Math.max(1, rec.length), errors, rival: alSacar.reduce((a, b) => a + b, 0) / Math.max(1, alSacar.length) };
+    return { minYou, minRival, bajos, longHits, rec: rec.reduce((a, b) => a + b, 0) / Math.max(1, rec.length), errors, rival: alSacar.reduce((a, b) => a + b, 0) / Math.max(1, alSacar.length) };
   };
   const N = play(null), C = play({ cortada: 3, dosparedes: 3, gancho: 0, dejada: 0, largo: 0 });
   console.log(`   peloteo normal: energía más baja ${Math.min(N.minYou, N.minRival).toFixed(2)}, tanto más largo ${N.longHits} golpes, recuperación entre tantos +${N.rec.toFixed(2)}`);
-  console.log(`   rival de cortadas y dos paredes: su energía más baja ${C.minRival.toFixed(2)}`);
+  console.log(`   rival de cortadas y dos paredes: su energía más baja ${C.minRival.toFixed(2)}, por debajo de la mitad en ${C.bajos} de ${PARTIDOS} partidos (peloteando, en ${N.bajos})`);
   console.log(`   energía del rival al empezar cada tanto: normal ${N.rival.toFixed(2)}, de cortadas y dos paredes ${C.rival.toFixed(2)}`);
   ok(N.errors === 0 && C.errors === 0, 'sin errores');
-  ok(C.minRival < 0.5, 'jugando cortadas y dos paredes, el rival acaba cansado (por debajo de la mitad)');
+  ok(C.bajos >= PARTIDOS / 8, 'jugando cortadas y dos paredes, el rival acaba cansado (por debajo de la mitad) en uno de cada ocho partidos o más');
   // (desde octubre de 2026 lo que más cansa es esprintar, y entre tantos se recupera poco: hay estrategia en cansar al
   // rival y en pedir los descansos; la comparación de jugar a cansarle, en tools/pelota-cansancio.mjs)
   ok(N.rival > C.rival, 'el rival de golpes caros llega a cada tanto más cansado que el que pelotea');

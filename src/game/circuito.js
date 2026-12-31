@@ -19,8 +19,8 @@
 //    (4.000, o ganando el Torneo de Ascenso). El Circuito, el Manomanista, el de Parejas, el Cuatro y Medio y el Trinquete se juegan desde el primer día
 //    (ABRE dice cuáles esperan); su txapela y sus rivales van con tu categoría: 500 puntos de aficionado, 1.000 en segunda y 2.000 en primera.
 //  · LOS ESCALONES del Circuito van del frontón más humilde al más grande, y cada uno da más puntos; se abren también por puntos:
-//      1. Torneos de Plaza: la plaza libre de un pueblo, al aire, con un frontis y poco más. Su txapela, 250 puntos.
-//      2. Frontones de Pueblo: al aire, con su pared izquierda. 500 puntos. Desde 300.
+//      1. Torneos de Plaza: los frontones más viejos, de pueblos muy pequeños. Su txapela, 250 puntos.
+//      2. Frontones de Pueblo: los de pueblos más grandes. 500 puntos. Desde 300.
 //      3. Abiertos de Comarca, ya de segunda: los cubiertos, con grada y techo; dieciséis pelotaris. 1000 puntos. Desde 1.000.
 //      4. El Torneo de Ascenso. 1500 puntos. Desde 2.500. Quien lo gana pasa a primera sin esperar a los 4.000. (Hasta el 30 dic 2026 se llamaba «Manomanista de Segunda», y no se
 //         sabía cuál era: el Manomanista de siempre, cuando se está en segunda, también es el de Segunda.)
@@ -77,16 +77,18 @@ export const empresaDe = (id) => EMPRESAS.find(e => e.id === id) || null;
 /** LOS FRONTONES, DEL MÁS HUMILDE AL MÁS GRANDE (29 dic 2026; el autor: «sobre todo en los partidos de aficionados y de segunda… que se empiece en frontones pues que
  *  sean más viejos, más antiguos, pueblos más pequeños, y conforme vayamos jugando cuartos de final, semifinales y final, mejore el frontón»; y el 30 nov: «de
  *  frontones peores a frontones mejores»). Seis niveles y, dentro de cada uno, también de menos a más: por lo que es el frontón —al aire o cubierto, con grada o sin
- *  ella— y por lo grande que es su pueblo. Son los de data/frontones.js que tienen su foto, que son los calcados; los trinquetes y las ferias van aparte. */
+ *  ella— y por lo grande que es su pueblo. Son los de data/frontones.js que tienen su foto, que son los calcados; los trinquetes y las ferias van aparte.
+ *  Y TODOS CON SU PARED IZQUIERDA (31 dic 2026; el autor: «los frontones sin pared izquierda solo para jugar exhibiciones, no para circuito o campeonatos»): las plazas libres —tipo «plaza» en
+ *  su ficha— se juegan desde Frontones, en partidos sueltos. */
 export const NIVELES = [
-  ['maranon', 'izco', 'nazar', 'lana', 'mirafuentes', 'asarta', 'genevilla', 'mendaza', 'petilla', 'igal', 'luquin', 'areso'],   // al aire, los más viejos, de pueblos muy pequeños
-  ['irurita', 'fontellas', 'arraioz', 'roncal', 'lakuntza', 'leitza', 'sartaguda', 'lopez', 'cabanillas'],   // al aire todavía, de pueblos más grandes, casi todos con su pared izquierda y su gente alrededor
+  ['izco', 'petilla', 'igal', 'luquin', 'areso'],   // los más viejos, de pueblos muy pequeños
+  ['arraioz', 'roncal', 'lakuntza', 'sartaguda', 'lopez', 'cabanillas'],   // de pueblos más grandes, con su gente alrededor
   ['urroz', 'manueta', 'iraneta', 'bidaurreta', 'almandoz', 'igantzi', 'allo', 'olazagutia'],   // cubiertos, pequeños
   ['berrioplano', 'ziordia', 'isaba', 'peralta'],   // los cubiertos buenos
   ['labrit'], ['navarra-arena'],   // y los dos grandes, donde juegan los profesionales
 ];
 /** El nivel del frontón de cada ronda de un campeonato (plan: sus rondas, torneo.js planOf) de esa categoría: se empieza en el de la categoría y las eliminatorias van
- *  subiendo de uno en uno hasta la final. De aficionado, de la plaza de pueblo a un buen cubierto; en segunda, hasta el Labrit; en primera, hasta el Navarra Arena. En la
+ *  subiendo de uno en uno hasta la final. De aficionado, del frontón más viejo a un buen cubierto; en segunda, hasta el Labrit; en primera, hasta el Navarra Arena. En la
  *  liguilla, la primera mitad de las jornadas en el nivel de abajo y, si son muchas —las siete de Parejas—, las demás en el siguiente */
 export function nivelesDe(cat, plan) {
   const base = Math.max(0, CATEGORIAS.findIndex(c => c.id === cat)), ligas = plan.filter(R => R.liga != null).length;
@@ -94,13 +96,10 @@ export function nivelesDe(cat, plan) {
 }
 /** La eliminatoria más importante de los campeonatos de esa categoría que se juega en un frontón de ese nivel: 0, la primera ronda; 1, los cuartos; 2, las semifinales; 3, la final; -1, ninguna */
 export const rondaDe = (nivel, cat = categoria()) => Math.max(-1, Math.min(3, nivel - Math.max(0, CATEGORIAS.findIndex(c => c.id === cat))));
-/** ¿Tiene pared izquierda? (la plaza libre no; el trinquete tiene su red) */
-const conPared = (f) => !!f && f.tipo !== 'plaza';
-// (30 nov 2026, el autor: «prioriza los que tengan pared izquierda. Si no da… mete también algunos sin pared izquierda»; y «teniendo tantos frontones tenemos que cambiar
-// y variar». De cada nivel, primero los que no has pisado nunca —los de pared izquierda y, después, las plazas libres—; y cuando ya has pasado por todos, los que hace más
+// (30 nov 2026, el autor: «teniendo tantos frontones tenemos que cambiar y variar». De cada nivel, primero los que no has pisado nunca; y cuando ya has pasado por todos, los que hace más
 // tiempo que no tocan. A suertes, y sin que ninguno se quede sin salir)
-const elige = (L, usados, baraja) => { const nunca = L.filter(id => !usados.includes(id)), ya = usados.filter(id => L.includes(id)), k = Math.ceil(ya.length * 0.4), pared = (id) => conPared(DESTACADOS.find(f => f.id === id));
-  return [...baraja(nunca.filter(pared)), ...baraja(nunca.filter(id => !pared(id))), ...baraja(ya.slice(0, k)), ...ya.slice(k)]; };
+const elige = (L, usados, baraja) => { const ya = usados.filter(id => L.includes(id)), k = Math.ceil(ya.length * 0.4);
+  return [...baraja(L.filter(id => !usados.includes(id))), ...baraja(ya.slice(0, k)), ...ya.slice(k)]; };
 /** Los frontones (sus id) de un campeonato, uno por ronda, ninguno repetido y cada uno mejor que el anterior. niveles: el de cada ronda, de menos a más (nivelesDe, o los
  *  del escalón del Circuito); semilla: el sorteo; ultimo: el de la final, si ya se sabe. Se llama una vez por campeonato —apunta los que salen, para no repetirlos en los
  *  siguientes— y lo que devuelve se guarda en él (T.sedes). */
@@ -112,6 +111,15 @@ export function sedesDe(niveles, semilla, ultimo = null) {
   }
   if (ultimo) out.push(ultimo);
   C.sedes = [...usados.filter(id => !out.includes(id)), ...out]; guarda(C);
+  return out;
+}
+/** Un campeonato empezado antes, con los frontones de ahora: la ronda por jugar que tenía uno que ya no está en ningún nivel —una plaza libre, desde el 31 dic 2026— recibe otro del suyo, que no salga ya
+ *  en él. Lo jugado se queda como fue. sedes: el de cada ronda; desde: la primera por jugar. Devuelve las nuevas, o null si no cambia nada */
+export function sedesAlDia(sedes, niveles, desde, semilla) {
+  const todos = NIVELES.flat(), r = minstd(semilla), out = sedes.slice(), mal = out.map((id, i) => i).filter(i => i >= desde && out[i] !== 'mio' && !todos.includes(out[i])); if (!mal.length) return null;
+  for (const i of mal) { const L = NIVELES[niveles[i]].filter(id => !out.includes(id)); out[i] = L[Math.floor(r() * L.length)]; }
+  // (y las del mismo nivel, otra vez de menos a más)
+  for (const n of new Set(mal.map(i => niveles[i]))) { const I = out.map((id, i) => i).filter(i => i >= desde && niveles[i] === n && out[i] !== 'mio'), O = I.map(i => out[i]).sort((a, b) => todos.indexOf(a) - todos.indexOf(b)); I.forEach((i, k) => { out[i] = O[k]; }); }
   return out;
 }
 const lee = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
@@ -154,6 +162,8 @@ export function ficha(id) {
 
 /** El nombre de un torneo del Circuito: el del pueblo donde se juega la final; el Torneo de Ascenso, el suyo */
 export const nombreTorneo = (cat, pueblo) => { const e = cat === 'segunda' && ESCALONES.find(x => x.id === cat); return e ? { es: e.es, eu: e.eu } : { es: `Torneo de ${pueblo}`, eu: `${pueblo}ko txapelketa` }; };
+/** El pueblo de un frontón, sin el valle ni la segunda lengua */
+export const puebloDe = (F) => String(F?.lugar || F?.nombre || '').split(/[,/]/)[0].trim();
 /** El sorteo del torneo n.º ed del Circuito: { cat, vale, fmt, sede (el frontón de la final, que le da nombre, de
  *  data/frontones.js), sedes (el id del de cada ronda), nombre, lugar, rivales: [{ name, town, lv }] }. Los frontones, a
  *  suertes entre los de los niveles de tu escalón (sedesDe); los rivales, los que tienes más cerca en el
@@ -165,8 +175,7 @@ export function sorteo(ed, tuNombre = 'Tú', n = 7) {
   const cerca = E.lista.filter(x => !x.you && x.name !== tuNombre && base.has(`${x.name}|${x.town}`)).map(x => ({ x, d: Math.abs(x.pts - E.pts) + r() * 260 })).sort((a, b) => a.d - b.d).slice(0, N).map(q => q.x);
   const [l0, l1] = esc.lv, max = Math.max(1, ...cerca.map(x => x.pts)), min = Math.min(...cerca.map(x => x.pts));
   const rivales = cerca.sort((a, b) => b.pts - a.pts).map(x => ({ name: x.name, town: x.town, lv: Math.max(l0, Math.min(l1, Math.round(l0 + (l1 - l0) * (max > min ? (x.pts - min) / (max - min) : 0.5)))) }));
-  const pueblo = String(sede.lugar || sede.nombre).split(/[,/]/)[0].trim();
-  const nombre = nombreTorneo(esc.id, pueblo);
+  const pueblo = puebloDe(sede), nombre = nombreTorneo(esc.id, pueblo);
   return { cat: esc.id, vale: esc.vale, fmt: esc.fmt, sede, sedes, nombre, lugar: pueblo, rivales };
 }
 

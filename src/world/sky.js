@@ -227,12 +227,12 @@ void main(){
     scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight('#ffffff', 3);
     this.sun.castShadow = true;
-    const sm = quality === 'low' ? 1024 : 2048;   // 3072 en alta costaba mucho y apenas se notaba
+    const sm = quality === 'low' || PILOTA ? 1024 : 2048;   // 3072 en alta costaba mucho y apenas se notaba; en Herri Pilota, el borde lo hace suave engine/sombraBlanda.js, y las figuras dan la suya aparte
     this.sun.shadow.mapSize.set(sm, sm);
     const S = this.shadowSize = quality === 'low' ? 38 : 55;
     Object.assign(this.sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 400 });
-    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
-    this.sun.shadow.radius = 3;
+    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = PILOTA ? 0.08 : 0.04;
+    this.sun.shadow.radius = PILOTA ? 399 / 7 : 3;   // (el borde más ancho, a siete metros de lo que da la sombra: sombraBlanda.js)
     scene.add(this.sun, this.sun.target);
     this.fog = new THREE.Fog('#cfe8fb', 160 * this.aire.bruma, 1500 * this.aire.bruma);
     scene.fog = this.fog;

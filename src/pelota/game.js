@@ -326,6 +326,9 @@ const GANCHO_Y = 1.55;
 // despega a los 0,15 s, va más alto a los 0,3 y el cuerpo toca el suelo a los 0,5; la mano derecha barre hacia delante
 // entre 0,3 y 0,42 a medio metro del suelo. El golpe, a los 0,37 s; la ventana para tocarla acaba a los 0,47, aún en el
 // aire; y solo pelotas bajas, hasta «alta», a las que llega esa mano)
+// (LAS PELOTAS BAJAS, POR SU BORDE DE ABAJO —31 dic 2026—: a la que va a más de tantos centímetros del suelo se le puede dar. Se contaban por el centro de una pelota de 12 cm; con la de verdad, de 6,3, todo el
+// bote va tres centímetros más bajo y la máquina daba por perdidas, de pie y a un palmo, pelotas que podía tocar: 24 de cada 1.000 en vez de 4. tools/pelota-plantada.mjs)
+const RAS = COURT.BALL_R;
 const EST = { golpe: 0.37, mano: 0.8, kMin: 0.55, kMax: 1.05, desde: 0.33, hasta: 0.42, alta: 0.95, libre: 2.5, ventana: [0.27, 0.47] };
 // (lo que avanza, en metros a los 0, 0,1, 0,2… s del arranque. Hasta caer, a los 0,54 s, el de la captura; desde ahí, tumbado, frena en
 // medio segundo y se desliza 1,1 m. Antes seguía a 8 m/s y se iba 2,3 m por el suelo —«parece Superman»—: el 16 dic 2026, el autor pidió
@@ -783,10 +786,10 @@ export class PelotaGame {
     } else return false;
     // (tirándose: desde la mano, que va por delante del cuerpo, mientras está en el aire; ya en el suelo, no llega a nada)
     if (pl.est) { const e = pl.est; if (e.t < EST.ventana[0] || e.t > EST.ventana[1] || e.pego) return false;
-      return Math.hypot(b.x - pl.x - e.ux * EST.mano, b.z - pl.z - e.uz * EST.mano) < Math.max(0.9, reach * 0.8) && b.y > 0.08 && b.y < EST.alta + 0.15; }
+      return Math.hypot(b.x - pl.x - e.ux * EST.mano, b.z - pl.z - e.uz * EST.mano) < Math.max(0.9, reach * 0.8) && b.y > RAS + 0.02 && b.y < EST.alta + 0.15; }
     const d = Math.hypot(b.x - pl.x, b.z - pl.z);
     if (this.phase === 'rally' && (this.aireRaso(who, this.rally.bounces, b.y) || this.muyAlta(who, b.y))) return false;
-    return d < reach && b.y > 0.1 && b.y < 2.4;   // (una dejada bota muy baja: se recoge casi a ras de suelo; arriba, hasta el gancho)
+    return d < reach && b.y > RAS + 0.04 && b.y < 2.4;   // (una dejada bota muy baja: se recoge casi a ras de suelo; arriba, hasta el gancho)
   }
   // ¿se tira ahora a por ella? La pelota que pasará dentro de 0,36 a 0,46 s lejos de su alcance pero a tiro de estirada,
   // baja y antes del segundo bote, si corriendo no llega (ni la tocará en el próximo medio segundo). Devuelve hacia dónde
@@ -800,7 +803,7 @@ export class PelotaGame {
       const t = s.t / this.tempo - el; if (t < EST.desde) continue; if (t > EST.hasta) break;
       if (!s.front && !R.front) continue;
       const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break; if (R.serve && bn < 1) continue;
-      if (s.y < 0.12 || s.y > EST.alta || s.z > COURT.L + 2.5) continue;
+      if (s.y < RAS + 0.06 || s.y > EST.alta || s.z > COURT.L + 2.5) continue;
       const dx = s.x - pl.x, dz = s.z - pl.z, d = Math.hypot(dx, dz), k = (d - EST.mano) / estAv(EST.golpe);
       if (k < EST.kMin || k > EST.kMax) continue;
       return { ux: dx / d, uz: dz / d, k };
@@ -821,7 +824,7 @@ export class PelotaGame {
   seVa(who, dt) {
     const b = this.ball, pl = this.players[who], k = dt * this.tempo * 2.5, reach = this.lvl.reach * (1 - this.tired(who) * 0.18);
     const nx = b.p.x + b.v.x * k, nz = b.p.z + b.v.z * k, ny = b.p.y + b.v.y * k;
-    return Math.hypot(nx - pl.x, nz - pl.z) >= reach * 0.97 || ny < 0.16 || ny > 2.35;
+    return Math.hypot(nx - pl.x, nz - pl.z) >= reach * 0.97 || ny < RAS + 0.1 || ny > 2.35;
   }
   // ¿está a punto de dejar de estar a tu alcance? Se aleja y en un momento sale de tu radio, o va a botar por segunda vez, o se te va por
   // arriba. (Para el rescate con el botón mantenido: BOTON_WIN. A diferencia de seVa, la pelota que va a botar por primera vez no se va:
@@ -829,7 +832,7 @@ export class PelotaGame {
   // (el toque que llega una pizca tarde: la tenías a mano hace menos de GRACIA y aún está cerca, en el aire, en tu turno)
   gracia(who) {
     const pl = this.players[who], R = this.rally, b = this.ball.p; if (botonViejo() || this.phase !== 'rally' || !R || R.turn !== this.side(who) || R.bounces > 1 || pl.manoAt == null || this.clock - pl.manoAt > GRACIA + (this.mando ? MANDO.gracia : 0)) return false;
-    const reach = this.lvl.reach * (1 - this.tired(who) * 0.18); if (b.y < 0.1 || b.y > 2.4) return false;
+    const reach = this.lvl.reach * (1 - this.tired(who) * 0.18); if (b.y < RAS + 0.04 || b.y > 2.4) return false;
     // (o si va tan rápida que en ese momento se ha ido más lejos: hasta GRACIA_LEJOS de donde la tenías. Se le pega desde ahí —manoP—)
     return Math.hypot(b.x - pl.x, b.z - pl.z) < reach * 1.15 || (!!pl.manoP && Math.hypot(b.x - pl.manoP.x, b.z - pl.manoP.z) < GRACIA_LEJOS);
   }
@@ -986,7 +989,7 @@ export class PelotaGame {
     // (LA CITA —23 dic 2026—: el instante en que se va a pegar, uno solo para el juego y para el cuerpo. La máquina la fija cuando le faltan tres décimas, al empezar a bajar el brazo, —driveAI—
     // y ya no cambia de idea con el brazo bajando; tú, el momento justo —idealAt—, que es cuando se da el golpe: aunLlega. SIN=__contactoViejo, como antes)
     if (!saque && !globalThis.__contactoViejo) { const maquina = !this.hum(who), pr = this.prediction(), el = this.clock - (this.predAt ?? this.clock), ref = maquina ? (pl.cita != null && pl.citaK === R.hits ? pl.cita : null) : this.camara ? null : this.volley() ? pl.idealAt?.v : pl.idealAt?.b, t = ref != null ? ref - this.clock : null;
-      if (t != null && t > -0.03 && t < hasta && (maquina || t < 0.6)) { const q = this.enPrevision(pr, (Math.max(0, t) + el) * this.tempo); if (q && q.y > 0.08 && q.y < 2.5) return en(Math.max(0, t), q.x, q.y, q.z, R.front ? R.bounces + q.bounces : q.bounces); } }
+      if (t != null && t > -0.03 && t < hasta && (maquina || t < 0.6)) { const q = this.enPrevision(pr, (Math.max(0, t) + el) * this.tempo); if (q && q.y > RAS + 0.02 && q.y < 2.5) return en(Math.max(0, t), q.x, q.y, q.z, R.front ? R.bounces + q.bounces : q.bounces); } }
     // (la máquina que la tiene a mano pero espera a que llegue mejor —mejorLuego—: el contacto, el de cuando la va a tocar, no ahora;
     // si no, el golpe que prepara cambiaba en el último instante, de sotamano a derecha o de volea a otra cosa)
     const espera = !saque && !this.hum(who) && this.mejorLuego(who);
@@ -1013,7 +1016,7 @@ export class PelotaGame {
     // medio metro. Ahora se recorre el camino de la pelota con esa misma regla, y el primer sitio en que pegaría es ese. SIN=__contactoViejo, como antes)
     if (maquina && !globalThis.__contactoViejo) { const L = pr.samples, R1 = 1.25 * (1 - this.tired(who) * 0.18);
       for (let i = 0; i < L.length - 1; i++) { const s = L[i], t = (s.t + PREV_DT) / this.tempo - el; if (t < 0) continue; if (t > hasta) break; if (!s.front && !R.front) continue;
-        const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break; if ((R.serve && bn < 1) || (deep && bn < 1) || s.y <= 0.1 || s.y >= 2.4 || this.aireRaso(who, bn, s.y) || this.muyAlta(who, s.y)) continue;
+        const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break; if ((R.serve && bn < 1) || (deep && bn < 1) || s.y <= RAS + 0.04 || s.y >= 2.4 || this.aireRaso(who, bn, s.y) || this.muyAlta(who, s.y)) continue;
         const px = pl.x + (pl.vx || 0) * t, pz = pl.z + (pl.vz || 0) * t; if (Math.hypot(s.x - px, s.z - pz) >= R1) continue;
         const n = L[i + 1], h = n.t - s.t || 1 / 120; if (!this.mejorLuego(who, { p: s, v: { x: (n.x - s.x) / h, y: (n.y - s.y) / h, z: (n.z - s.z) / h }, bn, pl: { x: px, z: pz } })) return en(t, s.x, s.y, s.z, bn); } }
     const dP = globalThis.__contactoViejo ? 0 : PREV_DT, deja = this.dejaBotar(who);
@@ -1023,7 +1026,7 @@ export class PelotaGame {
       if (!s.front && !R.front) continue;
       const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break;
       if ((R.serve && bn < 1) || (deep && bn < 1)) continue;
-      if (t < 0 || s.y <= 0.1 || s.y >= 2.4) continue;
+      if (t < 0 || s.y <= RAS + 0.04 || s.y >= 2.4) continue;
       const dS = Math.hypot(s.x - pl.x - (pl.vx || 0) * t, s.z - pl.z - (pl.vz || 0) * t), llega = dS < reach;
       if (ai?.quiere && bn < 1 && llega && s.y > AIRE.y0 - 0.1) { const cA = costeAire(dS, s.y); if (!aireM || cA < aireM.d) { aireM = { t, x: s.x, y: s.y, z: s.z, bn, d: cA }; continue; } if (cA > aireM.d + 0.02) break; continue; }
       if (aireM) break;
@@ -1058,7 +1061,7 @@ export class PelotaGame {
       let k = 'b';
       if (this.phase === 'rally') { if (!s.front && !R.front) continue; const bn = R.front ? R.bounces + s.bounces : s.bounces; if (bn > 1) break; if (R.serve && bn < 1) continue; k = bn < 1 ? 'v' : 'b'; }
       else if (s.bounces > 1) break;
-      if (s.y < 0.2 || s.y > 2.3) continue;
+      if (s.y < RAS + 0.14 || s.y > 2.3) continue;
       const d0 = Math.hypot(s.x - pl.x, s.z - pl.z), d = k === 'v' ? costeAire(d0, s.y) : d0 + Math.abs(s.y - 0.95) * 0.35;   // (de aire, arriba: AIRE_Y)
       if (d < bd[k]) { bd[k] = d; best[k] = s; }
     }
@@ -1660,7 +1663,7 @@ export class PelotaGame {
       // un cañonazo hacia el fondo no se coge de aire corriendo hacia atrás: se deja botar (y, si llega, se juega del rebote)
       if (deep && bounces < 1 && s.z > 22 && !(deDcha && Math.hypot(s.x - pl.x, s.z - pl.z) < 1.5)) continue;
       // (tras el bote de una dejada la pelota apenas sube un palmo: antes se pedían 35 cm y no había dónde ir a por ella)
-      if (s.y < 0.14 || s.y > ((alto || ai?.quiere || deDcha) && bounces < 1 ? AIRE.y1 : 1.5) || s.x > COURT.W / 2 + 1.5 || s.z > COURT.REBOTE - 0.35 || s.z < 1.5) continue;   // (hasta el rebote: lo que vuelve de la pared de atrás también se juega)
+      if (s.y < RAS + 0.08 || s.y > ((alto || ai?.quiere || deDcha) && bounces < 1 ? AIRE.y1 : 1.5) || s.x > COURT.W / 2 + 1.5 || s.z > COURT.REBOTE - 0.35 || s.z < 1.5) continue;   // (hasta el rebote: lo que vuelve de la pared de atrás también se juega)
       const have = s.t / this.tempo;
       // (y a su lado, no encima: en la mitad de la izquierda, al exterior, con la pelota a su izquierda para darle con la
       // izquierda; en la de la derecha, al interior, con la pelota a su derecha; MANO)
