@@ -1,7 +1,7 @@
 // LAS POSTURAS DE LOS GOLPES, MEDIDAS EN UN PARTIDO (23 dic 2026; el autor, con capturas de la derecha: «Estas posturas están mal», «no sé si hay algún
 // movimiento que esté bien, están todos mal», «tienes que revisar todo a fondo»). Juega un partido —la máquina y tu pelotari llevado por la máquina— y en
 // cada golpe mira el cuerpo, imagen a imagen, desde que arma hasta que acaba:
-//   P1  al pegar, la mano toca la pelota: la palma, a menos de 30 cm de ella
+//   P1  al pegar, la mano toca la pelota: la palma, a menos de 24 cm de ella (de su superficie: HUECO)
 //   P2  al pegar, la mano va por delante de la cadera —hacia el frontis—, no detrás del cuerpo
 //   P3  al pegar, el brazo va largo: el codo, a más de 115°
 //   P4  al pegar parado o andando, los pies van separados —una base—: más de 32 cm de tobillo a tobillo
@@ -31,7 +31,7 @@
 //   P16 lo que venía armando, hasta el final (26 dic 2026): con la dejada o la cortada ya preparada y la pelota un palmo por encima del tope de su gesto, el
 //       golpe sigue siendo ese; sin venir armándola, o con la pelota mucho más alta, el de su altura. Antes el gesto saltaba a otro al tocar la pelota (1 de 300).
 //   P17 la mano, en la pelota (26 dic 2026): de las derechas, las izquierdas y las cortadas con la pelota a 30 cm del suelo o más, como mucho 5 de cada 100 con la
-//       palma a más de 15 cm de la pelota al tocarla (tocarla son 11-13). Después de colocar la mano venían el asiento del cuerpo y el alisado de tirones, que se
+//       palma a más de 8 cm de la pelota al tocarla (de su superficie: HUECO). Después de colocar la mano venían el asiento del cuerpo y el alisado de tirones, que se
 //       la llevaban 7-15 cm: 12 de cada 100. FLAGS=__manoSuelta,__sitioEntero
 //   P18 lo armado no se deshace por un rato sin cita (26 dic 2026): con el golpe armándose y la pelota aún lejos, si el juego deja de decir cuánto falta durante
 //       dos décimas —su cuenta, cerca de la raya de «llega/no llega»—, el golpe sigue armándose (como mucho 3 de cada 100 se deshacen: los que ya venían de otro
@@ -151,14 +151,15 @@ async function partida(semilla) {
         s.L.push(f);
         // (la imagen en que pega: la primera de «sigue» o, si al golpe le faltaba un poco y aún lo está acabando —alcanza—, esa misma, no la de después: ahí la
         // pelota ya ha salido. 24 dic 2026: desde que el golpe va a compás con la pelota, le falta un pelo en uno de cada diez)
-        if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, vz: g.ball.v?.z, cita: CPd(w), cuadro, bot: FA[w].bot ?? -1, dado: DADO[w] && cuadro - DADO[w].cuadro <= 6 ? DADO[w] : null, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
+        if (!s.imp && (ge.fase === 'sigue' || (ge.fase === 'baja' && ge.hecho && ge.alcanza != null))) { const pm = Ma.palmaGolpe(w), bw = grp.localToWorld(V().set(g.ball.p.x, g.ball.p.y, g.ball.p.z)); s.imp = { ...f, n: ge.n, i: s.L.length - 1, yB: g.ball.p.y, dist: pm ? pm.distanceTo(bw) : 9, rB: Ma.radioBola(Ma.court.ball.scale.x), vz: g.ball.v?.z, cita: CPd(w), cuadro, bot: FA[w].bot ?? -1, dado: DADO[w] && cuadro - DADO[w].cuadro <= 6 ? DADO[w] : null, armo: s.L[Math.max(0, s.L.length - 14)].n }; } }
     }
     return { saq, marcha, pases, esperas, falsos, out: out.map(s => ({ w: s.w, imp: s.imp, tras: Math.min(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 1).map(f => f.tras < -0.10 ? f.lat : 9)), tr: Math.max(...s.L.slice(Math.max(0, s.imp.i - 12), s.imp.i + 8).map(f => f.tr)), piA: s.L.slice(Math.max(0, s.imp.i - 5), s.imp.i + 1).map(f => f.pi) })), cuadro };
   }, { seg: SEG, N, bajos: Math.ceil(9 / HILOS) });
   await p.close(); r.clips = clips; return r;
 }
 // (P14: LA PELOTA A LA ALTURA DEL PECHO —26 dic 2026—. En los partidos de la máquina casi no sale —5 golpes de 950—, así que la prueba la fuerza: cuando la pelota
-// vuelve del frontis hacia un pelotari, le cambia el camino para que le pase al lado de la mano a algo más de un metro tras un bote, y mide el golpe)
+// vuelve del frontis hacia un pelotari, le cambia el camino para que le pase al lado de la mano a algo más de un metro tras un bote, y mide el golpe. Con la pelota de
+// verdad, que bota tres centímetros más bajo, solo encontraba camino para 23 de cada 146: ahora la busca también más tirada hacia abajo —31 dic 2026—)
 async function pecho() {
   const p = await abre(0);
   const r = await p.evaluate(({ seg }) => {
@@ -166,11 +167,11 @@ async function pecho() {
     const B = {}; for (const w of ['you', 'rival']) { const m = B[w] = {}; Ma.o[w].rig.char.root.traverse(o => { if (o.isBone) m[o.name.replace(/^mixamorig:?/, '')] ||= o; }); }
     const grp = Ma.court.group, W = (w, n) => B[w][n].getWorldPosition(V()), ang = (a, b2, c) => a.sub(b2).angleTo(c.sub(b2)) * 180 / Math.PI, out = [], t0 = performance.now();
     const camino = (P, lado, H) => { const x = P.x + lado * 0.4, zf = P.z - 0.3, z0 = Math.max(1.5, P.z - 9); let mejor = null;
-      for (let vz = 8; vz <= 30; vz += 2) for (let y0 = 0.8; y0 <= 3.4; y0 += 0.15) for (let vy = -9; vy <= 6; vy += 0.5) { const c = g.ball.clone(); c.p.x = x; c.p.y = y0; c.p.z = z0; c.v.x = 0; c.v.y = vy; c.v.z = vz; let bot = 0, ok = false;
+      for (let vz = 8; vz <= 30; vz += 2) for (let y0 = 0.8; y0 <= 3.4; y0 += 0.15) for (let vy = -16; vy <= 6; vy += 0.5) { const c = g.ball.clone(); c.p.x = x; c.p.y = y0; c.p.z = z0; c.v.x = 0; c.v.y = vy; c.v.z = vz; let bot = 0, ok = false;
         for (let i = 0; i < 480; i++) { const ev = c.step(1 / 240, []); if (ev.some(e => e.type === 'floor')) bot++; if (bot > 1) break; if (c.p.z >= zf) { ok = bot === 1; break; } }
         if (!ok) continue; const coste = Math.abs(c.p.y - H) + 0.04 * Math.abs(c.v.y); if (!mejor || coste < mejor.coste) mejor = { coste, y0, vy, vz, x, z0 }; }
       return mejor; };
-    let puesta = null, visto = -1, n = 0;
+    let puesta = null, visto = -1, n = 0, libres = 0;   // (una de cada dos se deja como viene: de esas sale lo de P18)
     // (P18: DOS DÉCIMAS SIN CITA. Lo que el gesto le pregunta al juego —fuera del paso del juego, a un segundo vista o más— vuelve vacío doce imágenes seguidas, una
     // vez en cada golpe, mientras se arma. A las pelotas forzadas —las de P14—, no: se miden tal cual)
     let dentro = false, sinCita = null, sinN = 0, sinMal = '', inyK = -1, inyN = ''; const u0 = g.update.bind(g), c0 = g.contactoEn.bind(g), mem = { n: 0, des: [] };
@@ -179,13 +180,13 @@ async function pecho() {
     // (y como en el juego de verdad, que dibuja cada imagen: los huesos de toda la escena, al día al acabar cada paso. Sin ello, lo que el cuerpo lee al empezar
     // el paso siguiente no es lo que leería jugando)
     // (y hasta tener seis golpes, aunque tarde más: con el ordenador cargado, en los 100 s entraban dos o tres y la prueba fallaba por falta de muestra —28 dic 2026—)
-    while ((performance.now() - t0 < seg * 1000 || (out.length < 6 && performance.now() - t0 < seg * 3000)) && out.length < 9) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); G.scene.updateMatrixWorld(); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
+    while ((performance.now() - t0 < seg * 1000 || ((out.length < 6 || mem.n < 8) && performance.now() - t0 < seg * 3000)) && (out.length < 9 || mem.n < 12)) { rt.elapsed += 1 / 60; rt.step(1 / 60, G, rt.input); G.scene.updateMatrixWorld(); if (Ma.hud?.panelEl) Ma.hud.closePanel?.(); if (Ma.replay) { Ma.endReplay(); continue; }
       const R = g.rally; if (g.phase !== 'rally' || !R) { puesta = null; sinCita = null; continue; }
       { const wT = R.turn === g.side('you') ? 'you' : 'rival', geT = Ma.o[wT].rig.char._ge;
         if (sinCita) { if (sinCita !== wT || inyK !== R.hits) sinCita = null; else { const f = geT?.fase || 'ninguno'; if (f !== 'arma' && f !== 'baja' && !sinMal) sinMal = f; if (--sinN <= 0) { mem.n++; if (sinMal) mem.des.push(`${wT} ${inyN}: pasa a «${sinMal}»`); sinCita = null; } } }
         else if (!puesta && inyK !== R.hits && geT && geT.fase === 'arma' && geT.n !== 'SaqueG') { const tc = Ma.recSt?.[wT]?.tc; if (tc != null && tc > 0.55 && tc < 0.9) { sinCita = wT; sinN = 12; sinMal = ''; inyK = R.hits; inyN = geT.n; } } }
       if (!puesta) { const w = R.turn === g.side('you') ? 'you' : 'rival', P = g.players[w], ge = Ma.o[w].rig.char._ge;
-        if (R.front && g.ball.v.z > 0 && P.z - g.ball.p.z > 4 && P.z > 7 && !ge && visto !== R.hits) { visto = R.hits; const c = camino(P, n++ % 2 ? -1 : 1, 1.15);
+        if (R.front && g.ball.v.z > 0 && P.z - g.ball.p.z > 4 && P.z > 7 && !ge && visto !== R.hits) { visto = R.hits; if (out.length >= 9 || ++libres % 2) continue; const c = camino(P, n++ % 2 ? -1 : 1, 1.15);
           if (c && c.coste < 0.2) { g.ball.p.x = c.x; g.ball.p.y = c.y0; g.ball.p.z = c.z0; g.ball.v.x = 0; g.ball.v.y = c.vy; g.ball.v.z = c.vz; g.pred = null; g.predT = 0; R.bounces = 0; R.front = true; P.cita = null; puesta = { w, hits: R.hits, antes: '' };
             if (n % 2 === 0) g._plan = { k: w + ':' + (R.hits || 0), s: { aim: { x: -1, y: -1 }, drop: true, pow: 0.2 } }; } }   // (una de cada dos, de dejada: el plan de la máquina, puesto a mano)
         continue; }
@@ -242,23 +243,28 @@ async function pecho() {
 const R = (await Promise.all(Array.from({ length: HILOS }, (_, i) => partida(i ? 1000 + i * 77 : 991)))), todos = R.flatMap(r => r.out).filter(s => new RegExp(RE).test(s.imp.n) && s.imp.dist < 1.0);   // (a más de un metro de la pelota no es un golpe: es el gesto al aire del que no llegó)
 // (hacia el frontis: el lado al que sale la pelota en la mayoría de los golpes)
 const fam = (n) => n.replace(/L$/, ''), ALT = { Low: [0, 1.05], Cortada: [0, 1.15], DejadaBaja: [0, 1.05], BotePronto: [0, 0.75], Hit: [0.35, 1.6], Dejada: [0.35, 1.6], High: [1.1, 9], Volea: [0.85, 9], Besagain: [1.1, 9], Gancho: [1.0, 9] };
-const REG = { P1: s => s.imp.dist > 0.30, P2: s => s.imp.del < -0.03, P3: s => s.imp.codo < 115, P4: s => s.imp.sp < 2 && s.imp.pies < 0.32, P5: s => s.tras < 0.03, P6: s => { const a = ALT[fam(s.imp.n)]; return a && (s.imp.yB < a[0] - 0.1 || s.imp.yB > a[1] + 0.1); }, P7: s => s.tr > 75, P8: s => s.imp.pi > 0.15 && s.imp.pi < 0.6, P9: s => s.imp.palma > (/^(Cortada|Gancho)/.test(s.imp.n) ? 60 : 50), P10: s => s.imp.sp < 2 && s.imp.piso > 0.03, P11: s => s.imp.mira > 80, P12: s => (/^Cortada/.test(s.imp.n) && s.imp.yB > 1.35) || (/^Dejada/.test(s.imp.n) && s.imp.yB > 1.7) };
+// (EL HUECO: DE LA PALMA A LA PELOTA QUE SE VE, NO A SU CENTRO —31 dic 2026—. Hasta la 258 la pelota medía siempre 6 cm de radio y bastaba con medir a su centro: 15 cm. Desde entonces
+// mide lo de verdad, 3,15, y jugando crece lo que pide cada pantalla —hasta 9 de radio, TAM_BOLA en match.js—: la mano la toca por fuera, bien puesta, y su centro quedaba a 13-14 cm. P22
+// daba por malos 18 de 34 golpes que no lo eran. Ahora se mide desde la superficie: tocarla son 4-6 cm, lo que
+// abulta la palma y la cuna de los dedos. A ras de suelo, el límite de siempre, 15 - 6 = 9: con el fallo de entonces, 20 de 32; ahora, de 0 a 3 de cada 30. A media altura, donde la mano llega
+// mejor, 8: con el fallo puesto adrede —FLAGS=__manoSuelta,__sitioEntero—, 7 de 125; sin él, de 0 a 3 de cada 150. P1 y P15, los suyos: 30 - 6 y 25 - 6)
+const HUECO = { P1: 0.24, P15: 0.19, P17: 0.08, P22: 0.09 }, hueco = (s) => s.imp.dist - s.imp.rB;
+const REG = { P1: s => hueco(s) > HUECO.P1, P2: s => s.imp.del < -0.03, P3: s => s.imp.codo < 115, P4: s => s.imp.sp < 2 && s.imp.pies < 0.32, P5: s => s.tras < 0.03, P6: s => { const a = ALT[fam(s.imp.n)]; return a && (s.imp.yB < a[0] - 0.1 || s.imp.yB > a[1] + 0.1); }, P7: s => s.tr > 75, P8: s => s.imp.pi > 0.15 && s.imp.pi < 0.6, P9: s => s.imp.palma > (/^(Cortada|Gancho)/.test(s.imp.n) ? 60 : 50), P10: s => s.imp.sp < 2 && s.imp.piso > 0.03, P11: s => s.imp.mira > 80, P12: s => (/^Cortada/.test(s.imp.n) && s.imp.yB > 1.35) || (/^Dejada/.test(s.imp.n) && s.imp.yB > 1.7) };
 const mal = [], cuenta = {}; for (const [k, f] of Object.entries(REG)) { const m = todos.filter(f); cuenta[k] = m.length; for (const s of m) (s.mal ||= []).push(k); if (todos.length >= 10 && m.length > Math.max(1, MAX[k] * todos.length)) mal.push(`${k}: ${m.length} de ${todos.length} (${[...new Set(m.map(s => s.imp.n))].join(', ')})`); }
 // (P17: LA MANO, EN LA PELOTA —26 dic 2026, la revisión golpe a golpe—. De las derechas, las izquierdas y las cortadas con la pelota a 30 cm del suelo o más —más
-// abajo manda el alcance: el brazo ya va estirado del todo—, las que la tocan con la palma a más de 15 cm de ella: como mucho 5 de cada 100. Tocarla son 11-13 cm —la
-// pelota del juego mide 6 de radio y la palma se mide en su centro—. Medido con el juego de antes: 16 de 137 —y con la pelota a la altura del pecho, la dejada a
+// abajo manda el alcance: el brazo ya va estirado del todo—, las que la tocan con la palma a más de 8 cm de ella —HUECO—: como mucho 5 de cada 100. Medido con el juego de antes: 16 de 137 —y con la pelota a la altura del pecho, la dejada a
 // 25-34 cm—: después de colocar la mano, el cuerpo se asienta en el suelo y el alisado de tirones retrasa el tronco y el brazo, 7-8 cm cada uno. Ahora la muñeca
 // vuelve a su sitio después de todo eso: 2 de 175. FLAGS=__manoSuelta,__sitioEntero)
-{ const fam17 = todos.filter(s => /^(Hit|Cortada)/.test(s.imp.n) && s.imp.yB >= 0.3), lejos = fam17.filter(s => s.imp.dist > 0.15); cuenta.P17 = lejos.length;
-  if (fam17.length >= 30 && lejos.length > Math.max(1, 0.05 * fam17.length)) mal.push(`P17: en ${lejos.length} de ${fam17.length} derechas, izquierdas y cortadas (pelota a 30 cm del suelo o más) la palma toca la pelota a más de 15 cm de ella (hasta ${(Math.max(...lejos.map(s => s.imp.dist)) * 100).toFixed(0)} cm)`);
-  if (LOG) console.log(`la mano, en la pelota: ${fam17.length} derechas, izquierdas y cortadas con la pelota a 30 cm o más, ${lejos.length} con la palma a más de 15 cm`); }
+{ const fam17 = todos.filter(s => /^(Hit|Cortada)/.test(s.imp.n) && s.imp.yB >= 0.3), lejos = fam17.filter(s => hueco(s) > HUECO.P17); cuenta.P17 = lejos.length;
+  if (fam17.length >= 30 && lejos.length > Math.max(1, 0.05 * fam17.length)) mal.push(`P17: en ${lejos.length} de ${fam17.length} derechas, izquierdas y cortadas (pelota a 30 cm del suelo o más) la palma se queda a más de 8 cm de la pelota (hasta ${(Math.max(...lejos.map(hueco)) * 100).toFixed(0)} cm)`);
+  if (LOG) console.log(`la mano, en la pelota: ${fam17.length} derechas, izquierdas y cortadas con la pelota a 30 cm o más, ${lejos.length} con la palma a más de 8 cm de ella`); }
 // (P22: A LA PELOTA A UN PALMO DEL SUELO, CON LA PALMA Y NO CON LA PUNTA DE LOS DEDOS —27 dic 2026, la revisión golpe a golpe; el autor: «Las manos deben estar
-// perfectas»—. De los golpes de abajo dados plantado —a menos de 1,5 m/s— con la pelota a menos de 30 cm del suelo, los que la tocan con la palma a más de 15 cm:
-// como mucho uno de cada cuatro. Medido con el juego de antes: 20 de 32 y 17 de 30 —la pelota quedaba delante de los dedos, recogidos en cuna, y la mano entera se
+// perfectas»—. De los golpes de abajo dados plantado —a menos de 1,5 m/s— con la pelota a menos de 30 cm del suelo, los que la tocan con la palma a más de 9 cm de
+// ella —HUECO—: como mucho uno de cada cuatro. Medido con el juego de antes: 20 de 32 y 17 de 30 —la pelota quedaba delante de los dedos, recogidos en cuna, y la mano entera se
 // echaba atrás 6-9 cm para sacarlos de ella—. Ahora los dedos se abren y la mano se queda: 2 de 28. FLAGS=__dedosDuros)
-{ const ras = todos.filter(s => /^(Low|DejadaBaja|Cortada|Dejada)/.test(s.imp.n) && s.imp.yB < 0.3 && s.imp.sp < 1.5), lejos = ras.filter(s => s.imp.dist > 0.15); cuenta.P22 = lejos.length;
-  if (ras.length >= 12 && lejos.length > 0.25 * ras.length) mal.push(`P22: en ${lejos.length} de ${ras.length} golpes de abajo dados plantado, con la pelota a menos de 30 cm del suelo, la palma la toca a más de 15 cm (hasta ${(Math.max(...lejos.map(s => s.imp.dist)) * 100).toFixed(0)} cm): con la punta de los dedos`);
-  if (LOG) console.log(`a ras de suelo, plantado: ${ras.length} golpes, ${lejos.length} con la palma a más de 15 cm`); }
+{ const ras = todos.filter(s => /^(Low|DejadaBaja|Cortada|Dejada)/.test(s.imp.n) && s.imp.yB < 0.3 && s.imp.sp < 1.5), lejos = ras.filter(s => hueco(s) > HUECO.P22); cuenta.P22 = lejos.length;
+  if (ras.length >= 12 && lejos.length > 0.25 * ras.length) mal.push(`P22: en ${lejos.length} de ${ras.length} golpes de abajo dados plantado, con la pelota a menos de 30 cm del suelo, la palma se queda a más de 9 cm de ella (hasta ${(Math.max(...lejos.map(hueco)) * 100).toFixed(0)} cm): con la punta de los dedos`);
+  if (LOG) console.log(`a ras de suelo, plantado: ${ras.length} golpes, ${lejos.length} con la palma a más de 9 cm de ella`); }
 // (P24: A LA PELOTA BAJA A LA CARRERA, EL BRAZO LARGO —27 dic 2026, la revisión golpe a golpe—. De los golpes de abajo dados a 2,5 m/s o más con la pelota a menos
 // de 35 cm del suelo, los que la tocan con el codo a menos de 125°: como mucho uno de cada tres. Medido con el juego de antes: 7 de 14 y 9 de 13 —el brazo, que no
 // llegaba, quedaba a un palmo de su sitio; después el cuerpo se asentaba 12 cm más abajo y la muñeca, en vez de acabar de llegar, volvía a donde estaba: el codo, a
@@ -284,9 +290,9 @@ const mal = [], cuenta = {}; for (const [k, f] of Object.entries(REG)) { const m
   if (baj.length < 8) mal.push(`P26: solo ${baj.length} golpes a la carrera con la pelota a menos de 35 cm: hacen falta 8`);
   else if (tum.length > 0.1 * baj.length) mal.push(`P26: en ${tum.length} de ${baj.length} golpes a la carrera con la pelota baja (menos de 35 cm), la espalda va a más de 75° de la vertical, casi tumbado (${tum.map(s => s.imp.n + ' ' + s.tr.toFixed(0) + '°').join(', ')})`); }
 // (P15: los bajos a la carrera, con el brazo estirado y la pelota aún lejos)
-{ const corr = todos.filter(s => s.imp.yB < 0.45 && s.imp.sp >= 2.5), cortos = corr.filter(s => s.imp.codo >= 168 && s.imp.dist >= 0.25); cuenta.P15 = cortos.length;
-  if (corr.length >= 8 && cortos.length > Math.max(1, 0.1 * corr.length)) mal.push(`P15: en ${cortos.length} de ${corr.length} golpes bajos a la carrera el brazo va estirado del todo y la palma se queda a ${(Math.min(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)}-${(Math.max(...cortos.map(s => s.imp.dist)) * 100).toFixed(0)} cm de la pelota`);
-  if (LOG) console.log(`bajos a la carrera: ${corr.length}, con el brazo estirado y la pelota a 25 cm o más: ${cortos.length}`); }
+{ const corr = todos.filter(s => s.imp.yB < 0.45 && s.imp.sp >= 2.5), cortos = corr.filter(s => s.imp.codo >= 168 && hueco(s) >= HUECO.P15); cuenta.P15 = cortos.length;
+  if (corr.length >= 8 && cortos.length > Math.max(1, 0.1 * corr.length)) mal.push(`P15: en ${cortos.length} de ${corr.length} golpes bajos a la carrera el brazo va estirado del todo y la palma se queda a ${(Math.min(...cortos.map(hueco)) * 100).toFixed(0)}-${(Math.max(...cortos.map(hueco)) * 100).toFixed(0)} cm de la pelota`);
+  if (LOG) console.log(`bajos a la carrera: ${corr.length}, con el brazo estirado y la palma a 19 cm o más de ella: ${cortos.length}`); }
 // (P20: LA PELOTA, DONDE SE DIJO —26 dic 2026, la revisión golpe a golpe; el autor: «Las manos deben estar perfectas»—. El cuerpo lleva la mano al sitio de la cita
 // —donde el juego dice que la máquina va a tocar la pelota—, y el juego le pegaba en la imagen más cercana a ese instante: la mitad de las veces, hasta media imagen
 // antes, con la pelota aún 5-12 cm más allá. La mano saltaba a por ella en esa imagen y se quedaba a medias: la palma, a 16-20 cm con el brazo aún doblado, en 3-4 de
