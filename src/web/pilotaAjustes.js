@@ -137,13 +137,16 @@ const CSS = `
 @media (max-width:740px) and (orientation:landscape){.ajh-pes svg{display:none}}   /* (en el más pequeño tumbado, las pestañas solo con su nombre: con el dibujo se pisaban) */
 @media (max-width:820px){.ajh-map{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-height:460px) and (min-width:640px){.ajh-map{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-height:460px){.ajh-tele:has(.ajt-dos){gap:clamp(8px,3vh,16px)}.ajh-tele:has(.ajt-dos) .ajh-dib{display:none}.ajt-dos .ajh-pasos{gap:clamp(8px,2.4vh,12px)}}   /* (tumbado, sin el dibujo: los pasos y los dos caminos, con aire) */
+@media (max-height:460px){.ajh-tele:has(.ajt-dos){gap:clamp(8px,3vh,16px)}.ajt-dos .ajh-pasos{gap:clamp(8px,2.4vh,12px)}}
+@media (max-height:460px),(orientation:portrait) and (max-height:700px){.ajh-tele:has(.ajt-dos) .ajh-dib{display:none}}   /* (con poca altura, sin el dibujo: los pasos y los dos caminos, con aire) */
+@media (max-height:330px),(max-width:340px){.ajh-tele:has(.ajt-dos)>p{display:none}}   /* (en el móvil más pequeño, sin la nota del cable) */
 @media (max-width:640px){.ajh-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:18px}
   .ajh-yo{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto auto;column-gap:16px;row-gap:10px;align-content:center;align-items:center}.ajh-busto{grid-row:1/3;aspect-ratio:1}.ajh-yo b{align-self:end;text-align:left;font-size:32px}.ajh-yo-b{align-self:start}
   .ajh-pes{flex-direction:column;gap:5px;min-height:64px;font-size:17px;padding:0 2px}
   .ajh-fila{flex-wrap:wrap;padding:10px 2px}.ajh-n{flex:1 1 60%}.ajh-seg,.ajh-vol{flex:1 1 100%}.ajh-fila:has(.ajh-seg,.ajh-vol) .ajh-n{flex-basis:100%}.ajh-ir{flex-wrap:nowrap}
   .ajh-pasos,.ajt-dos{grid-template-columns:minmax(0,1fr)}.ajt-sin .ajh-n{flex-basis:0}}
-@media (max-width:640px) and (orientation:landscape){.ajh-con{gap:clamp(10px,4vh,18px)}.ajh-con .ajh-pasos{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.ajh-con .ajh-pasos b{font-size:16px}.ajh-con .ajh-pasos small{font-size:14px}.ajh-dib{height:84px}}
+@media (max-width:640px) and (orientation:landscape){.ajh-con{gap:clamp(10px,4vh,18px)}.ajh-con .ajh-pasos{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.ajh-con .ajh-pasos b{font-size:16px}.ajh-con .ajh-pasos small{font-size:14px}.ajh-dib{height:84px}
+  .ajt-dos{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}.ajh-con .ajt-dos .ajh-pasos{grid-template-columns:minmax(0,1fr);gap:8px}}
 `;
 let puesto = false, ultima = '';   // (la pestaña en la que se quedó, mientras el juego siga abierto)
 const css = () => ponEstilo('aj-css', CSS + cssGuia);

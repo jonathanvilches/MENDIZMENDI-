@@ -101,7 +101,7 @@ if (!process.env.SOLO || process.env.SOLO === 'tele') { const IOS = 'Mozilla/5.0
     await p.waitForSelector('.ajh-tele'); await p.waitForTimeout(500);
     const R = await p.evaluate(() => { const M = [], q = document.querySelector('.ajh-tele'), T = document.createRange(), D = q.querySelector('.ajh-dib').getBoundingClientRect(), L = [];
       for (const e of q.querySelectorAll('b, small, p')) { T.selectNodeContents(e); const r = T.getBoundingClientRect(); L.push([e.textContent.slice(0, 26), r]); if (r.right > innerWidth - 8 || r.left < 8 || r.bottom > innerHeight - 4) M.push(`«${e.textContent.slice(0, 26)}» se sale`); }
-      L.push(['el dibujo', D]); if (D.height < 60) M.push(`el dibujo mide ${Math.round(D.height)} px`);
+      /* (el dibujo: o se ve bien, o no está; solo falta en un móvil con poca altura, que lleva además los dos caminos para dejar la tele sin botones) */ if (D.height) L.push(['el dibujo', D]); if (D.height ? D.height < 60 : innerHeight > 700 || !q.querySelector('.ajt-sin')) M.push(`el dibujo mide ${Math.round(D.height)} px`);
       for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) { const a = L[i][1], c = L[k][1]; if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 2 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 2) M.push(`${L[i][0]} y ${L[k][0]} se pisan`); }
       if (q.scrollHeight > q.clientHeight + 1) M.push(`hay que bajar: ${q.scrollHeight} de ${q.clientHeight} px`); return { M, t: q.textContent }; });
     for (const m of R.M.slice(0, 4)) mal.push(`J8 (${como}): ${m}`); if (!dice.test(R.t) || no.test(R.t)) mal.push(`J8 (${como}): los pasos no son los de este dispositivo: ${R.t.slice(0, 120)}`);
