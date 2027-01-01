@@ -598,6 +598,8 @@ html:root body:not(#sc#sc) .pel-root .con-salir .ps-seguro { margin: 0 0 var(--i
   html:root body:not(#sc#sc) .pel-root :is(.pz-panel, .con-salir > .pel-card) { --i-t: clamp(22px, 8.4vw, 44px); }   /* (el título, en una línea; su tamaño lo dice solo --i-t, y aquí, el ancho y no el alto: «Partido en pausa» iba en dos. 31 dic 2026) */
   html:root body:not(#sc#sc) .pel-root .pz-fila { min-height: clamp(56px, 8vh, 76px) !important; }
 }
+/* (de pie y bajo —iPhone con las barras de Safari, móviles pequeños—: sin la frase de debajo, como tumbado. Con seis opciones, las letras rozaban el borde de su bloque. 1 ene 2027) */
+@media (orientation: portrait) and (max-height: 700px) { html:root body:not(#sc#sc) .pel-root .pm-hoja .pz-tx small { display: none !important; } }
 /* (con la pantalla grande —util/tele.js amplía toda la interfaz desde 1440 × 810, y las ventanas un 20 % más—, los vh y vw
    de este apartado van divididos por --z, como pide tele.js, y no se amplía nada por tamaño: ya lo hace el zoom) */
 
