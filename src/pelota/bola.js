@@ -9,17 +9,8 @@ const CUERO = '#f5f1e6', CUERO_OSCURO = '#cfc5aa', HILO = '#b08a52', SURCO = '#8
 export const COLOR_BOLA = CUERO;
 // LA PELOTA, SIEMPRE BLANCA Y DESGASTADA (30 dic 2026; el autor, con dos fotos: «asegúrate de revisar que no haya pelotas de color marrón. Las pelotas siempre suelen ser de color blanco, desgastado»).
 // Un día fue de cuatro cueros —tres, de naranja a marrón—, según cuál se distinguiera mejor en cada frontón (29 dic: «También es importante el color de la pelota según el frontón… para mejorar la
-// visualización»). Ahora es la misma en todos, y donde el fondo es tan claro como ella lleva un cerco: una sombra suave a su alrededor, tanto más marcada cuanto menos se vea. Se mira contra todo lo que
-// tiene detrás en un tanto —el frontis, la pared izquierda y el suelo, más y menos iluminados— y manda el peor de los tres. Lo vigila tools/frontones-enteros.mjs
-const lineal = (h) => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-// (OKLab: la distancia entre dos colores tal como los distingue el ojo; con 0,1 ya se ven, con 0,25, de sobra)
-const ojo = ([r, g, b]) => { const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0514 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b); return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; };
-/** Cuánto cerco lleva la pelota en ese frontón, de 0 (se ve de sobra) a 1 (el fondo es tan claro como ella). look: los colores de la cancha; tipo: en la plaza libre no hay pared izquierda */
-export function cercoPara(look, tipo) {
-  const P = look.stonePaleta?.length ? look.stonePaleta : [look.stone || look.frontis], piedra = P.map(lineal).reduce((a, c) => a.map((v, i) => v + c[i] / P.length), [0, 0, 0]), b = ojo(lineal(CUERO)); let peor = 9;
-  for (const c of [piedra, tipo === 'plaza' ? null : lineal(look.wall), lineal(look.floor)]) if (c) for (const luz of [0.75, 1, 1.3]) { const q = ojo(c.map(v => Math.min(1, v * luz))); peor = Math.min(peor, Math.hypot(b[0] - q[0], b[1] - q[1], b[2] - q[2])); }
-  return Math.max(0, Math.min(1, (0.26 - peor) / 0.1));
-}
+// visualización»). Ahora es la misma en todos, y sin nada alrededor: donde el fondo era tan claro como ella llevaba un anillo de sombra, y se veía como un borde negro (1 ene 2027; el autor: «la pelota la veo
+// con borde negro. Antes estaba bien»). Lo que la despega del fondo es lo suyo —su tamaño, su luz, su sombra y su estela—. Lo vigila tools/frontones-enteros.mjs
 
 // la costura sobre una esfera de radio 1: la curva del ocho (la de las pelotas de béisbol y de tenis), en t de 0 a 2π
 const B = 0.27, K = 2 * Math.sqrt(B * (1 - B));
@@ -100,16 +91,6 @@ export function bolaMalla(THREE, R, M = (o) => new THREE.MeshStandardMaterial(o)
   mat.emissiveMap = mat.map;   // (la luz propia que le pone la cancha, con el color del cuero: a la sombra sigue siendo blanca y no gris azulada)
   const bola = new T.Mesh(new T.SphereGeometry(R, 40, 28), mat); bola.castShadow = true; group.add(bola);
   return { group, mat };
-}
-
-// el cerco: un anillo de sombra que sale del borde de la pelota y se funde hacia fuera. Con sus píxeles, sin lienzo (como el cuero)
-let cercoPix = null; const CE = 64, CERCO_R = 1.9;
-/** El cerco de una pelota de radio R, siempre de cara a la cámara; y ponCerco, lo marcado que va: k, de 0 a 1 (cercoPara) */
-export const ponCerco = (s, k) => { s.material.opacity = 0.72 * k; s.visible = k > 0; };
-export function cercoMalla(T, R) {
-  if (!cercoPix) { cercoPix = new Uint8Array(CE * CE * 4); for (let y = 0; y < CE; y++) for (let x = 0; x < CE; x++) { const d = Math.hypot(x - CE / 2 + 0.5, y - CE / 2 + 0.5) / (CE / 2) * CERCO_R, f = Math.max(0, Math.min(1, (CERCO_R - d) / (CERCO_R - 1))), o = (y * CE + x) * 4; cercoPix[o] = 34; cercoPix[o + 1] = 40; cercoPix[o + 2] = 38; cercoPix[o + 3] = 255 * f * f * (3 - 2 * f); } }
-  const t = new T.DataTexture(cercoPix, CE, CE, T.RGBAFormat); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-  const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.setScalar(R * CERCO_R * 2); s.name = 'cerco-pelota'; return s;
 }
 
 /** La pelota en dibujo (SVG, 32 × 32): el cuero con su sombra suave, la costura en ocho y sus puntadas. trazo: el color

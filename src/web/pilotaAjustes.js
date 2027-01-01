@@ -18,7 +18,7 @@ import { getLang, setLang, isEU } from '../i18n.js';
 import { TACTIL } from '../util/tactil.js';
 import { accesible, ponAccesible } from '../util/accesible.js';
 import { duoElegido, ponDuo, subtitulos, ponSubtitulos } from '../util/comentarios.js';
-import { offer, openInstall, instalada, IOS } from './install.js';
+import { offer, openInstall, IOS } from './install.js';
 import { guiaHtml, guiaTitulo, cssGuia, botonConsola } from '../pelota/guia.js';
 import { TEXT } from '../pelota/rules.js';
 import { clave, DESDE_HERRIZ } from '../util/clave.js';
@@ -97,8 +97,7 @@ const CSS = `
 .ajh-bt:focus-visible,.ajh-pes:focus-visible,.ajh-ir:focus-visible,.ajh-sw:focus-visible,.ajh-vol input:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}
 /* (Ayuda: a dónde se va, con su flecha) */
 .ajh-ir{width:100%;text-align:left;background:none;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}.ajh-ir>svg{flex:none;width:28px;height:28px;color:#ff8ad8}.ajh-ir>svg:last-child{width:20px;height:20px;color:#cdc0ee;transition:transform .15s}.ajh-ir:hover>svg:last-child{transform:translateX(4px)}
-.ajh-ir.hecho{cursor:default}.ajh-ir.hecho>svg{color:#8ff0c0}
-.ajh-nota{margin:10px 0 0;color:#cdc0ee;font:400 14px/1.4 var(--f-body,system-ui),sans-serif}
+.ajh-nota{margin:10px 0 0;text-wrap:balance;color:#cdc0ee;font:400 14px/1.4 var(--f-body,system-ui),sans-serif}
 /* (Mando: los tres pasos, uno al lado de otro, y el botón) */
 .ajh-mando{gap:clamp(16px,3.4vh,30px);padding-top:clamp(16px,3.4vh,32px)}
 .ajh-lead{margin:0;color:#fff;font:500 clamp(17px,2.8vh,21px)/1.4 var(--f-body,system-ui),sans-serif;max-width:60ch}
@@ -128,8 +127,9 @@ const CSS = `
 .ajh-b{min-width:0;display:flex;flex-direction:column;gap:12px}
 .ajh-h{display:flex;align-items:center;gap:10px;margin:0}.ajh-h b{font:400 clamp(20px,4.6vh,26px)/1 var(--f-display,'MZ Display'),sans-serif;text-transform:uppercase;letter-spacing:.02em}
 /* (el móvil tumbado: todo un punto más junto; de pie, quién juega arriba y los ajustes debajo) */
-@media (max-height:460px){.ajh-medio{grid-template-columns:188px minmax(0,1fr);gap:28px}.ajh-pes{min-height:44px}.ajh-fila{min-height:58px;padding:4px 2px}.ajh-busto{max-height:none;flex:1 1 0}.ajh-yo{gap:6px}.ajh-bt{min-height:44px;font-size:16px;padding:0 12px}}
+@media (max-height:460px){.ajh-medio{grid-template-columns:188px minmax(0,1fr);gap:28px}.ajh-pes{min-height:44px}.ajh-fila{min-height:58px;padding:4px 2px}#ajh-ayuda .ajh-fila{min-height:48px;padding:1px 2px}#ajh-ayuda .ajh-nota{margin-top:6px}.ajh-busto{max-height:none;flex:1 1 0}.ajh-yo{gap:6px}.ajh-bt{min-height:44px;font-size:16px;padding:0 12px}}
 @media (max-height:350px) and (orientation:landscape){.lg-card.aj-hp{gap:6px}.ajh-pes{min-height:44px}.ajh-fila{min-height:48px;padding:1px 2px}.ajh-seg{padding:2px}.ajh-n small{margin-top:1px}}
+@media (max-width:740px) and (orientation:landscape){.ajh-pes svg{display:none}}   /* (en el más pequeño tumbado, las pestañas solo con su nombre: con el dibujo se pisaban) */
 @media (max-width:820px){.ajh-map{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-height:460px) and (min-width:640px){.ajh-map{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:640px){.ajh-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:18px}
@@ -164,7 +164,7 @@ export function abrirAjustesPilota() {
         <button type="button" class="ajh-bt go" data-aj="mando">${ICO.qr}${T('Conectar el móvil', 'Konektatu mugikorra')}</button>
         ${consola}`;
   const inst = TIENDA || DESDE_HERRIZ ? '' : offer() ? ir('instalar', ICO.bajar, T('Instalar Herri Pilota', 'Instalatu Herri Pilota'), T('Con su icono, como una app más', 'Bere ikonoarekin, beste aplikazio bat bezala'))
-    : instalada() ? `<div class="ajh-fila ajh-ir hecho">${SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3)}${nom(T('Herri Pilota ya está instalado', 'Herri Pilota instalatuta dago'))}</div>` : '';
+    : '';   // (ya instalado, nada que decir: esa línea solo quitaba sitio)
   const HOJAS = [
     ...(mando ? [['mando', ICO.mando, T('Mando', 'Agintea'), mando]] : []),
     ['juego', ICO.juego, T('Juego', 'Jokoa'), seg('ajLang', getLang() === 'es' ? 'es' : 'eu', T('Idioma', 'Hizkuntza'), [['es', 'Castellano'], ['eu', 'Euskara']])
@@ -182,7 +182,7 @@ export function abrirAjustesPilota() {
       + sw('ajGr', !!A.grandes, T('Textos grandes', 'Testu handiak'), T('En los partidos y en las fichas', 'Partidetan eta fitxetan'))
       + sw('ajCo', !!A.contraste, T('Alto contraste', 'Kontraste handia'), T('Letra blanca y fondos más oscuros', 'Letra zuria eta hondo ilunagoak'))
       + ir('tele', ICO.tele, T('Jugar en la tele', 'Jokatu telebistan'), T('Sin cable o con cable', 'Kablerik gabe edo kablearekin'))],
-    ['ayuda', ICO.ayuda, T('Ayuda', 'Laguntza'), ir('guia', ICO.mano, guiaTitulo(eu), T('Los golpes, en dibujos', 'Kolpeak, marrazkitan')) + (mando ? '' : consola) + inst + ir('legal', ICO.papel, T('Privacidad y créditos', 'Pribatutasuna eta kredituak'), T('Qué se guarda y quién lo ha hecho', 'Zer gordetzen den eta nork egin duen')) + corte() + recarga()],
+    ['ayuda', ICO.ayuda, T('Ayuda', 'Laguntza'), ir('guia', ICO.mano, guiaTitulo(eu), T('Los golpes, en dibujos', 'Kolpeak, marrazkitan')) + (mando ? '' : consola) + inst + ir('legal', ICO.papel, T('Privacidad y créditos', 'Pribatutasuna eta kredituak'), T('Qué se guarda y quién lo ha hecho', 'Zer gordetzen den eta nork egin duen')) + (corte() || recarga())],   // (una nota, no dos: con las dos, la lista no cabía en el móvil tumbado y su primera línea salía cortada bajo las pestañas. 1 ene 2027)
   ];
   if (!HOJAS.some(h => h[0] === ultima)) ultima = HOJAS[0][0];
   const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: T('Volver', 'Itzuli'), kicker: 'Herri Pilota', titulo: T('Ajustes', 'Ezarpenak') })}

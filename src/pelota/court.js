@@ -5,11 +5,11 @@ import { pintaMarcador } from './marcadorPared.js';
 import { COURT, CUATRO, mideCancha } from './rules.js';
 import { PILOTA } from '../util/clave.js';
 import { TRINQ } from './physics.js';
-import { freeCanvasOnUpload } from '../util/freeCanvas.js';
+import { freeCanvasOnUpload, sueltaImagen } from '../util/freeCanvas.js';
 import { buildEntorno, entornoExtent } from './entorno.js';
 import { buildLugar, arbolSuelto } from './lugar.js';
 import { juntaQuietas, guardadas } from '../util/juntar.js';
-import { bolaMalla, cercoMalla, cercoPara, ponCerco } from './bola.js';
+import { bolaMalla } from './bola.js';
 import { Estela } from './estela.js';
 import { Polvo } from './polvo.js';
 import { hacesDeSol, hacesDeFocos } from './haces.js';
@@ -47,7 +47,7 @@ export function canvasTex(THREE, w, h, draw, repeat) {
   tinta(() => {
     const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
     const g = c.getContext('2d'); g.scale(k, k); draw(g, w, h);
-    if (t) { t.image = c; t.needsUpdate = true; } else t = srgb(THREE, new THREE.CanvasTexture(c));
+    if (t) { sueltaImagen(t.image); t.image = c; t.needsUpdate = true; } else t = srgb(THREE, new THREE.CanvasTexture(c));
     freeCanvasOnUpload(t);
   });
   // (con todo el filtrado que da la tarjeta gráfica, hasta 16: las paredes y el suelo se ven muy de lado y, con 4, las rayas
@@ -1000,8 +1000,8 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
 
     // --- pelota, sombra, estela y ayudas
     const ball = this.ball = new T.Group();
-    // (la pelota de verdad: cuero blanco gastado y la costura en ocho; y en los frontones muy claros, con su cerco: pelota/bola.js)
-    { const B = bolaMalla(T, C.BALL_R, M), s = this.aro = cercoMalla(T, C.BALL_R); tinta(() => ponCerco(s, this.cerco = cercoPara(th, TIPO))); this.ballMat = B.mat; ball.add(B.group, s); this.materials?.push(s.material); }
+    // (la pelota de verdad: cuero blanco gastado y la costura en ocho: pelota/bola.js)
+    { const B = bolaMalla(T, C.BALL_R, M); this.ballMat = B.mat; ball.add(B.group); }
     g.add(ball);
     this.shadow = new T.Mesh(new T.PlaneGeometry(C.BALL_R * 6, C.BALL_R * 6), new T.MeshBasicMaterial({ color: '#030408', alphaMap: manchaSuave(T), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     this.shadow.name = 'sombra-bola'; this.shadow.renderOrder = 1; this.shadow.rotation.x = -Math.PI / 2; g.add(this.shadow);
@@ -2373,8 +2373,8 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
   }
   /** La pared de rebote, puesta (al acabar el partido) */
   ponRebote() { this.rebQuitado = false; for (const o of this.rebMeshes || []) o.visible = true; }
-  /** Lo grande que se dibuja la pelota, en veces la de verdad: ella, su sombra (showBall) y su estela; y lejos, de 0 a 1, cuánto de su cerco lleva: de cerca se ve de sobra y era una mancha alrededor */
-  tamBola(k, lejos = 1) { this.ball.scale.setScalar(k); this.rastro.ancho(k); ponCerco(this.aro, this.cerco * lejos); }
+  /** Lo grande que se dibuja la pelota, en veces la de verdad: ella, su sombra (showBall) y su estela */
+  tamBola(k) { this.ball.scale.setScalar(k); this.rastro.ancho(k); }
   hideBall() { this.ball.visible = false; this.shadow.visible = false; this.rastro.quita(); }
   // (quieta: la pelota agarrada en la mano para sacar no gira; solo rueda cuando va por su cuenta. El autor, 5 dic 2026: «la
   // pelota no va girando, está estática; solo empieza a moverse una vez que la botamos en el suelo para sacar»)
@@ -2387,9 +2387,9 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     const s = 1 + Math.min(1.4, Math.max(0, p.y) * 0.32); this.shadow.scale.setScalar(s * this.ball.scale.x); this.shadow.material.opacity = Math.max(0.2, 0.62 / s);   // (pegada al suelo, recogida y oscura; según sube, más ancha y más floja)
     this.rastro.sigue(p);
   }
-  /** La estela según lo fuerte que va (0 a 1): un toque casi sin estela; un pelotazo, larga, más opaca y algo dorada. En un frontón muy claro, de sombra, como el cerco: la clara no se vería */
+  /** La estela según lo fuerte que va (0 a 1): un toque casi sin estela; un pelotazo, larga, más opaca y algo dorada. Siempre clara: en los frontones muy claros era de sombra, y oscurecía la pelota por detrás */
   estela(k) {
-    const c = this._rc ||= new this.THREE.Color(); if (this.cerco > 0.4) c.setRGB(0.12, 0.14, 0.135); else c.setRGB(1, 0.97 - k * 0.12, 0.85 - k * 0.45); this.rastro.pon(k, c);
+    const c = (this._rc ||= new this.THREE.Color()).setRGB(1, 0.97 - k * 0.12, 0.85 - k * 0.45); this.rastro.pon(k, c);
   }
   /** Un pelotazo en el frontis: su marca, en x, y (en la cancha) */
   marca(x, y) {

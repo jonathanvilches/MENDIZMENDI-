@@ -4,6 +4,8 @@
 // los frontones… en el Navarra Arena yo veo muchísimas diferencias. El suelo no es igual, las gradas no es igual. Hay
 // muchas estructuras que faltan de replicar».
 
+import { sueltaImagen } from '../util/freeCanvas.js';
+
 const rnd = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
 /** El Navarra Arena (Iruña, 2018), como en las tres fotos del autor (dos del Diario de Navarra en partido y una de la cancha
@@ -161,7 +163,8 @@ export function entornoSala(T, { techo = '#1a1b1e', pared = '#3d6655', grada = '
   for (let f = 0; f < focos; f++) { const el = 0.2 + f * 0.13, y = h * (0.5 - el / 2) * 0.98, n = Math.round(20 + f * 6);
     for (let i = 0; i < n; i++) { const x = (i + (f % 2) * 0.5) / n * w, r = 2.2 + (1 - el) * 3.2; g.beginPath(); g.ellipse(x, y, r * (techoClaro ? 3 : 1), r, 0, 0, Math.PI * 2); g.fill(); } }
   const t = new T.CanvasTexture(c); t.mapping = T.EquirectangularReflectionMapping; if ('colorSpace' in t) t.colorSpace = T.SRGBColorSpace;
-  try { const pm = new T.PMREMGenerator(R); const rt = pm.fromEquirectangular(t); pm.dispose(); t.dispose(); return rt.texture; } catch (e) { console.warn('reflejos', e); return null; }
+  // (soltar la textura de un dibujo hecho en la tarjeta no la borra: hay que soltar el dibujo entero. Cada obra que se miraba en «Tu frontón» y cada partido en un cubierto dejaban 6 MB para siempre. 1 ene 2027)
+  try { const pm = new T.PMREMGenerator(R), rt = pm.fromEquirectangular(t); pm.dispose(); t.dispose(); sueltaImagen(c); rt.texture.addEventListener('dispose', () => rt.dispose()); return rt.texture; } catch (e) { console.warn('reflejos', e); return null; }
 }
 
 /** El sol que entra en un cubierto, como en su foto (look.sol): manchas de luz que se suman encima de la pared izquierda,

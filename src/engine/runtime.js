@@ -42,6 +42,7 @@ import { H } from '../world/heightfield.js';
 import { VIENTO, sopla } from '../world/viento.js';
 import { NubesPueblo } from '../world/nubesPueblo.js';
 import { clave } from '../util/clave.js';
+import { seResube } from '../util/freeCanvas.js';
 const QUIETO = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;   // (quien pide menos movimiento)
 
 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -453,7 +454,17 @@ export class Runtime {
     // de la gráfica del móvil, con el suavizado, que seguían ocupados con el mapa del menú encima, y al volver de Elizondo
     // se perdía la imagen (informe del iPhone, noviembre de 2026). Los retratos y los iconos del menú se dibujan en su
     // propia textura, no en el lienzo. El tamaño de verdad vuelve antes del primer dibujo, applySize)
-    try { this.post?.rt?.setSize(1, 1); this.renderer.setSize(1, 1, false); this.sizeDirty = true; } catch (e) { }
+    this.encogeLienzo();
+  }
+  encogeLienzo() { try { this.post?.rt?.setSize(1, 1); this.renderer.setSize(1, 1, false); this.sizeDirty = true; } catch (e) { } }
+  /** DE VUELTA AL MENÚ EN EL MÓVIL (1 ene 2027; el autor, con el iPhone: «Se ha cerrado inesperado»). Detrás del menú no se dibuja nada, pero en la tarjeta gráfica seguía todo lo del
+   *  partido que se guarda para el siguiente —el público, los jueces, los botilleros, tu pelotari—: 125 MB donde antes de jugar había 17, y encima iban las portadas del menú. Ahora
+   *  se sueltan; la copia de la memoria se queda, y en el partido siguiente suben otra vez, poco a poco y tras el cartel. Lo que no podría volver a subir (seResube) no se toca */
+  aligera() {
+    if (this.quality !== 'low' || !this.scene) return;
+    this.checkCover(); if (!this.covered) return;
+    for (const r of TEXREG) { const t = r.deref(); if (!t) TEXREG.delete(r); else if (seResube(t)) t.dispose(); }
+    this.cola = null; this.colaVista = null; this.renderer.renderLists.dispose(); this.encogeLienzo();
   }
   loop(now) {
     requestAnimationFrame(this.loop);
@@ -478,11 +489,11 @@ export class Runtime {
     this.elapsed += dt;
     // (de vez en cuando, que el dibujo tenga la medida de la pantalla: si se perdió un aviso al girar, se corrige solo)
     if (this.frameNo % 20 === 0) { const sz = this.renderer.getSize(this._sz ||= new THREE.Vector2()); if (sz.x !== innerWidth || sz.y !== innerHeight) this.sizeDirty = true; }
-    this.applySize();
     // ventana opaca a pantalla completa (los paneles de los campeonatos, la celebración del campeón): lo de debajo no
     // se ve y no se dibuja. Antes el pueblo entero se seguía dibujando detrás y, en los ordenadores modestos, los menús
     // iban a tirones
     if (this.frameNo % 10 === 0) this.checkCover();
+    if (!this.covered) this.applySize();   // (tapado, el lienzo se queda como esté: aligera lo deja en un píxel)
     if (this.frames % 15 === 0) { this.sound.paseo = !!this.sky && !g?.altScene; this.sound.aire = this.sky?.aireId; this.sound.noche = this.sky?.night || 0; this.sound.setMood?.(this.moodOf(g)); const pm = g?.pelotaMatch; this.sound.nivelMusica?.(pm && (pm.pasaka || pm.enJuego?.()) ? 0.3 : 0.42); }
     try { if (alt) { input.enabled = !g.ui.busy; input.update(dt); g.altUpdate?.(dt); } else this.step(dt, g, input); } catch (e) { this.reportError(e); }
     // la luz propia de personajes y animales sigue a la del pueblo (de noche, tenue y azulada; junto a una farola, cálida);

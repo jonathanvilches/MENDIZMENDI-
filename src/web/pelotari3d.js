@@ -27,7 +27,7 @@ const GOLPE = [1.83, 0.47], APARTA = 0.55;   // (y lo que tarda la cámara en ap
 // (los modelos que ha traído esta pantalla y no el partido: al elegir otra cara, el de antes se suelta —actors/glbChar.js, sueltaModelos—. Se apuntan aquí, y no
 // en cada visor, para que quien entra cinco veces y prueba cinco caras no deje cinco modelos en la memoria. Con un partido en marcha no se suelta nada: puede ser el suyo)
 const TRAIDOS = new Set();
-const sueltaOtros = (queda) => { if (globalThis.__game?.pelotaMatch) return; const L = [...TRAIDOS].filter(x => x !== queda); for (const x of L) TRAIDOS.delete(x); if (L.length) sueltaModelos(L, globalThis.__game?.scene).catch(e => console.warn('[tu pelotari 3D] soltar', e)); };
+const sueltaOtros = (...quedan) => { if (globalThis.__game?.pelotaMatch || globalThis.__game?.pelotaLoading) return; const L = [...TRAIDOS].filter(x => !quedan.includes(x)); for (const x of L) TRAIDOS.delete(x); if (L.length) try { sueltaModelos(L, globalThis.__game?.scene); } catch (e) { console.warn('[tu pelotari 3D] soltar', e); } };
 
 // (el suelo: una luz morada con la sombra del cuerpo encima, para que la suela oscura no se pierda en el fondo)
 function suelo() {
@@ -78,7 +78,7 @@ export class Pelotari3D {
   /** hueco: el elemento donde va. alListo: ya se ve el que se ha pedido. alCargar: empieza a cargarse otro. alFallar: aquí no se puede. */
   constructor(hueco, { alListo = null, alCargar = null, alFallar = null } = {}) {
     this.hueco = hueco; this.alListo = alListo; this.alCargar = alCargar; this.alFallar = alFallar;
-    this.vivo = true; this.turno = 0; this.D = null; this.id = null; this.fig = null;
+    this.vivo = true; this.cargando = false; this.D = null; this.id = null; this.fig = null;
     this.giro = -0.34; this.vel = 0; this.tocado = false; this.t = 0; this.tic = 4; this.vez = 0; this.lejos = 1; this.vaLejos = 0; this.espera = null;
     this.quieto = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const R = this.R = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
@@ -103,27 +103,33 @@ export class Pelotari3D {
   /** El pelotari de ese modelo (pelota/estiloPelotari.js, modeloDeAspecto) con esos detalles. Mientras llega, sigue el de antes */
   async pon(id, D) {
     this.D = D; if (!this.vivo) return; if (id === this.pedido) { this.detalles(D); return; }
-    this.pedido = id; const turno = ++this.turno; this.alCargar?.();
-    try {
-      const estaba = loadedMeshy(id); nitido(id); const g = await loadMeshy(id); if (!estaba) TRAIDOS.add(id);
-      if (!this.vivo) { sueltaOtros(this.pedido); return; }   // (se cerró mientras llegaba)
-      if (turno !== this.turno) return;   // (ya se ha pedido otro: al ponerlo se suelta este)
-      const rig = new GlbRig(g, id); rig.update(0.016, 0, true, 0);
-      // (sus sombreadores, antes de enseñarlo: si no, el primer dibujo para la pantalla)
-      await compilarAsync(this.R, rig.obj, this.camara, this.escena); if (!this.vivo || turno !== this.turno) { rig.dispose(); return; }
-      this._quita(); this.rig = rig; this.fig = rig.obj; this.id = id;
-      // (el color va en los materiales del modelo, que son los mismos del partido: se apunta cómo estaban y al soltarlo se dejan igual)
-      const U = new Set(); rig.obj.traverse(o => { for (const m of [].concat(o.material || [])) if (m?.userData?.camisetaU?.uMzMuneca) U.add(m.userData.camisetaU); });
-      this.antes = [...U].flatMap(u => ['uMzMuneca', 'uMzZapa', 'uMzSuela'].map(k => [u[k].value, u[k].value.clone()]));
-      ponDetalles(rig.char.root, this.D); this.reposo = this.quieto ? null : new Reposo(rig.obj); this.escena.add(rig.obj); this.alListo?.(id); sueltaOtros(id);
-    } catch (e) { console.warn('[tu pelotari 3D]', id, e); if (this.vivo && turno === this.turno) { this.pedido = null; this.alFallar?.(); } }
+    this.pedido = id; this.alCargar?.(); if (this.cargando) return;
+    // (de uno en uno, y siempre el último que se ha tocado: tocando caras deprisa se cargaban todas a la vez. 1 ene 2027)
+    this.cargando = true;
+    while (this.vivo && this.pedido && this.id !== this.pedido) { const cual = this.pedido;
+      try { await this._trae(cual); } catch (e) { console.warn('[tu pelotari 3D]', cual, e); if (cual === this.pedido) this.pedido = null; }
+      sueltaOtros(this.id, this.pedido); }   // (solo quedan el que se ve y el que se ha pedido)
+    this.cargando = false; if (this.vivo && !this.pedido) { this.alFallar?.(); return; }
+    if (this.vivo) { this.detalles(this.D); this.alListo?.(this.id); }
+  }
+  async _trae(id) {
+    const estaba = loadedMeshy(id); nitido(id); const g = await loadMeshy(id); if (!estaba) TRAIDOS.add(id);
+    if (!this.vivo || id !== this.pedido) return;   // (se cerró mientras llegaba, o ya se ha pedido otro)
+    const rig = new GlbRig(g, id); rig.update(0.016, 0, true, 0);
+    // (sus sombreadores, antes de enseñarlo: si no, el primer dibujo para la pantalla)
+    await compilarAsync(this.R, rig.obj, this.camara, this.escena); if (!this.vivo || id !== this.pedido) { rig.dispose(); return; }
+    this._quita(); this.rig = rig; this.fig = rig.obj; this.id = id;
+    // (el color va en los materiales del modelo, que son los mismos del partido: se apunta cómo estaban y al soltarlo se dejan igual)
+    const U = new Set(); rig.obj.traverse(o => { for (const m of [].concat(o.material || [])) if (m?.userData?.camisetaU?.uMzMuneca) U.add(m.userData.camisetaU); });
+    this.antes = [...U].flatMap(u => ['uMzMuneca', 'uMzZapa', 'uMzSuela'].map(k => [u[k].value, u[k].value.clone()]));
+    this.reposo = this.quieto ? null : new Reposo(rig.obj); this.escena.add(rig.obj);
   }
   /** Su gesto de reposo: se aprieta los tacos y, a la siguiente, un golpe de derecha al aire */
   gesto() { const c = this.rig?.char, L = GESTOS.filter(n => c?.actions[n]); if (!L.length || c.oneShot || this.espera) return; const n = L[this.vez++ % L.length];
     if (/Full$/.test(n)) this.espera = { n, t: APARTA }; else c.playOnce(n); }
   /** Los colores, al momento, sobre el pelotari */
   detalles(D) { this.D = D; if (this.rig) ponDetalles(this.rig.char.root, D); }
-  _quita() { if (!this.rig) return; this.escena.remove(this.fig); for (const [v, era] of this.antes || []) v.copy(era); this.antes = null; this.rig.dispose(); this.rig = this.fig = this.reposo = null; }
+  _quita() { if (!this.rig) return; this.escena.remove(this.fig); for (const [v, era] of this.antes || []) v.copy(era); this.antes = null; this.rig.dispose(); this.rig = this.fig = this.reposo = this.id = null; }
   _vuelta(ahora) {
     if (!this.vivo) return; if (!this.el.isConnected) { this.suelta(); return; } this.raf = requestAnimationFrame(this._vuelta);
     const dt = Math.max(0, Math.min(0.05, (ahora - this.ultimo) / 1000)); this.ultimo = ahora; this.t += dt;

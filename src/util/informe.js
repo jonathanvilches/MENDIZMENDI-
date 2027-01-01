@@ -11,6 +11,7 @@
 // lleva el nombre ni la partida: solo el aparato (pantalla, navegador, gráfica), la fluidez, los errores y por dónde se pasa.
 import { datos, marcaPelotaLigera } from './diag.js';
 import { clave } from './clave.js';
+import { ventanaEncima } from '../ui/encima.js';
 
 const CLAVE = clave('informe');
 try { const q = new URLSearchParams(location.search).get('informe'); if (q === '1' || q === '0') localStorage.setItem(CLAVE, q); } catch (e) { /* sin almacenamiento */ }
@@ -23,6 +24,11 @@ const t0 = performance.now(), seg = () => Math.round((performance.now() - t0) / 
 let ref = null, doc = null, escribiendo = false, otra = false, pronto = 0, idPartida = '';
 const vistos = new Map();
 
+// (en los menús de la pelota, qué pantalla —1 ene 2027; el autor: «Se ha cerrado inesperado». La nota decía «lesaka · campeonatos», que son todos los menús a la vez—: de lo más de dentro a lo más de fuera)
+const PANTALLAS = [['.tp', 'tu pelotari'], ['.mf-pant', 'tu frontón'], ['.sa', 'contra un amigo'], ['.sd', 'uno contra uno'], ['.pfh', 'perfiles'], ['.aj-hp', 'ajustes'], ['.pf-pant', 'perfil'], ['.ly-pant', 'leyendas'], ['.su-pant', 'subida'], ['.en-card', 'entrenamiento'],
+  ['.pc-card', 'colección'], ['.frg-pant', 'frontones'], ['.ep2-pant', 'elige pelotari'], ['.ms-pant', 'misiones'], ['.pm-pant', 'menú']];
+const pantalla = () => { if (document.querySelector('.sport-bg.on.prep')) return 'preparando'; const v = ventanaEncima(); if (!v) return 'campeonatos';
+  const [s, n] = PANTALLAS.find(([s]) => v.matches(s) || v.querySelector(s)) || ['', 'campeonato']; return s === '.pm-pant' ? `${n} ${v.querySelector('.ms-tab[aria-selected=true]')?.dataset.tab || ''}`.trim() : n; };
 /** Dónde se está: el menú y su pantalla, el pueblo y lo que se hace en él, un partido. */
 function lugar() {
   if (window.__futbol) return 'fútbol';
@@ -35,7 +41,7 @@ function lugar() {
   const M = g?.pelotaMatch, fin = () => M.cere?.manos ? `pelota · final, manos (${M.cere.fase})` : M.replay?.hl ? 'pelota · final, mejores jugadas'
     : M.hud?.panelEl && M.game?.phase === 'end' ? 'pelota · final, panel' : M.game?.phase === 'end' ? 'pelota · final' : M.replay ? 'pelota · repetición' : M.desc?.dentro ? 'pelota · descanso' : M.cere ? 'pelota · salida' : 'pelota';
   const pel = M ? (M.active === false ? 'pelota preparando' : M.game?.phase === 'intro' && !M.cere ? 'pelota · entrada' : fin()) : g?.pelotaLoading ? 'pelota cargando' : '';
-  if (g) return [g.def?.id || g.kind || 'pueblo', pel || (g.sportMode ? 'campeonatos' : g.mode)].filter(Boolean).join(' · ');
+  if (g) return [g.def?.id || g.kind || 'pueblo', pel || (g.sportMode ? pantalla() : g.mode)].filter(Boolean).join(' · ');
   const h = document.getElementById('hub');
   return h && !h.classList.contains('hidden') ? `menú · ${h.dataset.screen || 'home'}` : 'cargando';
 }

@@ -9,6 +9,7 @@
 //  J6 · lo que se abre desde aquí —Tu pelotari, Perfiles y Ayuda— se cierra y se vuelve a los ajustes, y no a otro sitio; desde la portada y desde el menú;
 //  J7 · las hojas «Mando de consola» y «Jugar en la tele» se ven enteras, con todos sus botones y sin una palabra cortada, y en el ordenador, con la letra grande.
 //  J8 · «Jugar en la tele» dice los pasos de cada dispositivo —un iPhone, un Android y un Mac—, enteros y sin cortar, también en euskera.
+//  J9 · «Ayuda» cabe entera con la nota del último cierre, también con las barras de Safari y en los móviles más pequeños (1 ene 2027).
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5195 (el juego sin compilar) · FOTOS=carpeta · SOLO=ordenador|tumbado|pie|tele
 import { createRequire } from 'module';
 const { chromium } = createRequire(new URL('../package.json', import.meta.url))('playwright');
@@ -18,8 +19,12 @@ const TAMS = [['ordenador', 1280, 720, false, 'ordenador'], ['móvil', 844, 390,
 for (const [nom, vw, vh, dedo] of TAMS) {
   const falla = (t) => mal.push(`${nom}: ${t}`);
   const ctx = await b.newContext({ viewport: { width: vw, height: vh }, hasTouch: dedo, isMobile: dedo }), p = await ctx.newPage(); p.setDefaultTimeout(60000);
+  // (con los márgenes de un iPhone, que es donde juega el autor)
+  const cdp = await ctx.newCDPSession(p), margen = (w, h) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: !dedo ? {} : w > h ? { left: 59, right: 59, bottom: 21 } : { top: 59, bottom: 34 } }); await margen(vw, vh);
   p.on('pageerror', e => errores.push(`${nom}: ${e.message.slice(0, 160)}`));
-  await p.addInitScript(() => { if (!localStorage.getItem('herripilota-lang')) localStorage.setItem('herripilota-lang', 'es'); localStorage.setItem('herripilota-mando-noofrecer', '1'); });
+  await p.addInitScript(() => { if (!localStorage.getItem('herripilota-lang')) localStorage.setItem('herripilota-lang', 'es'); localStorage.setItem('herripilota-mando-noofrecer', '1');
+    // (y como lo tenía el autor el 1 ene 2027: con un cierre inesperado y una recarga sola que contar. Con las dos notas, la lista de «Ayuda» no cabía y su primera línea salía cortada bajo las pestañas)
+    localStorage.setItem('herripilota-cortes', JSON.stringify([{ id: 'x', lugar: 'puente-la-reina · contra un amigo', t: 1263, memoria: 412, cuando: Date.now() }])); localStorage.setItem('herripilota-recargas', JSON.stringify([{ motivo: 'falta una parte del juego', cuando: Date.now() }])); });
   const toca = async (sel) => { await p.waitForSelector(sel, { state: 'visible' }); const c = await p.evaluate((s) => { const e = [...document.querySelectorAll(s)].filter(x => x.getClientRects().length).at(-1), r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, d = document.elementFromPoint(x, y); return { x, y, bien: !!d && (e.contains(d) || d.contains(e)) }; }, sel);
     if (!c.bien) falla(`${sel}: tapado, o fuera de la pantalla`); if (dedo) await p.touchscreen.tap(c.x, c.y); else await p.mouse.click(c.x, c.y); };
   const abre = async () => { await p.goto(PAG, { timeout: 120000 }); await p.waitForSelector('.hp-jugar'); await p.waitForFunction(() => !document.querySelector('#hp-inicio.hp-carga')); await p.waitForTimeout(500); await toca('.hp-aj'); await p.waitForSelector('.aj-hp .ajh-pes'); await p.waitForTimeout(500); };
@@ -52,6 +57,11 @@ for (const [nom, vw, vh, dedo] of TAMS) {
     await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.ajh-con')); await p.waitForTimeout(300); } };
   await abre(); { const H = await hojas(), T = (dedo ? '' : 'mando,') + 'juego,sonido,imagen,ayuda'; if (H.join() !== T) falla(`J1: las pestañas son ${H} y se esperaban ${T}`); }
   await mira('castellano');
+  // J9: «Ayuda», con su nota, entera también en Safari, que con sus barras deja menos alto, y en los móviles más pequeños
+  if (dedo) { await toca('.aj-hp [data-ajp=ayuda]'); for (const [w, h] of vw > vh ? [[844, 340], [667, 331]] : [[390, 664], [360, 640]]) { await p.setViewportSize({ width: w, height: h }); if (h > w) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} }); await p.waitForTimeout(500);   // (de pie, en Safari, los márgenes los ponen sus barras)
+    const J = await p.evaluate(() => { const q = document.querySelector('#ajh-ayuda'), R = q.getBoundingClientRect(), K = [...q.children].map(e => e.getBoundingClientRect()); return { alto: q.scrollHeight - q.clientHeight, fuera: K.some(r => r.top < R.top - 1 || r.bottom > R.bottom + 1), nota: q.querySelectorAll('.ajh-nota').length, n: K.length, pisa: [...document.querySelectorAll('.aj-hp .ajh-pes')].some((e, i, A) => i && [...e.children].filter(x => x.getClientRects().length)[0].getBoundingClientRect().left < A[i - 1].querySelector('span').getBoundingClientRect().right + 3) }; });
+    if (J.pisa) falla(`J9 (a ${w} × ${h}): las pestañas se pisan`); if (J.alto > 1 || J.fuera || J.nota !== 1) falla(`J9 («Ayuda» a ${w} × ${h}): ${J.nota} notas, ${J.n} líneas, faltan ${J.alto} px`); if (FOTOS) await p.screenshot({ path: `${FOTOS}/ayuda-${w}x${h}.png` }); }
+    await p.setViewportSize({ width: vw, height: vh }); await margen(vw, vh); await p.waitForTimeout(500); }
   // J4: las flechas
   { const H = await hojas(); await toca(`.aj-hp [data-ajp=${H[0]}]`); await p.focus(`.aj-hp [data-ajp=${H[0]}]`); const V = [await abierta()]; for (const k of ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'End', 'ArrowRight', 'ArrowLeft', 'Home']) { await p.keyboard.press(k); V.push(await abierta()); }
     const Q = [H[0], H[1], H[2], H[1], H.at(-1), H[0], H.at(-1), H[0]]; if (V.join() !== Q.join()) falla(`J4: con las flechas va a ${V} y no a ${Q}`); if (!(await p.evaluate(() => document.activeElement?.matches('.ajh-pes[aria-selected=true]')))) falla('J4: el teclado no se queda en la pestaña abierta'); }

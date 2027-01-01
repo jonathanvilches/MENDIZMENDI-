@@ -546,7 +546,7 @@ export class PuebloDeportes {
   // móvil, el frontón del partido —sus texturas, su grada y su público, unos 190 MB entre la gráfica y la memoria— se quedaba montado
   // detrás del menú hasta el partido siguiente, y el menú cargaba encima sus portadas: el iPhone se quedaba sin memoria y Safari recargaba
   // la página. Ahora se suelta en cuanto se vuelve al menú (el siguiente partido lo monta otra vez, con «Preparando el frontón…»)
-  trasPartido() { if (this.rt?.quality === 'low' && !this.disposed) freeVenues(); }
+  trasPartido() { if (this.rt?.quality !== 'low' || this.disposed) return; freeVenues(); this.rt.aligera(); }
   // el frontón Labrit: muy por encima del pueblo y fuera de sus límites (solo se ve por dentro y en la llegada)
   labritVenue() { return labrit(this.scene, { x: PLACES.plaza.x + 2600, z: PLACES.plaza.z }); }
   // «Frontones» (pelota a mano): eliges un frontón de verdad (torneo.js frontonesMenu) y juegas en él un partido libre; al

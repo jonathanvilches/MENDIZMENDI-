@@ -1587,9 +1587,9 @@ const cociente = (a, b) => { const x = luminancia(a), y = luminancia(b); return 
 function legible(L) {
   const o = { ...L }, bola = new THREE.Color(BOLA), hsl = {};
   piedraLegible(o, bola);
-  // (los calcados con el cuentagotas de su foto, look.calibrado, se quedan con sus colores: la pelota se ve por su sombra,
-  // su contorno y su estela. El autor, 29 nov 2026: «intenta igualar al máximo los colores, los contrastes»)
-  if (L.calibrado) return o;
+  // (los calcados con el cuentagotas de su foto, look.calibrado, se quedan con sus colores. El autor, 29 nov 2026: «intenta igualar al máximo los colores, los contrastes». Solo los de un blanco casi como el de la
+  // pelota —Mirafuentes, Arraioz, Sartaguda—, con un punto menos de luz: sin él, y sin el borde que llevaba la pelota hasta el 1 ene 2027, no se la veía llegar del frontis)
+  if (L.calibrado) { menosLuz(o, bola); return o; }
   for (const [k, min] of Object.entries(MIN_CONTRASTE)) {
     if (!o[k]) continue;
     const c = new THREE.Color(o[k]);
@@ -1598,6 +1598,12 @@ function legible(L) {
   }
   return o;
 }
+const PINTURA = 1.45;
+function menosLuz(o, bola) {
+  for (const k of ['frontis', 'wall', 'floor', 'contra']) { const era = o[k]; if (typeof era !== 'string' || era[0] !== '#') continue;
+    const c = new THREE.Color(era); let f = 1; while (cociente(bola, c.clone().multiplyScalar(f)) < PINTURA && f > 0.5) f *= 0.98;
+    if (f < 1) { const es = '#' + c.multiplyScalar(f).getHexString(); for (const q in o) if (o[q] === era) o[q] = es; } }   // (y lo que iba de ese mismo color —el marco, la raya—, a la vez)
+}
 // La sillería del frontis, también en los calcados de su foto: el autor, 8 dic 2026: «en los frontones en los que el
 // frontis es de piedras, a veces es muy difícil ver la pelota… quizá podemos oscurecer un poco para que haya un buen
 // contraste». Con la piedra clara (el granito casi blanco de Igantzi, la caliza dorada de Marañón, el gris de Roncal) la
@@ -1605,7 +1611,7 @@ function legible(L) {
 // (lo mismo a todas: el frontis sigue siendo el de su foto, con sus tonos, como con menos luz) hasta que la media de las
 // piedras dé PIEDRA.media con la pelota y la más clara, PIEDRA.min
 // (EN HERRI PILOTA, MENOS —28 dic 2026; el autor: «es muy importante que sean exactamente igual»—: el sillar claro de Roncal y el de Leitza salían casi negros. La pelota se sigue viendo: donde el
-// fondo es muy claro lleva su cerco, y siempre su estela)
+// fondo es muy claro la despegan su sombra y su estela)
 const PIEDRA = PILOTA ? { media: 2.5, min: 2 } : { media: 4, min: 3 };
 function piedraLegible(o, bola) {
   if (!o.stone) return;
@@ -2548,7 +2554,7 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
         safe(() => { for (const c of hiddenR) if (!c.parent) rival.obj.add(c); });
         // (y fuera de la memoria lo del rival: en un campeonato, cada partido traía uno nuevo y no se soltaba ninguno; en el iPhone, la página
         // acababa sin memoria al terminar un partido —el autor, 16 dic 2026: «cuando acabo de jugar un partido se reinicia»—. glbChar.js)
-        if (sueltos.length) sueltaModelos(sueltos, G.scene).catch(e => { console.warn('soltar modelos', e); apunta('soltar modelos', e); });
+        safe(() => { if (sueltos.length) sueltaModelos(sueltos, G.scene); });
         safe(() => { G.rt?.nature?.partido(false); if (G.rt) G.rt.partidoLigero = false; });
         safe(() => { if (!temporal) return; G.soloCancha = null; if (natu && !natu.fijo) { natu.group.visible = true; if (natu.flowers?.mesh) natu.flowers.mesh.visible = flo0; } if (G.rt?.fauna && vd0 != null) G.rt.fauna.visDist = vd0; });
         safe(() => G.rt?.boost?.(false));

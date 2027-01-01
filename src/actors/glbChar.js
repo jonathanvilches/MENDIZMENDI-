@@ -6,6 +6,7 @@ import { fillMaterial, sharpMap } from '../engine/charLight.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadGLB } from '../util/glb.js';
+import { sueltaImagen } from '../util/freeCanvas.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { parpadosLuego } from './parpados.js';
 import { hdTable } from '../web/hd.js';
@@ -84,6 +85,8 @@ import { SombraCuerpo } from './sombraCuerpo.js';
 import { PILOTA } from '../util/clave.js';
 
 const cache = new Map();
+/** Guarda una carga y, en cuanto llega, lo que ha traído (.ya): así se sabe sin esperar qué hay cargado (sueltaModelos) */
+const guarda = (k, p) => { cache.set(k, p); p.then(v => { p.ya = v; }, () => {}); };
 globalThis.__cacheGlb = cache;
 // CADA SOMBRA, CON SU FIGURA (20 dic 2026; el autor, con dos capturas del móvil: «Hay sombras en los botilleros y por ahí que no tienen mucho
 // sentido. Por favor revisa las sombras, cómo funcionan»). Las sombras van sueltas en la escena —pegadas al suelo, no al cuerpo— y cada figura
@@ -1172,7 +1175,7 @@ function shrinkMap(m, max = MESHY_TEX) {
   const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); if (!g) return; g.drawImage(img, 0, 0, S, S);
   const n = new THREE.CanvasTexture(c); n.colorSpace = t.colorSpace; n.flipY = t.flipY; n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.anisotropy = 4;
   // (la original ya no hace falta: el ImageBitmap se cierra y la imagen se vacía, que si no seguía ocupando memoria)
-  m.map = n; m.needsUpdate = true; t.dispose(); if (isImg) img.removeAttribute('src'); else img.close?.();
+  m.map = n; m.needsUpdate = true; t.dispose(); sueltaImagen(img);
 }
 // altura de cada personaje (m): una sola para todo el juego, así el mismo modelo se carga una vez aunque salga como
 // jugador, como vecino o en un partido
@@ -1390,7 +1393,7 @@ function claviculaPose(pose, q0) {
 export async function loadMeshy(name, lod = false, completo = false) {
   lod = lod && !!MESHY_LOD[name]; completo = completo && !lod && !!VEC_FULL[name];
   const key = 'meshy:' + name + (lod ? ':lod' : completo ? ':full' : ''), height = MESHY_H[name] || 1.5;
-  if (!cache.has(key)) cache.set(key, (async () => {
+  if (!cache.has(key)) guarda(key, (async () => {
     // (los vecinos, actors/npcGlb.js: sus originales, en src/assets/meshy/vecinos, no se publican; el juego lleva su versión
     // ligera y solo el servidor de desarrollo sirve el original, para sus retratos: tools/meshy-retratos.mjs)
     const comoRizos = NUEVOS_COMO_RIZOS.includes(name), g = await loadChar(lod ? MESHY_LOD[name] : completo ? VEC_FULL[name] : MESHY[name] || (import.meta.env.DEV ? `/src/assets/meshy/vecinos/${name}.glb` : MESHY_LOD[name]), !comoRizos);
@@ -1624,21 +1627,20 @@ export async function loadMeshy(name, lod = false, completo = false) {
  *  seguidos (tools/_tmp-ver/fin-real.mjs), cada uno dejaba texturas y mallas en la tarjeta gráfica, y en el iPhone, al acabar uno de ellos,
  *  la página se quedaba sin memoria y se recargaba. Aquí: fuera de la caché lo de esos nombres y, en la tarjeta gráfica, sus mallas y sus
  *  texturas, salvo las que sigan usando otros modelos guardados o lo que hay en escena (escena). Si vuelve a salir, se carga otra vez */
-export async function sueltaModelos(names, escena = null) {
-  const quitar = new Set(names.filter(Boolean).map(n => 'meshy:' + n)), escenas = new Set();
-  for (const k of [...cache.keys()]) { const base = k.replace(/:(lod|full)$/, ''); if (!quitar.has(base) && !quitar.has(k)) continue;
-    const v = await cache.get(k)?.catch?.(() => null); cache.delete(k); if (v?.scene) escenas.add(v.scene); }
+export function sueltaModelos(names, escena = null) {
+  const quitar = new Set(names.filter(Boolean).map(n => 'meshy:' + n)), sale = (k) => quitar.has(k) || quitar.has(k.replace(/:(lod|full)$/, ''));
+  // (de una vez, sin esperar a nada en medio: esperando, si se volvía a pedir el mismo modelo, se montaba con las imágenes que se estaban tirando. Lo que aún está llegando se queda)
+  const escenas = new Set(); for (const [k, p] of cache) if (sale(k) && p.ya?.scene) escenas.add(p.ya.scene);
+  for (const [k, p] of cache) if (escenas.has(p.ya?.scene)) cache.delete(k);   // (y la entrada del archivo: la misma escena guardada por su dirección)
   if (!escenas.size) return 0;
-  // (y la entrada del archivo de esos modelos: la misma escena guardada por su dirección)
-  for (const [k, p] of [...cache]) { const v = await p?.catch?.(() => null); if (v?.scene && escenas.has(v.scene)) cache.delete(k); }
   // (lo que sigue en uso: lo de los demás modelos guardados y lo que hay en escena)
-  const usado = new Set(), mira = (root) => root?.traverse?.(o => { if (o.geometry) usado.add(o.geometry); for (const m of [].concat(o.material || [])) { usado.add(m); for (const x in m) if (m[x]?.isTexture) usado.add(m[x]); } });
-  for (const p of cache.values()) { const v = await p?.catch?.(() => null); if (v?.scene && !escenas.has(v.scene)) mira(v.scene); }
+  const usado = new Set(), mira = (root) => root?.traverse?.(o => { if (o.geometry) usado.add(o.geometry); for (const m of [].concat(o.material || [])) { usado.add(m); for (const x in m) if (m[x]?.isTexture) usado.add(m[x]).add(m[x].image); } });
+  for (const p of cache.values()) mira(p.ya?.scene);
   mira(escena);
   let n = 0;
   for (const S of escenas) S.traverse(o => {
     if (o.geometry && !usado.has(o.geometry)) { o.geometry.dispose(); n++; }
-    for (const m of [].concat(o.material || [])) { if (usado.has(m)) continue; for (const x in m) if (m[x]?.isTexture && !usado.has(m[x])) { m[x].dispose(); n++; } m.dispose(); }
+    for (const m of [].concat(o.material || [])) { if (usado.has(m)) continue; for (const x in m) if (m[x]?.isTexture && !usado.has(m[x])) { m[x].dispose(); if (!usado.has(m[x].image)) sueltaImagen(m[x].image); n++; } m.dispose(); }
     if (o.isSkinnedMesh) o.skeleton?.dispose();
   });
   return n;
@@ -1648,7 +1650,7 @@ export function loadChar(url, movimientos = true) {
   if (!cache.has(url)) {
     if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
       soloCuerpo = new GLTFLoader(); soloCuerpo.setMeshoptDecoder(MeshoptDecoder); soloCuerpo.register((parser) => ({ name: 'SOLO_CUERPO', beforeRoot() { parser.json.animations = []; } })); }
-    cache.set(url, loadGLB(movimientos ? loader : soloCuerpo, url));
+    guarda(url, loadGLB(movimientos ? loader : soloCuerpo, url));
   }
   return cache.get(url);
 }

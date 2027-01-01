@@ -130,7 +130,7 @@ function escenario(G) {
     alumbra(otra = false) { const h = v.court.hall ? 0 : que === 'focos' && v.court.obra?.focos ? 19.6 : 11; if (!otra && h === luz) return; const x = luzCancha(G, v, h || null); antes ||= x; luz = h; if (G.sky) { G.sky.reloj = { hasta: h, vel: 0 }; G.sky.floodCur = h === 19.6 || !h ? 1 : G.sky.floodCur; } },
     mira(id) { if (id === que && ya) return; de = miro ? { p: p.clone(), q: q.clone() } : null; que = PLANOS[id] ? id : 'medida'; ya = false; if (v) this.alumbra(); },
     // (si se va a jugar, la cancha ya montada sirve para el partido; en el móvil no: mientras se elige pelotari, fuera de la memoria)
-    suelta(juega) { prog.suelta(); if (v) avanzaSuperficies(THREE, v.court, Infinity); v = null; G.follow.cinematic = null; cam.clearViewOffset(); cam.fov = fov0; cam.updateProjectionMatrix(); quitaLuzCancha(G, antes); P.obj.visible = vis; if (!juega || G.rt?.quality === 'low') freeVenues(); G.follow.snap?.(P); },
+    suelta(juega) { prog.suelta(); if (v) avanzaSuperficies(THREE, v.court, Infinity); v = null; G.follow.cinematic = null; cam.clearViewOffset(); cam.fov = fov0; cam.updateProjectionMatrix(); quitaLuzCancha(G, antes); P.obj.visible = vis; if (!juega || G.rt?.quality === 'low') freeVenues(); if (!juega) G.rt?.aligera?.(); G.follow.snap?.(P); },
   };
 }
 

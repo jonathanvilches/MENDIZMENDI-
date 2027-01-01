@@ -4069,7 +4069,7 @@ export class PelotaMatch {
   tamBola(C, libre = 1, mengua = 1) {
     const { w, h } = VENTANA, d = this.camPos.distanceTo(C.ball.getWorldPosition(this._tb ||= new this.T.Vector3())) * Math.tan(this.cam.fov * Math.PI / 360), puntos = TAM_BOLA.min + TAM_BOLA.por * Math.min(w, h);
     const k = Math.max(0, Math.min(TAM_BOLA.tope, puntos * d / (h * COURT.BALL_R)) - 1);   // (cuánto hay que agrandarla: a esa distancia, la de verdad mide h · BALL_R / d puntos)
-    C.tamBola((1 + k * libre) * mengua, clamp01(k * libre / 0.6));
+    C.tamBola((1 + k * libre) * mengua);
   }
   // ninguna mano atraviesa la pelota: después de mover a todos, si la pelota que se dibuja queda dentro de la mano de algún
   // pelotari (o de los brazos de la vista en primera persona), se aparta lo justo hacia fuera. Solo lo que se ve: el juego
