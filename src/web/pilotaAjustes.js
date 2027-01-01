@@ -25,6 +25,7 @@ import { clave, DESDE_HERRIZ } from '../util/clave.js';
 import { tuAspectoId, nombreTuyo } from '../ui/pelotariFig.js';
 import { figuraDeId } from '../pelota/estiloPelotari.js';
 import { ponEstilo } from '../ui/estilo.js';
+import { escondeBotones, escondidos } from '../mando/control.js';
 
 const AF = typeof __AF__ !== 'undefined' && __AF__;
 // (EL ÚLTIMO CIERRE INESPERADO —16 dic 2026; el autor: «El iPhone se reinicia, nada más acabar el partido»—: si la última vez el juego se
@@ -121,6 +122,10 @@ const CSS = `
 /* (jugar en la tele: el dibujo, los tres pasos y una línea) */
 .ajh-dib{flex:0 1 auto;align-self:center;min-height:0;width:min(100%,560px);height:clamp(96px,30vh,300px)}
 .ajh-tele .ajh-pasos{align-items:start}.ajh-tele .ajh-pasos small{text-wrap:balance}
+/* (con el móvil en la tele: los pasos y, al lado, cómo se queda sin botones; de pie, debajo) */
+.ajt-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4.4vh,44px) clamp(28px,6vw,88px);align-items:center}
+.ajt-dos .ajh-pasos{grid-template-columns:minmax(0,1fr);gap:clamp(12px,2.8vh,26px)}
+.ajt-sin{min-width:0;display:flex;flex-direction:column}.ajt-sin .ajh-h{margin:0 0 4px;padding:0 2px}
 .ajh-tele>p{text-wrap:balance;text-align:center;line-height:1.45;font-size:clamp(14px,min(2.3vh,4vw),18px)}
 .ajh-mando .ajh-bt{align-self:flex-start;min-height:56px;padding:0 30px;font-size:20px}.ajh-mando .ajh-nota{margin:0}
 /* (los dos bloques de «Privacidad y créditos», web/pilotaLegal.js) */
@@ -132,11 +137,12 @@ const CSS = `
 @media (max-width:740px) and (orientation:landscape){.ajh-pes svg{display:none}}   /* (en el más pequeño tumbado, las pestañas solo con su nombre: con el dibujo se pisaban) */
 @media (max-width:820px){.ajh-map{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-height:460px) and (min-width:640px){.ajh-map{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-height:460px){.ajh-tele:has(.ajt-dos){gap:clamp(8px,3vh,16px)}.ajh-tele:has(.ajt-dos) .ajh-dib{display:none}.ajt-dos .ajh-pasos{gap:clamp(8px,2.4vh,12px)}}   /* (tumbado, sin el dibujo: los pasos y los dos caminos, con aire) */
 @media (max-width:640px){.ajh-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:18px}
   .ajh-yo{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto auto;column-gap:16px;row-gap:10px;align-content:center;align-items:center}.ajh-busto{grid-row:1/3;aspect-ratio:1}.ajh-yo b{align-self:end;text-align:left;font-size:32px}.ajh-yo-b{align-self:start}
   .ajh-pes{flex-direction:column;gap:5px;min-height:64px;font-size:17px;padding:0 2px}
   .ajh-fila{flex-wrap:wrap;padding:10px 2px}.ajh-n{flex:1 1 60%}.ajh-seg,.ajh-vol{flex:1 1 100%}.ajh-fila:has(.ajh-seg,.ajh-vol) .ajh-n{flex-basis:100%}.ajh-ir{flex-wrap:nowrap}
-  .ajh-pasos{grid-template-columns:minmax(0,1fr)}}
+  .ajh-pasos,.ajt-dos{grid-template-columns:minmax(0,1fr)}.ajt-sin .ajh-n{flex-basis:0}}
 @media (max-width:640px) and (orientation:landscape){.ajh-con{gap:clamp(10px,4vh,18px)}.ajh-con .ajh-pasos{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.ajh-con .ajh-pasos b{font-size:16px}.ajh-con .ajh-pasos small{font-size:14px}.ajh-dib{height:84px}}
 `;
 let puesto = false, ultima = '';   // (la pestaña en la que se quedó, mientras el juego siga abierto)
@@ -228,7 +234,7 @@ export function abrirAjustesPilota() {
       else if (b.dataset.aj === 'perfiles') import('./pilotaPerfiles.js').then(m => m.abrirPerfilesPilota());   // (varios perfiles en el mismo aparato: web/pilotaPerfiles.js)
       else if (b.dataset.aj === 'guia') abrirHoja(eu, guiaTitulo(eu), guiaHtml(eu ? TEXT.eu : TEXT.es, { eu }));
       else if (b.dataset.aj === 'consola') abrirHoja(eu, T('Mando de consola', 'Kontsolako agintea'), consolaHtml(T), 'ajh-con');
-      else if (b.dataset.aj === 'tele') abrirHoja(eu, T('Jugar en la tele', 'Jokatu telebistan'), teleHtml(T), 'ajh-con ajh-tele');
+      else if (b.dataset.aj === 'tele') abrirTele(eu, T, !AF && !TIENDA);
       else if (b.dataset.aj === 'instalar') openInstall(r, { nombre: 'Herri Pilota', icono: './pilota/portada-180.png', url: './herri-pilota/', texto: T('Pelota a mano: campeonatos y frontones míticos', 'Esku pilota: txapelketak eta frontoi mitikoak') });
     });
   });
@@ -241,27 +247,41 @@ const consolaHtml = (T) => `<ol class="ajh-pasos"><li><b>${T('Enciéndelo para e
   <p>${T(`En los menús, la palanca o la cruceta van de un botón a otro; ${botonConsola(0)} pulsa, ${botonConsola(1)} vuelve atrás y ${botonConsola(4)} ${botonConsola(5)} cambian de pestaña.`, `Menuetan, palankarekin edo gurutzearekin botoi batetik bestera; ${botonConsola(0)} sakatu, ${botonConsola(1)} atzera itzuli eta ${botonConsola(4)} ${botonConsola(5)} fitxaz aldatu.`)}</p>`;
 // JUGAR EN LA TELE (31 dic 2026; el autor: «que el juego ofrezca la opción de poder transmitir la imagen a la televisión vía Apple TV, AirPlay, sin necesidad de conexión»). Una página web no puede mandar un juego a la
 // tele por su cuenta: lo hace el dispositivo, duplicando su pantalla. Aquí se dice cómo, con los pasos del que se tiene en la mano, y cuándo conviene el cable: por la wifi, la imagen llega un poco más tarde
-const teleHtml = (T) => {
+const teleHtml = (T, otro) => {
   const UA = navigator.userAgent, que = IOS ? 'ios' : /Android/.test(UA) ? 'android' : /Macintosh/.test(UA) ? 'mac' : 'otro', movil = que === 'ios' || que === 'android';
   const wifi = [T('Elige tu tele', 'Aukeratu zure telebista'), que === 'android' ? T('Tiene que estar en la misma wifi', 'Wifi berean egon behar du') : T('Con Apple TV o con AirPlay, y en la misma wifi', 'Apple TV edo AirPlay duena, eta wifi berean')];
   const PASOS = { ios: [[T('Abre el Centro de control', 'Ireki «Centro de control»'), T('Desde la esquina de arriba a la derecha, desliza hacia abajo', 'Goiko eskuineko izkinatik, irristatu behera')], [T('Toca «Duplicar pantalla»', 'Sakatu «Duplicar pantalla»'), T('Son dos rectángulos, uno sobre otro', 'Bi laukizuzen dira, bata bestearen gainean')], wifi],
     mac: [[T('Abre el Centro de control', 'Ireki «Centro de control»'), T('Arriba a la derecha, en la barra de menús', 'Goian eskuinean, menu-barran')], [T('Pulsa «Duplicar pantalla»', 'Sakatu «Duplicar pantalla»'), T('Son dos rectángulos, uno sobre otro', 'Bi laukizuzen dira, bata bestearen gainean')], wifi],
     android: [[T('Abre los ajustes rápidos', 'Ireki ezarpen azkarrak'), T('Desde arriba, desliza hacia abajo', 'Goitik, irristatu behera')], [T('Toca «Enviar pantalla»', 'Sakatu «Enviar pantalla»'), T('En algunos móviles se llama «Transmitir»', 'Mugikor batzuetan, «Transmitir»')], wifi],
     otro: [[T('Conecta un cable HDMI', 'Konektatu HDMI kable bat'), T('Del ordenador a la tele', 'Ordenagailutik telebistara')], [T('Elige esa entrada', 'Aukeratu sarrera hori'), T('Con el mando de la tele', 'Telebistako agintearekin')], [T('Coge tu móvil', 'Hartu mugikorra'), T('Hace de mando: Ajustes, «Mando»', 'Aginte bihurtzen da: Ezarpenak, «Agintea»')]] }[que];
-  const nota = movil ? T('Pon el móvil tumbado. Con un adaptador HDMI, o con la tele en «modo juego», la pelota responde antes.', 'Jarri mugikorra etzanda. HDMI egokigailu batekin, edo telebistan «modo juego» jarrita, pilotak azkarrago erantzuten du.')
+  const nota = movil ? T('Con cable HDMI, o con la tele en «modo juego», la pelota responde antes.', 'HDMI kablearekin, edo telebistan «modo juego» jarrita, pilotak azkarrago erantzuten du.')
     : que === 'mac' ? T('Tu móvil hace de mando: Ajustes, «Mando». Con un cable HDMI, o con la tele en «modo juego», la pelota responde antes.', 'Mugikorra aginte bihurtzen da: Ezarpenak, «Agintea». HDMI kablearekin, edo telebistan «modo juego» jarrita, pilotak azkarrago erantzuten du.')
       : T('Con la tele en «modo juego», la pelota responde antes.', 'Telebistan «modo juego» jarrita, pilotak azkarrago erantzuten du.');
   // (el dibujo: la misma jugada en la pantalla de aquí y en la grande)
   const jugada = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h * 0.07}" fill="url(#ajt-f)"/><path d="M${x + w * 0.14} ${y + h * 0.78}Q${x + w * 0.42} ${y - h * 0.1} ${x + w * 0.76} ${y + h * 0.4}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="${h * 0.045}" stroke-linecap="round" stroke-dasharray="${h * 0.02} ${h * 0.11}"/><circle cx="${x + w * 0.78}" cy="${y + h * 0.43}" r="${h * 0.085}" fill="#fff"/>`;
   const aqui = movil ? `<rect x="6" y="66" width="104" height="54" rx="10" fill="#0c0420" stroke="#fff" stroke-width="3"/>${jugada(14, 71, 88, 44)}` : `<rect x="16" y="50" width="96" height="62" rx="7" fill="#0c0420" stroke="#fff" stroke-width="3"/>${jugada(22, 56, 84, 50)}<path d="M4 120h120" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
   const une = que === 'otro' ? '<path d="M128 119h22c10 0 10-14 20-14h10" fill="none" stroke="#ff8ad8" stroke-width="4" stroke-linecap="round"/>' : '<g fill="none" stroke="#ff8ad8" stroke-width="4.5" stroke-linecap="round"><path d="M128 82a16 16 0 0 1 0 22"/><path d="M137 73a29 29 0 0 1 0 40"/><path d="M146 64a42 42 0 0 1 0 58"/></g>';
+  // (LA TELE, SIN BOTONES —1 ene 2027; el autor: «eliminar los controles del mando y que no se vean en la televisión»—: la tele enseña lo mismo que el móvil, así que se quitan del móvil. O se
+  // esconden y se sigue jugando con este —mando/control.js, escondeBotones—, o el mando es otro móvil)
+  const fila = (txt, bajo) => `<span class="ajh-n">${txt}<small>${bajo}</small></span>`;
+  const sin = movil ? `<div class="ajt-sin"><div class="ajh-h"><b>${T('Y la tele, sin botones', 'Eta telebista, botoirik gabe')}</b></div>
+      <label class="ajh-fila">${fila(T('Esconder los botones', 'Ezkutatu botoiak'), T('Siguen en su sitio, sin verse', 'Bere lekuan daude, ikusi gabe'))}<input type="checkbox" role="switch" class="ajh-sw" id="ajSin" ${escondidos() ? 'checked' : ''}></label>
+      ${otro ? `<button type="button" class="ajh-fila ajh-ir" data-aj="mando">${fila(T('Otro móvil de mando', 'Beste mugikor bat aginte'), T('Lee un código y juegas con él', 'Kode bat irakurri eta harekin jokatu'))}${ICO.ir}</button>` : ''}</div>` : '';
+  const pasos = `<ol class="ajh-pasos">${PASOS.map(([b, s]) => `<li><b>${b}</b><small>${s}</small></li>`).join('')}</ol>`;
   return `<svg class="ajh-dib" viewBox="0 0 360 132" aria-hidden="true"><defs><linearGradient id="ajt-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d0189f"/><stop offset=".55" stop-color="#8a2be2"/><stop offset="1" stop-color="#4a2bd8"/></linearGradient></defs>${aqui}${une}<rect x="180" y="6" width="172" height="104" rx="8" fill="#0c0420" stroke="#fff" stroke-width="3"/>${jugada(187, 13, 158, 90)}<path d="M232 126h68" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
-  <ol class="ajh-pasos">${PASOS.map(([b, s]) => `<li><b>${b}</b><small>${s}</small></li>`).join('')}</ol><p>${nota}</p>`;
+  ${sin ? `<div class="ajt-dos">${pasos}${sin}</div>` : pasos}<p>${nota}</p>`;
 };
+/** La hoja de la tele. otro: si otro móvil puede hacer de mando (en la app de las tiendas y dentro de claude.ai, no) */
+function abrirTele(eu, T, otro) {
+  const r = abrirHoja(eu, T('Jugar en la tele', 'Jokatu telebistan'), teleHtml(T, otro), 'ajh-con ajh-tele'), $ = (s) => r.querySelector(s);
+  if ($('#ajSin')) $('#ajSin').onchange = (e) => escondeBotones(e.target.checked);
+  $('[data-aj=mando]')?.addEventListener('click', () => import('../mando/mando.js').then(m => m.abrirMando()));
+}
 /** Una hoja de ayuda en su pantalla: cómo se golpea (pelota/guia.js), el mando de consola o jugar en la tele */
 function abrirHoja(eu, titulo, html, clase = '') {
   const r = lgPanel(`${ptCabecera({ a: 'cerrar', atras: eu ? 'Itzuli' : 'Volver', kicker: 'Herri Pilota', titulo })}<div class="pt-medio ajh-guia ${clase}">${html}</div>`);
   r.firstElementChild.classList.add('pt-pant', 'aj-hp'); r.style.zIndex = '30110';
-  const cierra = () => { removeEventListener('keydown', tecla, true); lgFuera(r); }, tecla = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
+  const cierra = () => { removeEventListener('keydown', tecla, true); lgFuera(r); }, tecla = (e) => { if (e.key === 'Escape' && !document.querySelector('.mnd-ov')) { e.stopImmediatePropagation(); e.preventDefault(); cierra(); } };
   addEventListener('keydown', tecla, true); r.addEventListener('click', (e) => { if (e.target.closest('[data-a="cerrar"]')) cierra(); });
+  return r;
 }

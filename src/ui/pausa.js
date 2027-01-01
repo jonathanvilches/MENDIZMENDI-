@@ -13,6 +13,7 @@ export const PZ_ICO = {
   ojo: S('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
   fichas: S('<rect x="3.5" y="5" width="10" height="14" rx="1.5"/><path d="M16.5 7.5l3.4 1-3 11.2-4.6-1.2"/>'),
   tactica: S('<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M12 4.5v15M8 9.5h.01M8 14.5h.01M16 12h.01"/>'),
+  tele: S('<rect x="2.5" y="4.5" width="19" height="12.5" rx="2"/><path d="M8 20.5h8"/>'),
   cambios: S('<path d="M7 4v14M3.5 14.5 7 18l3.5-3.5M17 20V6M13.5 9.5 17 6l3.5 3.5"/>'),
   controles: S('<rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7.5 10.5v3M6 12h3M15.5 11h.01M17.5 13h.01"/>'),
   salir: S('<path d="M10 4.5H5.5v15H10M14 8l4 4-4 4M18 12H9"/>'),

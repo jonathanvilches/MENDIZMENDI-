@@ -683,7 +683,9 @@ html.pilota:root body:not(#sc#sc).alto-contraste :is(.pel-card, .lg-card:not(.c3
 html.pilota:root body:not(#sc#sc) :is(.pfx-card, .pel-root .pz-fila)::before { display: none !important; }
 /* (el velo: lo de detrás —la cancha, el menú— no compite con lo que se lee) */
 html.pilota:root body:not(#sc#sc) .pel-panel { background: rgba(10, 4, 24, .9) !important; }
-html.pilota:root body:not(#sc#sc) :is(.pz-fondo, .pfx, .mnd-ov) { background: rgba(10, 4, 24, .92) !important; }   /* (su margen por dentro se queda: el texto no va pegado al borde del bloque —prueba-final—) */
+/* (el panel del mando sale encima de pantallas con mucha letra: con ese velo se leía la de detrás. Su propio fondo, el morado del juego) */
+html.pilota:root body:not(#sc#sc) .mnd-ov, html.pilota:root body:not(#sc#sc).alto-contraste .mnd-ov { background: radial-gradient(70% 90% at 0 0, #2a1560, transparent), radial-gradient(70% 90% at 100% 0, #3a1248, transparent), #0b0519 !important; }
+html.pilota:root body:not(#sc#sc) :is(.pz-fondo, .pfx) { background: rgba(10, 4, 24, .92) !important; }   /* (su margen por dentro se queda: el texto no va pegado al borde del bloque —prueba-final—) */
 html.pilota .ajh-b { background: none !important; box-shadow: none !important; border-radius: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
 html.pilota .ajh-b + .ajh-b { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .12) !important; }
 /* (la ficha de la elección, con el mismo peso que las de su fondo de arriba: sin él, el fondo ganaba y se quedaba un rectángulo oscuro con el texto pegado al borde —28 dic 2026—) */

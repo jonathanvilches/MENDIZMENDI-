@@ -5,6 +5,7 @@
 import { CAMINOS, CODIGO, Llamada } from './llamada.js';
 import { SECRETO } from './cifra.js';
 import { TRAZO, trazo } from '../ui/iconosTrazo.js';
+import { pantallaDespierta } from '../util/despierta.js';
 // ---------- textos (castellano y euskera: el ordenador dice cuál) ----------
 const EU = {
   'Vale': 'Ados', 'Cancelar': 'Utzi', 'Mando en el móvil': 'Mugikorra aginte gisa', 'Conectar': 'Konektatu', 'Código': 'Kodea', 'Pantalla completa': 'Pantaila osoa',
@@ -78,7 +79,7 @@ const vias = (e = {}) => {
 };
 function cambia(fase, por) {
   const estaba = conectado; conectado = fase === 'ok';
-  if (conectado) { clearTimeout(tardaT); msg(''); $('#go').disabled = false; vista(true); estado(); despierta(); ofrece(); return; }
+  if (conectado) { clearTimeout(tardaT); msg(''); $('#go').disabled = false; vista(true); estado(); pantallaDespierta(true); ofrece(); return; }
   if (estaba) { soltarTodo(); estado(); }   // (si se corta, los botones siguen a la vista mientras vuelve; si no lo consigue, la pantalla de conectar)
   if (fase === 'no') { vista(false); msg(DICE[por], por !== 'adios'); pantalla(false); return; }
   if (fase === 'numero') { pantalla(true); clearTimeout(tardaT); $('#espera').classList.add('hide'); $('#num').textContent = por; $('#num').classList.remove('hide'); $('#conn').classList.add('num'); msg(DICE.numero); vibra(30); return; }
@@ -133,9 +134,8 @@ $('#misX').onclick = () => $('#mis').classList.add('hide');
 $('#misX').setAttribute('aria-label', T('Cerrar'));
 function vista(mando) { $('#conn').classList.toggle('hide', mando); $('#pad').classList.toggle('hide', !mando); if (mando) requestAnimationFrame(coloca); }
 // (la pantalla no se apaga mientras se juega)
-async function despierta() { try { await navigator.wakeLock?.request('screen'); } catch (e) { } }
 // (al volver a la página, por ejemplo desde otra app, la pantalla sigue encendida; y si iOS cortó la conexión mientras tanto, se vuelve a llamar)
-document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (conectado) despierta(); else L.despierta(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (!conectado) L.despierta(); });
 
 // ---------- los botones de cada momento ----------
 // Los mismos que se ven en la pantalla del juego al jugar en el móvil, para no confundir: en el fútbol y en la pelota, sus

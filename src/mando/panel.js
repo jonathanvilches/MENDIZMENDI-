@@ -2,6 +2,7 @@
 import { isEU } from '../i18n.js';
 import { el } from '../util/html.js';
 import { PILOTA } from '../util/clave.js';
+import { TACTIL } from '../util/tactil.js';
 import './mando.css';
 
 let caja = null, dibujado = '', pill = null, cierra = null;
@@ -16,12 +17,12 @@ export function quitaPanel() { caja?.remove(); caja = null; dibujado = ''; remov
 const seCorta = (quien) => { const n = quien === '-' ? '' : quien.replace(/[<>&"]/g, ''); return isEU() ? (n ? `Mugikorra eten da: ${n}` : 'Zure mugikorra eten da') : n ? `Se ha cortado el móvil de ${n}` : 'Se ha cortado tu móvil'; };
 /** Abre el panel. haz: { falta, cierra, mano, si, no, olvida } */
 export function abrePanel(haz) {
-  const T = haz.falta ? [' data-notr', seCorta(haz.falta), isEU() ? 'Partida geldirik dago. Ez bada bakarrik itzultzen, irakurri berriro kodea.' : 'El partido espera. Si no vuelve solo, que lea otra vez el código.'] : ['', 'Conecta tu móvil', 'Tu móvil hace de mando. Vale cualquiera, sin instalar nada.'];
+  const T = haz.falta ? [' data-notr', seCorta(haz.falta), isEU() ? 'Partida geldirik dago. Ez bada bakarrik itzultzen, irakurri berriro kodea.' : 'El partido espera. Si no vuelve solo, que lea otra vez el código.'] : TACTIL ? ['', 'Conecta otro móvil', 'Hace de mando. Vale cualquiera, sin instalar nada.'] : ['', 'Conecta tu móvil', 'Tu móvil hace de mando. Vale cualquiera, sin instalar nada.'];   // (el juego, en un móvil que se ve en la tele: el mando es otro)
   const o = pon(`<div class="mnd-ov" role="dialog" aria-modal="true" aria-label="Mando en el móvil"><div class="mnd-card">
     <h2${T[0]}>${T[1]}</h2><p class="mnd-lead"${T[0]}>${T[2]}</p>
     <p class="mnd-dos" hidden>Uno contra uno: los dos móviles leen este mismo código.</p>
     <div class="mnd-qr wait" role="img" aria-label="Código QR del mando"></div>
-    <ol class="mnd-pasos"><li><b>Abre la cámara del móvil</b><span>y apunta al código. Con internet; mejor, en la misma wifi.</span></li>
+    <ol class="mnd-pasos"><li><b>${TACTIL ? 'Abre la cámara del otro móvil' : 'Abre la cámara del móvil'}</b><span>y apunta al código. Con internet; mejor, en la misma wifi.</span></li>
       <li><b>¿No puede leerlo?</b><button type="button" class="mnd-ver" data-mano>Escribir un código</button><span class="mnd-mano" hidden>En el móvil abre <span class="mnd-url" data-notr></span> y escribe:</span><span class="mnd-code" data-notr hidden></span></li>
       <li><b>Móvil en horizontal y ¡a jugar!</b><span>Para no repetirlo, instala la app «Mando» en el móvil: la próxima vez se conecta sola.</span></li></ol>
     <div class="mnd-pide" role="alertdialog" aria-labelledby="mndNumT" hidden><p id="mndNumT">¿Sale este número en tu móvil?</p><strong class="mnd-num" data-notr></strong><div class="mnd-bts"><button type="button" data-no>No</button><button type="button" class="go" data-si>Sí, es mi móvil</button></div></div>

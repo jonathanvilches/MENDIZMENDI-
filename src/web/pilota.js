@@ -28,7 +28,7 @@ const offer = () => !DESDE_HERRIZ && ofreceInstalar();   // (abierta desde Herri
 
 // (el móvil como mando, en el ordenador: no en el móvil ni dentro de claude.ai, donde el mando no puede conectarse)
 // (ni en la app de las tiendas: el mando se abre en la web, y una app de tienda no debe mandar a otra parte; tiendas/LEEME.md)
-const MANDO_PC = !TACTIL && !(typeof __AF__ !== 'undefined' && __AF__) && !(typeof __TIENDA__ !== 'undefined' && __TIENDA__);
+const MANDO_VALE = !(typeof __AF__ !== 'undefined' && __AF__) && !(typeof __TIENDA__ !== 'undefined' && __TIENDA__), MANDO_PC = !TACTIL && MANDO_VALE;
 // (EL ENLACE DE UN AMIGO —28 dic 2026; online/enlace.js—: se guarda al abrir; y si se abre otro con el juego ya puesto, se empieza de nuevo, salvo en pleno partido)
 if (PILOTA) { guardaEnlace(); addEventListener('hashchange', () => { if (delEnlace() && !window.__game?.pelotaMatch) location.reload(); }); }
 
@@ -203,6 +203,8 @@ export function pilotaInicio({ listo = Promise.resolve(), jugar = null, carga = 
   if (MANDO_PC && !mandoEspera) { mandoEspera = true; (window.requestIdleCallback || setTimeout)(() => import('../mando/mando.js').then(m => { m.esperarMovil();
     // (solo en la portada: con el menú o cualquier otra ventana abierta, no —21 dic 2026: salía encima del menú de Jugar—)
     m.ofrecerMando(() => enPortada() && !document.querySelector('#hp-inicio.espera')); }).catch(() => {}), { timeout: 4000 }); }
+  // (y el juego en un móvil que se ve en la tele, con otro de mando —Ajustes, «Jugar en la tele»—: ese otro también vuelve solo la próxima vez. Aquí no se pregunta nada, y a quien nunca lo ha usado no se le baja el mando)
+  else if (TACTIL && MANDO_VALE && !mandoEspera) { mandoEspera = true; setTimeout(() => import('../mando/conocidos.js').then(m => m.cuantos() && import('../mando/mando.js').then(n => n.esperarMovil())).catch(() => {}), 4000); }
   setTimeout(() => b.focus({ preventScroll: true }), 50);
 }
 let mandoEspera = false;

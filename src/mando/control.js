@@ -10,11 +10,12 @@
 //   En el HTML: .de-bot, lo que se lee jugando con el dedo o con el móvil de mando (el nombre del botón); .de-tec, con el teclado (la tecla); .de-con, con el mando de consola (su botón)
 import { TACTIL } from '../util/tactil.js';
 import { PILOTA } from '../util/clave.js';
+import { pantallaDespierta } from '../util/despierta.js';
 
 const raiz = typeof document !== 'undefined' ? document.documentElement : null, BASE = TACTIL ? 'dedo' : 'teclado';
 let movil = false;
 const pon = (c, clase = '') => {
-  if (raiz.dataset.control !== c) { raiz.dataset.control = c; if (PILOTA) raiz.classList.toggle('con-mando', c === 'mando'); }
+  if (raiz.dataset.control !== c) { raiz.dataset.control = c; if (PILOTA) raiz.classList.toggle('con-mando', c === 'mando'); pantallaDespierta(c === 'mando' || c === 'consola'); }
   if (c !== 'consola') delete raiz.dataset.consola; else if (raiz.dataset.consola !== clase) raiz.dataset.consola = clase;
 };
 /** 'consola', 'mando', 'teclado' o 'dedo' */
@@ -28,6 +29,12 @@ export function quitaConsola() { if (control() !== 'consola') return false; pon(
 export function hayMovil(si) { if (!PILOTA) { raiz.classList.toggle('con-mando', si); return; } if (si === movil) return; movil = si; if (si) pon('mando'); else if (control() === 'mando') pon(BASE); }
 /** Se ha tocado el móvil de mando */
 export function tocaMovil() { if (PILOTA && movil) pon('mando'); }
+// LOS BOTONES, ESCONDIDOS (1 ene 2027; el autor, con el móvil duplicado en la tele: «eliminar los controles del mando y que no se vean en la televisión»). Una página web no puede saber si la
+// pantalla se está duplicando, ni enseñar en la tele otra cosa que lo que hay en el móvil: lo dice quien juega, en Ajustes › «Jugar en la tele» o en el menú del partido. La palanca y los golpes
+// siguen en su sitio y funcionando, sin verse: se juega mirando a la tele. Vale hasta que se cierra el juego: otro día, con el móvil en la mano, los botones están
+/** ¿Están escondidos la palanca y los botones de la pantalla? */
+export const escondidos = () => !!raiz?.classList.contains('sin-botones');
+export const escondeBotones = (si) => { raiz?.classList.toggle('sin-botones', !!si); };
 
 if (raiz) pon(BASE);
 if (raiz && PILOTA) {

@@ -9,7 +9,7 @@ import { bolaSVG } from './bola.js';
 import { trazo } from '../ui/iconosTrazo.js';
 import { pzCabecera, pzFila, PZ_ICO } from '../ui/pausa.js';
 import { cssGuia, botonConsola } from './guia.js';
-import { control } from '../mando/control.js';
+import { control, escondeBotones, escondidos } from '../mando/control.js';
 import { rotuloFinal, cssRotulosTele } from './rotulosTele.js';
 import { encajaCara } from '../ui/caraAro.js';
 import { clave } from '../util/clave.js';
@@ -280,6 +280,13 @@ const CSS = `
   .pel-card{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;padding:8px 16px 12px;border-radius:18px}
   .pel-card>*{flex:1 1 100%}.pel-card>h2{flex:0 0 auto;margin-bottom:8px}}
 html:not([data-control=dedo]) :is(.pel-stick,.pel-stickhint){display:none}
+/* (LOS BOTONES, ESCONDIDOS, para verlo limpio en la tele —1 ene 2027; mando/control.js, escondeBotones—: no se ven, pero se siguen tocando. A ciegas el dedo no cae justo en su sitio: la
+   zona de los golpes se estira a toda su mitad, como la de la palanca, y vale el botón más cercano: match.js) */
+.pel-root :is(.pel-btns,.pel-stick,.pel-stickhint){transition:opacity .35s ease}
+.sin-botones .pel-root :is(.pel-btns,.pel-stick,.pel-stickhint){opacity:0}
+.sin-botones .pel-root .pel-btns{touch-action:none}
+.sin-botones .pel-root .pel-btns::before{content:'';position:absolute;right:calc(0px - env(safe-area-inset-right,0px) - var(--thumb,16px));bottom:calc(0px - env(safe-area-inset-bottom,0px) - var(--thumb,16px));width:calc(46vw / var(--z,1));height:calc(62dvh / var(--z,1))}
+.sin-botones .pel-root.zurda .pel-btns::before{right:auto;left:calc(0px - env(safe-area-inset-left,0px) - var(--thumb,16px))}
 /* el momento justo: un aro que se cierra sobre el botón de golpe; cuando lo toca, suelta. Fucsia y brillante en el momento */
 .pel-tring{position:absolute;inset:-4px;border-radius:50%;border:3px solid #fff;pointer-events:none;opacity:0;transform:scale(1.9);will-change:transform,opacity}
 .pel-tring.on{opacity:.9}.pel-tring.now{border-color:#fff;box-shadow:0 0 22px #ff2bd6;opacity:1}
@@ -794,6 +801,7 @@ export class PelotaHud {
         ${pzFila({ cls: 'pm-plano', titulo: '', sub: esc(PZ.camara || ''), ico: PZ_ICO.camara, extra: tecla('C') })}
         ${pzFila({ cls: 'pm-fichas', titulo: esc(txt.fichas || 'Fichas'), sub: esc(PZ.fichas || ''), ico: PZ_ICO.fichas, attrs: 'hidden' })}
         ${pzFila({ cls: 'pm-guia', titulo: esc(PZ.guia?.[0] || 'Cómo se golpea'), sub: esc(PZ.guia?.[1] || ''), ico: PZ_ICO.controles })}
+        ${pzFila({ cls: 'pm-botones', titulo: '', ico: PZ_ICO.tele, attrs: 'hidden' })}
         ${pzFila({ cls: 'pm-salir', titulo: esc(txt.salirPartido || txt.exit), sub: esc(PZ.salir || ''), ico: PZ_ICO.salir })}
       </div></div></div></div>
         <button type="button" class="pr-b pr-desc" hidden aria-label="${esc(txt.desc?.btn || 'Descanso')}">${trazo('descanso')}<i class="pr-n"></i><span class="pr-ped"></span>${bt(3)}<span class="pr-aviso" role="status" aria-live="polite"><small></small></span></button>
@@ -826,7 +834,7 @@ export class PelotaHud {
     const bolas = this.abreBolas = (on) => { if (bol.classList.contains('on') === on) return; bol.classList.toggle('on', on); bol.querySelector('.pr-bbtn').setAttribute('aria-expanded', String(on)); };
     const abre = this.abreMenu = (on, mano = true) => {
       if (m.classList.contains('on') === on || (on && this.panelEl)) return;   // (con una ventana puesta, no: se quedaba abierto y escondido detrás de ella, con el partido parado)
-      m.classList.toggle('on', on); m.querySelector('.pm-btn').setAttribute('aria-expanded', String(on));
+      if (on) this.filaBotones(); m.classList.toggle('on', on); m.querySelector('.pm-btn').setAttribute('aria-expanded', String(on));
       if (mano || !on) this.onMenu?.(on, mano);
       if (on) bolas(false);
     };
@@ -840,6 +848,7 @@ export class PelotaHud {
       if (b.classList.contains('pm-fichas')) { abre(false); this.onFichas?.(); return; }
       if (b.classList.contains('pm-guia')) { abre(false); this.onGuia?.(); return; }   // (los golpes, en dibujos: guia.js)
       if (b.classList.contains('pm-vista')) { abre(false); this.onVista?.(); return; }
+      if (b.classList.contains('pm-botones')) { abre(false); escondeBotones(!escondidos()); return; }
       if (b.classList.contains('pm-plano')) { this.onPlano?.(); return; }   // (la cámara: cambia sin cerrar el menú, se ve detrás)
       if (b.classList.contains('pm-salir')) { abre(false); this.onSalir?.(); return; }
       if (b.dataset.bola != null) { this.onBola?.(+b.dataset.bola); bolas(false); }
@@ -854,6 +863,8 @@ export class PelotaHud {
   camYa(k) { const el = this._cy ||= this.$('.pel-camya'); if (!el) return; const T = this.txt.camYa || { saca: 'Saca: mueve el brazo', viene: 'Prepárate', pega: '¡Pega!', bien: '¡Bien!' };
     el.className = 'pel-camya' + (k ? ' on ' + k : ''); if (k) el.textContent = T[k] || ''; }
   vista(on, fp) { const b = this.menuEl.querySelector('.pm-vista'); if (!b) return; b.hidden = !on; b.setAttribute('aria-pressed', String(!!fp)); }
+  /** «Esconder los botones» (o «Enseñar»), para quien juega con el dedo y lo ve en la tele: mando/control.js */
+  filaBotones() { const f = this.menuEl.querySelector('.pm-botones'), t = this.txt.pausa?.botones?.[escondidos() ? 1 : 0]; f.hidden = !t || control() !== 'dedo' || !this.$('.pel-btns'); if (t) { f.querySelector('b').textContent = t[0]; f.querySelector('small').textContent = t[1]; } }
   /** La cámara elegida, en el menú: «Cámara: General», «Cámara: Detrás de ti»… */
   plano(txt) { const s = this.menuEl?.querySelector('.pm-plano .pz-tx b'); if (s) s.textContent = txt; }
   /** Cómo se golpea, en el menú (no con la cámara: ahí no hay botones) */

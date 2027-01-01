@@ -31,6 +31,7 @@ const guardaNivel = (lv, d) => { try { localStorage.setItem(CLAVE_NIVEL, JSON.st
 const figuraDe = (c, nombre, yo) => (yo && !leyendaDe(nombre) ? figuraNuevo(c, nombre, true) : pelotariSrc(nombre, c));
 import { leyendaDe } from '../data/leyendas.js';
 import { PAD, PAD2 } from '../mando/pad.js';
+import { escondidos } from '../mando/control.js';
 import { PelotaGame, cutHeight, dropHeight, aimSide, DESCANSO, manoDe, quiereGancho, pideIzquierda, RITO_SAQUE, riteSaque, RITO_PIERDE, ritoPierdeEn, enPared, AIRE_HASTA, delCinco, SAQUE_LADO } from './game.js';
 import { PrimeraPersona } from './primeraPersona.js';
 import { bolaSVG } from './bola.js';
@@ -2026,6 +2027,11 @@ export class PelotaMatch {
     };
     // (cada botón por su nombre: la cortada lleva el estilo de los botones pequeños y antes se cogía como si fuese la dejada)
     btn('.pel-hit', 'hitQ', 'hit'); btn('.pel-dejada', 'dropQ', 'drop'); btn('.pel-cut', 'cutQ', 'cut');
+    // (con los botones escondidos —la tele—, un toque entre ellos vale por el más cercano: ese botón recibe el dedo como si le hubiera caído encima)
+    { const caja = hud.$('.pel-btns');
+      caja.addEventListener('pointerdown', (e) => { if (e.target !== caja || !escondidos()) return; e.preventDefault(); let b = null, D = Infinity;
+        for (const x of caja.querySelectorAll('.pel-btn')) { const q = x.getBoundingClientRect(), d = Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2); if (q.width && d < D) { D = d; b = x; } }
+        b?.dispatchEvent(new PointerEvent('pointerdown', { pointerId: e.pointerId, pointerType: e.pointerType, clientX: e.clientX, clientY: e.clientY, cancelable: true })); }); }
     // el esprint: mientras se mantiene, tu pelotari corre a tope; un toque corto vale por una arrancada de ESPRINT_TOQUE
     // segundos (en el móvil el pulgar derecho tiene que volver enseguida a GOLPE: tocas ESPRINT y vas a por el golpe)
     { const b = hud.$('.pel-sprint');
