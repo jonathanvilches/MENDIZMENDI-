@@ -139,7 +139,7 @@ const CSS = `
 @media (max-height:460px) and (min-width:640px){.ajh-map{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-height:460px){.ajh-tele:has(.ajt-dos){gap:clamp(8px,3vh,16px)}.ajt-dos .ajh-pasos{gap:clamp(8px,2.4vh,12px)}}
 @media (max-height:460px),(orientation:portrait) and (max-height:700px){.ajh-tele:has(.ajt-dos) .ajh-dib{display:none}}   /* (con poca altura, sin el dibujo: los pasos y los dos caminos, con aire) */
-@media (max-height:330px),(max-width:340px){.ajh-tele:has(.ajt-dos)>p{display:none}}   /* (en el móvil más pequeño, sin la nota del cable) */
+@media (max-height:330px),(max-width:340px){.ajt-dos~.ajt-nota{display:none}}   /* (en el móvil más pequeño, sin la nota del cable) */
 @media (max-width:640px){.ajh-medio{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:18px}
   .ajh-yo{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto auto;column-gap:16px;row-gap:10px;align-content:center;align-items:center}.ajh-busto{grid-row:1/3;aspect-ratio:1}.ajh-yo b{align-self:end;text-align:left;font-size:32px}.ajh-yo-b{align-self:start}
   .ajh-pes{flex-direction:column;gap:5px;min-height:64px;font-size:17px;padding:0 2px}
@@ -272,7 +272,7 @@ const teleHtml = (T, otro) => {
       ${otro ? `<button type="button" class="ajh-fila ajh-ir" data-aj="mando">${fila(T('Otro móvil de mando', 'Beste mugikor bat aginte'), T('Lee un código y juegas con él', 'Kode bat irakurri eta harekin jokatu'))}${ICO.ir}</button>` : ''}</div>` : '';
   const pasos = `<ol class="ajh-pasos">${PASOS.map(([b, s]) => `<li><b>${b}</b><small>${s}</small></li>`).join('')}</ol>`;
   return `<svg class="ajh-dib" viewBox="0 0 360 132" aria-hidden="true"><defs><linearGradient id="ajt-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d0189f"/><stop offset=".55" stop-color="#8a2be2"/><stop offset="1" stop-color="#4a2bd8"/></linearGradient></defs>${aqui}${une}<rect x="180" y="6" width="172" height="104" rx="8" fill="#0c0420" stroke="#fff" stroke-width="3"/>${jugada(187, 13, 158, 90)}<path d="M232 126h68" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
-  ${sin ? `<div class="ajt-dos">${pasos}${sin}</div>` : pasos}<p>${nota}</p>`;
+  ${sin ? `<div class="ajt-dos">${pasos}${sin}</div>` : pasos}<p class="ajt-nota">${nota}</p>`;
 };
 /** La hoja de la tele. otro: si otro móvil puede hacer de mando (en la app de las tiendas y dentro de claude.ai, no) */
 function abrirTele(eu, T, otro) {
