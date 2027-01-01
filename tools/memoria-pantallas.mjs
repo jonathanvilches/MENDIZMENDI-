@@ -2,7 +2,8 @@
 // partidos; los menús no los medía nadie, y ahí se cerró: cada cara que se probaba en «Tu pelotari» dejaba sus tres imágenes de 1.024 puntos sin soltar (12 MB; con las 22, 290 MB), y cada obra que
 // se miraba en «Tu frontón», el reflejo de la sala (6 MB). En un iPhone emulado (844 × 390, a ×3, la calidad baja):
 //  MP1 · «Tu pelotari»: probando las caras seguidas, lo guardado en lienzos no pasa de 60 MB en ningún momento, y la última que se toca es la que se ve;
-//  MP2 · «Tu frontón»: mirando obras una tras otra, la tarjeta gráfica no sube más de 15 MB desde la tercera, y al salir vuelve a lo del menú;
+//  MP2 · «Tu frontón»: mirando obras una tras otra, la tarjeta gráfica no se va llenando —lo que queda siempre puesto en el último tercio no pasa en 8 MB a lo del segundo, ni el pico a lo del menú en 35—, y al salir vuelve a lo del menú;
+//        (se comparaba con una sola obra, la tercera, y según la pillara recién vaciada o no daba 0 o 20 MB con el mismo juego);
 //  MP3 · las demás pantallas del menú: se abren y se cierran dos veces, y la segunda no deja más que la primera.
 // (Y al acabar un partido, el menú no carga con lo del partido: memoria-pilota.mjs.)
 // Acaba con «mal []» y «errores []».   URL=http://127.0.0.1:5190 (la web compilada, servida) · SOLO=caras|fronton|otras
@@ -36,8 +37,9 @@ if (SOLO.includes('fronton')) {
   for (const g of ['cancha', 'gente', 'edificio']) { await pulsa(`.mf-root [data-g=${g}]`); await p.waitForTimeout(300); const P = await p.evaluate(() => [...document.querySelectorAll('.mf-root .mf-p')].map(e => e.dataset.p));
     for (const id of P) { await pulsa(`.mf-root [data-g=${g}]`); if (!(await pulsa(`.mf-root .mf-p[data-p="${id}"]`))) { await pulsa('.mf-root .pt-atras'); await p.waitForTimeout(250); if (!(await pulsa(`.mf-root .mf-p[data-p="${id}"]`))) continue; } await p.waitForTimeout(350);
       const k = await p.evaluate(() => { const L = [...document.querySelectorAll('.mf-root .mf-n, .mf-root .mf-c')].filter(e => e.getClientRects().length), e = L[L.length - 1]; e?.click(); return !!e; }); if (!k) continue; n++; await p.waitForTimeout(1100); va.push((await hay()).gl); } }
-  const sube = va.length > 3 ? Math.max(...va.slice(3)) - va[2] : 0; console.log(`MP2 · ${n} obras: gráfica ${va.filter((_, i) => i % 3 === 2).map(MB).join(' → ')} MB`);
-  if (n < 9) mal.push(`MP2: solo se han mirado ${n} obras`); if (MB(sube) > 15) mal.push(`MP2: mirando obras, la gráfica sube ${MB(sube)} MB`);
+  const tercio = Math.floor(va.length / 3), pico = Math.max(...va), sube = Math.min(...va.slice(-tercio)) - Math.min(...va.slice(tercio, -tercio));   // (el valle y no el pico: unas obras piden más que otras, y lo que no se suelta sube el valle)
+  console.log(`MP2 · ${n} obras: gráfica ${va.map(MB).join(' → ')} MB`);
+  if (n < 9) mal.push(`MP2: solo se han mirado ${n} obras`); if (MB(sube) > 8) mal.push(`MP2: mirando obras, se quedan ${MB(sube)} MB en la gráfica`); if (MB(pico - menu.gl) > 35) mal.push(`MP2: mirando obras, la gráfica llega a ${MB(pico)} MB (en el menú, ${MB(menu.gl)})`);
   await vuelve('tu frontón'); await p.waitForTimeout(1500); const d = await hay(true); console.log(`      de vuelta en el menú: gráfica ${MB(d.gl)} MB, lienzos ${MB(d.lz)} MB`); if (MB(d.gl - menu.gl) > 20) mal.push(`MP2: al salir de «Tu frontón» se quedan ${MB(d.gl - menu.gl)} MB en la gráfica`);
 }
 if (SOLO.includes('otras')) {
