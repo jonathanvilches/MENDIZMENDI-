@@ -1598,11 +1598,11 @@ function legible(L) {
   }
   return o;
 }
-const PINTURA = 1.45;
+const PINTURA = { frontis: 1.45, wall: 1.45, contra: 1.45, floor: 1.7 };   // (el suelo, más: le da la luz de arriba de lleno y sale más claro que una pared del mismo color; en Irañeta la pelota no se distinguía de él)
 function menosLuz(o, bola) {
-  for (const k of ['frontis', 'wall', 'floor', 'contra']) { const era = o[k]; if (typeof era !== 'string' || era[0] !== '#') continue;
-    const c = new THREE.Color(era); let f = 1; while (cociente(bola, c.clone().multiplyScalar(f)) < PINTURA && f > 0.5) f *= 0.98;
-    if (f < 1) { const es = '#' + c.multiplyScalar(f).getHexString(); for (const q in o) if (o[q] === era) o[q] = es; } }   // (y lo que iba de ese mismo color —el marco, la raya—, a la vez)
+  for (const [k, min] of Object.entries(PINTURA)) { const era = o[k]; if (typeof era !== 'string' || era[0] !== '#') continue;
+    const c = new THREE.Color(era); let f = 1; while (cociente(bola, c.clone().multiplyScalar(f)) < min && f > 0.5) f *= 0.98;
+    if (f < 1) { const es = '#' + c.multiplyScalar(f).getHexString(); for (const q in o) if (o[q] === era && (q === k || !(q in PINTURA))) o[q] = es; } }   // (y lo que iba de ese mismo color —el marco, la raya—, a la vez)
 }
 // La sillería del frontis, también en los calcados de su foto: el autor, 8 dic 2026: «en los frontones en los que el
 // frontis es de piedras, a veces es muy difícil ver la pelota… quizá podemos oscurecer un poco para que haya un buen
