@@ -40,7 +40,9 @@ function lugar() {
   // que «La vez anterior» diga en cuál se cortó; también el descanso y las repeticiones)
   const M = g?.pelotaMatch, fin = () => M.cere?.manos ? `pelota · final, manos (${M.cere.fase})` : M.replay?.hl ? 'pelota · final, mejores jugadas'
     : M.hud?.panelEl && M.game?.phase === 'end' ? 'pelota · final, panel' : M.game?.phase === 'end' ? 'pelota · final' : M.replay ? 'pelota · repetición' : M.desc?.dentro ? 'pelota · descanso' : M.cere ? 'pelota · salida' : 'pelota';
-  const pel = M ? (M.active === false ? 'pelota preparando' : M.game?.phase === 'intro' && !M.cere ? 'pelota · entrada' : fin()) : g?.pelotaLoading ? 'pelota cargando' : '';
+  const pel0 = M ? (M.active === false ? 'pelota preparando' : M.game?.phase === 'intro' && !M.cere ? 'pelota · entrada' : fin()) : g?.pelotaLoading ? 'pelota cargando' : '';
+  // (y si el partido ya iba aligerado: un corte con esa marca dice que ni el ligero le cabe a ese dispositivo. 2 ene 2027)
+  const pel = pel0 && globalThis.__rt?.partidoLigero ? pel0 + ' · aligerado' : pel0;
   if (g) return [g.def?.id || g.kind || 'pueblo', pel || (g.sportMode ? pantalla() : g.mode)].filter(Boolean).join(' · ');
   const h = document.getElementById('hub');
   return h && !h.classList.contains('hidden') ? `menú · ${h.dataset.screen || 'home'}` : 'cargando';

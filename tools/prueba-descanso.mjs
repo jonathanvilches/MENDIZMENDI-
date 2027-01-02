@@ -10,6 +10,7 @@
 //  D9 una sola pieza, también en un iPhone, con sus márgenes de la cámara y de la raya de abajo (el autor, 30 dic 2026: «el botillero cuando habla es como si fuera un pegote… la barra de abajo no
 //     coinciden las líneas»): la foto y la charla llegan hasta el borde de abajo de la pantalla, nada lleva fondo, borde, sombra ni corte inclinado propios encima de la banda, y el texto respeta los márgenes
 //  D6 al terminar no queda nada: ni banda ni ventana, y vuelven los mandos
+//  D10 el menú no se abre por detrás de la charla, tampoco en el medio segundo que tarda en salir (2 ene 2027, prueba-loco)
 // Uso: node tools/prueba-descanso.mjs [TAM=844x390,390x844,1280x720] [AC=1: alto contraste] [FOTOS=carpeta] [URL=http://127.0.0.1:5190/herri-pilota/]     Cada tamaño, un minuto. Acaba con «mal []»
 import { chromium } from 'playwright-core'; import { mkdirSync, writeFileSync } from 'fs';
 import { LECTURA, MOMENTOS } from '../src/data/botilleroFrases.js';
@@ -58,6 +59,8 @@ for (const tam of (process.env.TAM || '844x390,390x844,1280x720').split(',')) {
   await p.evaluate(() => { const Ma = window.__game.pelotaMatch, g = Ma.game; if (!g.pedido?.you) Ma.pideDescanso('you'); });
   // ---- D2 y D3: todo el descanso, fotograma a fotograma
   const entra = await paso('(g.score.rival > 8 && (g.score.rival = 8), g.phase === "descanso")', 24000);   /* (sin dejar que el rival acabe el partido antes de tu tanto: una vez los ganó todos y no hubo descanso que mirar) */ ok(entra, 'D2 entra en el descanso al ganar el tanto');
+  // (D10: en cuanto empieza, antes de que salga la charla: tocando el menú se abría, y quedaba detrás de ella con el partido parado)
+  { const R = await p.evaluate(() => { const Ma = window.__game.pelotaMatch, h = Ma.hud, antes = [!!Ma.desc, !!Ma.desc?.dentro], toca = () => { h.menuEl.closest('.pel-root').querySelector('.pm-btn')?.click(); h.abreMenu(true); }; toca(); const r = { antes, menu: h.menuEl.classList.contains('on'), pausa: !!Ma.paused }; if (r.menu) h.abreMenu(false); return r; }); ok(R.antes[0] && !R.antes[1] && !R.menu && !R.pausa, `D10 al empezar el descanso, el menú no se abre por detrás de la charla ${JSON.stringify(R)}`); }
   const V = await p.evaluate(() => { const rt = window.__rt, G = window.__game, Ma = G.pelotaMatch, g = Ma.game, T = Ma.T, v = new T.Vector3(); let e = Ma.court.group; while (e.parent) e = e.parent; const ve = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return !!o; };
     // (la cabeza que está con la figura: alguna pieza suelta trae su propio esqueleto, quieto en otra parte)
     const cab = (o) => { let h = null, m = 2; const w = o?.getWorldPosition(new T.Vector3()); o?.traverse(x => { if (!x.isBone || !/(^|[^A-Za-z]|mixamorig)Head$/.test(x.name)) return; x.getWorldPosition(v); const d = Math.hypot(v.x - w.x, v.z - w.z) + Math.abs(v.y - w.y - 1.4) * 0.5; if (d < m) { m = d; h = x; } }); if (!h) return null; h.getWorldPosition(v).project(Ma.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; };

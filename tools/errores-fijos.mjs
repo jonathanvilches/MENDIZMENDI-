@@ -36,6 +36,8 @@ const PRUEBAS = [
   ['tools/iconos-iguales.mjs', [], /iconos: todo correcto/, 'los iconos, los mismos en el mando y en el juego; fuera los viejos de madera (22 dic)'],
   ['tools/pelota-botillero.mjs', [], /botillero: todo correcto/, 'el botillero: sin parada entre tantos, una burbuja antes del saque, a cuento y sin repetirse (22 dic)'],
   ['tools/separados.mjs', [], /separados: todo correcto/, 'los dos juegos, cada uno con lo suyo: todo lo que se guarda pasa por clave() (22 dic)'],
+  ['tools/oclusion-llano.mjs', [], /mal \[\]/, 'la sombra de los rincones no recorre el llano entero, solo lo que cae en su rejilla: «Tu frontón», un segundo parado en cada elección (2 ene 2027)'],
+  ['tools/ligero-dura.mjs', [], /mal \[\]/, 'el partido aligerado de después de un cierre dura 3 días, y 30 si el juego se vuelve a cerrar antes de dos semanas (2 ene 2027)'],
   ['tools/perfiles-fijo.mjs', [], /perfiles: todo correcto/, 'varios perfiles en el mismo aparato: cada uno guarda lo suyo, lo del aparato es de todos y el traspaso lleva la partida del que juega (27 dic)'],
   ['tools/textos-fijos.mjs', [], /textos: todo correcto/, 'palabras que el autor no quiere en los textos del juego: «dispositivo», nunca «aparato» (27 dic)'],
   ['tools/baja-fija.mjs', [], /baja: todo correcto/, 'a toda carrera, la cadera no baja para un golpe más que antes de la 231: la rodilla daba un bote (27 dic)'],

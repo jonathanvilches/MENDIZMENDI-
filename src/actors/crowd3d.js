@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
-import { crowdMesh, figure, nFigs, cabezaPublico, sitPose, cuadrillaDe, reparte, jovenes, indiceCamiseta, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_GLSL_M, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
+import { crowdMesh, figure, nFigs, cabezaPublico, sitPose, cuadrillaDe, reparte, jovenes, indiceCamiseta, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, tinteDe, TINTE_GLSL, TINTE_GLSL_M, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte, altoRetrato } from './crowdSprites.js';
 import { loadChica, hasChica } from './chicas.js';
 import { QUALITY } from '../util/quality.js';
 import { crowdProps } from './crowdProps.js';
@@ -300,7 +300,7 @@ const BORDE_X = 0.05, BORDE_Y = 0.09;
 // (el alto de cada retrato, el mismo en todos los aparatos: 16 dic 2026, el autor: «Calidad absoluta. Se ven fatal»; en el móvil
 // eran 131 px y salían borrosos; ahora 157 en el móvil y 183 en el ordenador —en el móvil algo menos: la imagen de todos los retratos
 // ocupa 40 MB y no 55, por la memoria del iPhone—. Y con el borde suavizado —alphaToCoverage—: con el corte seco salían en sierra)
-const chRetrato = () => QUALITY === 'low' ? 192 : 224;
+const chRetrato = (set) => altoRetrato(set) || (QUALITY === 'low' ? 192 : 224);
 function retratoMat(A, fila, tinte = null) {
   const m = new THREE.MeshStandardMaterial({ map: A.tex, roughness: 0.82, emissive: 0xffffff, emissiveMap: A.tex, emissiveIntensity: LUZ_PROPIA, alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide });
   const T = tinte && A.masc ? { tex: A.masc, L: tinte.L } : null;   // (el pelo, la prenda y el pantalón de cada espectador: la imagen de las partes de los retratos)
@@ -422,7 +422,7 @@ function aligera(key, G) {
  *  (noviembre de 2026). Es lo mismo que hace crowd3d al empezar, y se guarda: crowd3d lo encuentra hecho. */
 export function preparaPublico(set = 'aficion', sit = false, posturas = null) {
   // (y hechos los retratos, las figuras enteras fuera, si el resto de la grada va todo en retrato: aligera)
-  return bakeSet(set, sit, false, posturas).then(G => retratos(G, set + (sit ? ':sit' : '') + (G[0]?.anim ? ':anim' : ''), chRetrato())?.then(A => {
+  return bakeSet(set, sit, false, posturas).then(G => retratos(G, set + (sit ? ':sit' : '') + (G[0]?.anim ? ':anim' : ''), chRetrato(set))?.then(A => {
     if (A?.masc && G[0]?.anim && posturas && jovenes(set).length) aligera(set + (sit ? ':sit' : '') + ':anim', G); return A; })).catch(e => console.warn('público', e));
 }
 /**
@@ -489,7 +489,7 @@ export function crowd3d(spots, set = 'futbol', height = 1.45, { sit = false, all
     deAnim = !!G[0]?.anim;
     meshes = G.map(poses => poses.map(g => inst(g, Math.min(K, KC))));
     // (todos en 3D: los de en medio y los del fondo, con su retrato; si no se puede, como antes, con la figura simplificada)
-    let A = null; if (all3d && K > KC && !figuras) try { A = await retratos(G, set + (sit ? ':sit' : '') + (arriba ? ':arriba' : '') + (deAnim ? ':anim' : ''), chRetrato()); } catch (e) { console.warn('retratos', e); }
+    let A = null; if (all3d && K > KC && !figuras) try { A = await retratos(G, set + (sit ? ':sit' : '') + (arriba ? ':arriba' : '') + (deAnim ? ':anim' : ''), chRetrato(set)); } catch (e) { console.warn('retratos', e); }
     if (A) {
       const geo = new THREE.PlaneGeometry(2 * A.R, A.H); geo.translate(0, A.H / 2, 0);
       // (con los colores de cada uno, todos con su retrato, también el más cercano: la figura entera no lleva los colores)

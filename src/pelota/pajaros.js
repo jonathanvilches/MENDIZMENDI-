@@ -77,19 +77,24 @@ export class Pajaros {
   }
 }
 
-/** Lo que tienen alrededor, tanteado desde arriba con lo que haya montado. ramas, dónde se posarían: en lo alto del frontis y de la pared izquierda, si la hay; tejados, lo más alto que hay por donde dan la vuelta */
-export function sitiosDe(T, court, { W, izq }) {
-  const L = [], rayo = new T.Raycaster(), p = new T.Vector3(), ab = new T.Vector3(0, -1, 0), G = court.group, cosas = []; G.updateMatrixWorld(true);
-  G.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.visible && !/^(ball|sombra|estela|nubes|cielo|bruma|humo|marca|polvo|haces|pajaros|monte)/i.test(o.name) && !o.material?.transparent && !(o.material?.alphaTest > 0)) cosas.push(o); });
-  const alto = (x, z) => { p.set(x, 40, z).applyMatrix4(G.matrixWorld); rayo.set(p, ab); const h = rayo.intersectObjects(cosas, false)[0]; return h ? G.worldToLocal(p.copy(h.point)).y : 0; };
+/** Lo que tienen alrededor, tanteado desde arriba con lo que haya montado. ramas, dónde se posarían: en lo alto del frontis y de la pared izquierda, si la hay; tejados, lo más alto que hay por donde dan la vuelta.
+ *  A TROZOS: se para después de cada tanteo, para quien tenga la cancha ya a la vista («Tu frontón»: fronton.js, sigue); quien no, lo recorre de una vez */
+export function* tanteaSitios(T, court, { W, izq }) {
+  const L = [], rayo = new T.Raycaster(), p = new T.Vector3(), ab = new T.Vector3(0, -1, 0), G = court.group, cosas = [], caja = new T.Box3(), debajo = []; G.updateMatrixWorld(true);
+  // (de cada cosa, el rectángulo que ocupa vista desde arriba: el rayo baja a plomo y solo se prueba con lo que tiene debajo. Probarlo con todo —las miles de piezas de un pueblo entero, en
+  // cada uno de los ciento y pico tanteos— era de un cuarto a más de medio segundo en cada montaje: 2 ene 2027, «Tu frontón» lento)
+  G.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.visible && !/^(ball|sombra|estela|nubes|cielo|bruma|humo|marca|polvo|haces|pajaros|monte)/i.test(o.name) && !o.material?.transparent && !(o.material?.alphaTest > 0)) {
+    const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); caja.copy(g.boundingBox).applyMatrix4(o.matrixWorld); cosas.push([o, caja.min.x, caja.max.x, caja.min.z, caja.max.z]); } });
+  const alto = (x, z) => { p.set(x, 40, z).applyMatrix4(G.matrixWorld); debajo.length = 0; for (const c of cosas) if (p.x >= c[1] && p.x <= c[2] && p.z >= c[3] && p.z <= c[4]) debajo.push(c[0]);
+    rayo.set(p, ab); const h = rayo.intersectObjects(debajo, false)[0]; return h ? G.worldToLocal(p.copy(h.point)).y : 0; };
   const tantea = (x, z, ry) => { const y = alto(x, z); if (y > 3.5 && y < 24) L.push({ x, y, z, ry }); };
-  for (const f of [0.22, 0.34, 0.41, 0.63, 0.7, 0.86]) tantea(W * (f - 0.5) + entre(-0.25, 0.25), -0.14, entre(-0.6, 0.6));
-  if (izq) for (const z of [2.2, 3.1, 5.4, 9.2]) tantea(-W / 2 - 0.14, z + entre(-0.4, 0.4), Math.PI / 2 + entre(-0.6, 0.6));
+  for (const f of [0.22, 0.34, 0.41, 0.63, 0.7, 0.86]) { tantea(W * (f - 0.5) + entre(-0.25, 0.25), -0.14, entre(-0.6, 0.6)); yield; }
+  if (izq) for (const z of [2.2, 3.1, 5.4, 9.2]) { tantea(-W / 2 - 0.14, z + entre(-0.4, 0.4), Math.PI / 2 + entre(-0.6, 0.6)); yield; }
   // (y en el suelo de la plaza, en dos corros, donde no haya nada encima en metro y medio: a los lados del frontis, lejos de la gente; al salir y al volver no pasan por la cancha)
   for (const [cx, cz] of izq ? [[W / 2 + 11, -1], [W / 2 + 17, 8]] : [[-W / 2 - 9, -1], [W / 2 + 11, -1]]) for (let k = 0, n = 0; k < 14 && n < 5; k++) {
-    const x = cx + entre(-3, 3), z = cz + entre(-3.5, 3.5), y = alto(x, z); if (y > 0.35 || y < -0.3 || [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]].some(([a, b]) => Math.abs(alto(x + a, z + b) - y) > 0.3)) continue;
+    yield; const x = cx + entre(-3, 3), z = cz + entre(-3.5, 3.5), y = alto(x, z); if (y > 0.35 || y < -0.3 || [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]].some(([a, b]) => Math.abs(alto(x + a, z + b) - y) > 0.3)) continue;
     if (L.some(o => o.suelo && Math.hypot(o.x - x, o.z - z) < 0.7)) continue; L.push({ x, y, z, ry: entre(0, 6.28), suelo: true }); n++; }
-  let tejados = 0; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; tejados = Math.max(tejados, alto(Math.cos(a) * VUELTA.r, VUELTA.z + Math.sin(a) * VUELTA.r * 0.8)); }
+  let tejados = 0; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; tejados = Math.max(tejados, alto(Math.cos(a) * VUELTA.r, VUELTA.z + Math.sin(a) * VUELTA.r * 0.8)); yield; }
   // (de cada tres, uno arriba y dos en el suelo, mientras haya)
   L.sort(() => Math.random() - 0.5); const arriba = L.filter(s => !s.suelo), abajo = L.filter(s => s.suelo), ramas = []; while (arriba.length || abajo.length) ramas.push(...arriba.splice(0, 1), ...abajo.splice(0, 2));
   return { ramas, tejados };

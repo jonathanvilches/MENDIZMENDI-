@@ -18,7 +18,6 @@ import { lgPanel, lgFuera, lgEsc as esc } from '../futbol/liga.js';
 import { fold } from '../util/text.js';
 import { isEU } from '../i18n.js';
 import { ponEstilo } from '../ui/estilo.js';
-import { avanzaSuperficies } from '../pelota/superficie.js';
 import { guardaProgramas } from '../util/programas.js';
 
 const T = {
@@ -115,7 +114,7 @@ function escenario(G) {
   // (lo que tapan los mandos —la derecha o, de pie, la mitad de abajo—: el centro de la imagen se corre al hueco que queda a la vista)
   const hueco = () => { const w = innerWidth, h = innerHeight, pie = h > w; cam.setViewOffset(w, h, pie ? 0 : w * 0.2, pie ? h * 0.2 : 0, w, h); };
   const fly = (_, t) => {
-    if (!v) return; const dt = Math.min(0.2, t - tp); avanzaSuperficies(THREE, v.court, Math.max(5, dt * 250), dt); tp = t; if (!ya) { ya = true; t0 = t; } const C = v.court, L = C.obra?.largo || 36, [A, B] = PLANOS[que](L, !!C.hall, C.obra), k = Math.min(1, (t - t0) / 1.1), s = de ? k * k * (3 - 2 * k) : 1, y = v.spot.y;
+    if (!v) return; const dt = Math.min(0.2, t - tp); v.sigue(Math.max(5, dt * 250), dt); tp = t; if (!ya) { ya = true; t0 = t; } const C = v.court, L = C.obra?.largo || 36, [A, B] = PLANOS[que](L, !!C.hall, C.obra), k = Math.min(1, (t - t0) / 1.1), s = de ? k * k * (3 - 2 * k) : 1, y = v.spot.y;
     a.copy(v.toWorld(A[0] + Math.sin(t * 0.22) * 0.5, A[2])); a.y = y + A[1] + Math.sin(t * 0.17) * 0.12; b.copy(v.toWorld(B[0], B[2])); b.y = y + B[1];
     if (de && s < 1) { p.lerpVectors(de.p, a, s); q.lerpVectors(de.q, b, s); } else { p.copy(a); q.copy(b); }
     cam.position.copy(p); cam.lookAt(q); miro = q; hueco(); P.obj.visible = false;
@@ -130,7 +129,7 @@ function escenario(G) {
     alumbra(otra = false) { const h = v.court.hall ? 0 : que === 'focos' && v.court.obra?.focos ? 19.6 : 11; if (!otra && h === luz) return; const x = luzCancha(G, v, h || null); antes ||= x; luz = h; if (G.sky) { G.sky.reloj = { hasta: h, vel: 0 }; G.sky.floodCur = h === 19.6 || !h ? 1 : G.sky.floodCur; } },
     mira(id) { if (id === que && ya) return; de = miro ? { p: p.clone(), q: q.clone() } : null; que = PLANOS[id] ? id : 'medida'; ya = false; if (v) this.alumbra(); },
     // (si se va a jugar, la cancha ya montada sirve para el partido; en el móvil no: mientras se elige pelotari, fuera de la memoria)
-    suelta(juega) { prog.suelta(); if (v) avanzaSuperficies(THREE, v.court, Infinity); v = null; G.follow.cinematic = null; cam.clearViewOffset(); cam.fov = fov0; cam.updateProjectionMatrix(); quitaLuzCancha(G, antes); P.obj.visible = vis; if (!juega || G.rt?.quality === 'low') freeVenues(); if (!juega) G.rt?.aligera?.(); G.follow.snap?.(P); },
+    suelta(juega) { prog.suelta(); v?.sigue(Infinity); v = null; G.follow.cinematic = null; cam.clearViewOffset(); cam.fov = fov0; cam.updateProjectionMatrix(); quitaLuzCancha(G, antes); P.obj.visible = vis; if (!juega || G.rt?.quality === 'low') freeVenues(); if (!juega) G.rt?.aligera?.(); G.follow.snap?.(P); },
   };
 }
 

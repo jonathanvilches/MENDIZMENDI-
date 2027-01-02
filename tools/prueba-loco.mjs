@@ -50,7 +50,7 @@ while ((Date.now() - t0) / 1000 < SEG) {
   try { await entra(); } catch (e) { mal.push('no se entra: ' + e.message.split('\n')[0]); break; } partidos++; hechos = [];
   while ((Date.now() - t0) / 1000 < SEG) { let a = ''; try { a = await toca(); } catch (e) { a = 'x ' + e.message.slice(0, 40); } hechos.push(a); await p.waitForTimeout(60 + azar() * 420);
     const st = await p.evaluate(() => { const M = window.__game?.pelotaMatch, R = window.__loco; return { vivo: !!M?.active, q: R?.quieto || 0, firma: R?.firma, holds: window.__rt?.holds, estado: M?.estado?.() }; }).catch(() => ({ vivo: false }));
-    if (st.q > 30 && st.vivo) { const menu = st.estado?.menu || st.estado?.ventana || st.estado?.ficha; if (!menu || st.q > 90) { mal.push(`L1 ${Math.round(st.q)} s sin moverse nada (${st.firma}) ${JSON.stringify(st.estado)}; lo último: ${hechos.slice(-8).join(' · ')}`); if (OUT) await p.screenshot({ path: `${OUT}/parado-${mal.length}.png` }); break; } }
+    if (st.q > 30 && st.vivo) { const menu = st.estado?.menu || st.estado?.ventana || st.estado?.ficha || st.estado?.charla; if (!menu || st.q > 90) { mal.push(`L1 ${Math.round(st.q)} s sin moverse nada (${st.firma}) ${JSON.stringify(st.estado)}; lo último: ${hechos.slice(-8).join(' · ')}`); if (OUT) await p.screenshot({ path: `${OUT}/parado-${mal.length}.png` }); break; } }
     if (!st.vivo) break; }
   await recoge();
 }

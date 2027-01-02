@@ -266,6 +266,9 @@ export class PelotaMatch {
     this.hud.onDescanso = () => this.pideDescanso();   // (el descanso, en el menú; o la tecla R)
     // el menú, a la derecha del marcador: al abrirlo con la mano el partido se para y al cerrarlo sigue; dentro, las fichas
     // y salir (antes, una X arriba a la izquierda)
+    // (EL MENÚ, NO EN EL FINAL NI EN EL DESCANSO CON TU BOTILLERO —2 ene 2027—: se quedaba abierto y escondido detrás de la charla, con el partido parado. Desde que el descanso empieza y no desde
+    // que se abre la charla, medio segundo después: tocándolo en medio pasaba igual. Aquí y en ningún otro sitio, lo toque quien lo toque: el botón, Esc, el mando o el partido que se va a segundo plano)
+    this.hud.sinMenu = () => !!(this.finalOn || this.charlaOn || (this.sillas?.you && this.desc && !this.desc.fuera));
     this.hud.onMenu = (on, mano) => {
       if (on && mano) { this.menuPausa = !this.paused; if (this.menuPausa) { this.paused = true; this.resetStick?.(); this.voz?.calla(); } }
       else if (!on && this.menuPausa) { this.menuPausa = false; if (!this.hud.panelEl) this.paused = false; }
@@ -1965,7 +1968,7 @@ export class PelotaMatch {
           // (con una ventana abierta, Esc es su salida: cerrar «Más opciones», la X, «Ahora no», «No» o «Volver»; antes no
           // hacía nada y no se podía salir sin ratón. Y las que solo tienen su X —«Cómo se golpea»—, también: ni Esc ni «Atrás» en el móvil la cerraban. 28 dic 2026)
           if (hud.panelEl) { for (const s of ['[data-pel-back]', '[data-mat-x]', '[data-pel-x]', '[data-pel-no]', '[data-pel-cont]', '.pz-x']) { const x = hud.panelEl.querySelector(s); if (x && x.offsetParent) { x.click(); break; } } return; }
-          if (this.finalOn || this.charlaOn) return; hud.abreMenu(!hud.menuEl.classList.contains('on')); }   // (el menú, como la pausa; no mientras te habla tu botillero, que se quedaba abierto y escondido detrás de la charla)
+          hud.abreMenu(!hud.menuEl.classList.contains('on')); }   // (el menú, como la pausa)
       }
       if (!down && I.keys[k]) { if (k === ' ' || k === 'j' || k === 'e' || k === 'enter') this.chargeEnd('hit'); if (k === 'l') this.chargeEnd('cut'); if (k === 'k') this.chargeEnd('drop'); }
       I.keys[k] = down;
@@ -2259,7 +2262,7 @@ export class PelotaMatch {
   estado() {
     const h = this.hud, b = h?.$?.('.pel-btns'), I = this.input;
     return { pausa: this.paused ? 1 : 0, menu: h?.menuEl?.classList.contains('on') ? 1 : 0, ventana: h?.panelEl ? 1 : 0, repe: this.replay ? 1 : 0,
-      carga: I?.charge?.kind || '', mandos: b && getComputedStyle(b).visibility !== 'hidden' ? 1 : 0, ficha: this.fichaOpen ? 1 : 0, t: Math.round(this.t),
+      carga: I?.charge?.kind || '', mandos: b && getComputedStyle(b).visibility !== 'hidden' ? 1 : 0, ficha: this.fichaOpen ? 1 : 0, charla: this.desc?.charla ? 1 : 0, t: Math.round(this.t),
       // (con la cámara: cuántas imágenes por segundo mira el detector, si te ve, cuántos golpes y dónde va el detector)
       ...(this.cuerpo ? { camHz: Math.round(this.cuerpo.hz || 0), camVisto: this.cuerpo.visto ? 1 : 0, camGolpes: this.cuerpo.golpes, camDetector: this.cuerpo.w ? this.cuerpo.delegado || 'trabajador' : this.cuerpo.pl ? 'página' : 'no' } : {}) };
   }

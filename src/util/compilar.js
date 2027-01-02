@@ -13,8 +13,14 @@ export function compilarAsync(R, obj, cam, destino = null) {
   // dentro y luego por fuera, y tiene un programa para cada una; el de dentro se quedaba sin estrenar y se enlazaba al
   // pintarse por primera vez. En el mapa, 0,2 a 0,4 s de imagen parada justo al empezar el vuelo de dron de la isla, en el
   // vídeo del iPhone del 20 de noviembre de 2026)
-  const usa = (res) => { const m = todos.pop(); if (!m) { res(obj); return; }
-    try { const pp = P.get(m); for (const pr of pp.programs?.values?.() || [pp.currentProgram]) pr?.getUniforms?.(); } catch (e) { } setTimeout(() => usa(res), 0); };
+  // (Y SEGUIDOS MIENTRAS NO CUESTEN —2 ene 2027; el autor, en «Tu frontón»: «tarda mucho en cargar… lo he probado en el Mac y aun así va lento»—. Se daba una vuelta por material aunque su
+  // programa ya estuviera estrenado, y el navegador no da menos de 4 ms entre vuelta y vuelta: con los 150 a 250 materiales de un frontón, de 0,6 a 1 s con la imagen parada y sin hacer
+  // nada, en cada montaje y en cualquier máquina. Ahora solo se cede la vuelta cuando estrenar alguno ha costado. tools/prueba-mifronton.mjs, N11)
+  const usa = (res) => { const t0 = performance.now();
+    while (todos.length) { const m = todos.pop();
+      try { const pp = P.get(m); for (const pr of pp.programs?.values?.() || [pp.currentProgram]) pr?.getUniforms?.(); } catch (e) { }
+      if (performance.now() - t0 > 6) { setTimeout(() => usa(res), 0); return; } }
+    res(obj); };
   return new Promise((res) => {
     const mira = () => {
       for (const m of mats) { const pr = P.get(m).currentProgram; if (!pr || pr.isReady()) mats.delete(m); }

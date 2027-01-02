@@ -33,7 +33,7 @@ function rayos(NX, NXY, celda) {
 
 /** Calcula la rejilla de lo que hay en raiz (en sus propias coordenadas) y devuelve { tex, caja, celda, NX, NY, NZ, ms } */
 export function calculaOclusion(T, raiz, caja) { const va = cuentaOclusion(T, raiz, caja); let p; do p = va.next(); while (!p.done); return p.value; }
-/** Lo mismo, a trozos: se para entre pieza y pieza y entre capa y capa, para quien tenga que seguir dibujando mientras (superficie.js, a la vista) */
+/** Lo mismo, a trozos: se para entre pieza y pieza, dentro de una pieza larga cada 3 ms, y entre capa y capa, para quien tenga que seguir dibujando mientras (superficie.js, a la vista) */
 export function* cuentaOclusion(T, raiz, { x0, x1, y0 = -0.5, y1, z0, z1, celda = 0.5, conSol = false }) {
   const t0 = performance.now(), P = 2;   // (P: cubos de margen, siempre abiertos)
   const NX = Math.ceil((x1 - x0) / celda) + 2 * P, NY = Math.ceil((y1 - y0) / celda) + 2 * P, NZ = Math.ceil((z1 - z0) / celda) + 2 * P, NXY = NX * NY, N = NXY * NZ, ox = x0 - P * celda, oy = y0 - P * celda, oz = z0 - P * celda, inv = 1 / celda;
@@ -41,26 +41,34 @@ export function* cuentaOclusion(T, raiz, { x0, x1, y0 = -0.5, y1, z0, z1, celda 
   // --- lo quieto, a la rejilla: cada triángulo, a puntos, metido un poco hacia dentro de la pieza (el cubo de delante queda libre)
   raiz.updateMatrixWorld(true);
   const aqui = new T.Matrix4().copy(raiz.matrixWorld).invert(), m4 = new T.Matrix4(), mi = new T.Matrix4(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), u = new T.Vector3(), v = new T.Vector3(), n = new T.Vector3();
-  const paso = celda * 0.75, dentro = celda * 0.3;
+  const paso = celda * 0.75, dentro = celda * 0.3, X1 = ox + NX * celda, Y1 = oy + NY * celda, Z1 = oz + NZ * celda;
+  // (tramo: de la recta p + d·t, deja en [ta, tb] lo que cae entre m y M; false si no queda nada)
+  let ta = 0, tb = 0; const tramo = (p, d, m, M) => { if (Math.abs(d) < 1e-9) return p >= m && p <= M; const q0 = (m - p) / d, q1 = (M - p) / d; if (q0 < q1) { if (q0 > ta) ta = q0; if (q1 < tb) tb = q1; } else { if (q1 > ta) ta = q1; if (q0 < tb) tb = q0; } return ta <= tb; };
+  // (toca: ¿lleva ya 3 ms seguidos? Se mira el reloj cada dieciséis triángulos)
+  let cuenta = 0, desde = performance.now(); const toca = () => (++cuenta & 15) === 0 && performance.now() - desde > 3;
   const triangulo = (val) => { u.subVectors(b, a); v.subVectors(c, a); n.crossVectors(u, v); const ar = n.length(); if (ar < 1e-7) return; n.multiplyScalar(-dentro / ar);
     const lu = u.length(), lv = v.length(), lw = b.distanceTo(c), S = Math.min(600, Math.ceil(Math.max(lu, lv, lw) / paso)) || 1;
     if (S === 1) { marca((a.x + b.x + c.x) / 3 + n.x, (a.y + b.y + c.y) / 3 + n.y, (a.z + b.z + c.z) / 3 + n.z, val); return; }
     const A = Math.max(1, Math.ceil(lu / paso)), B = Math.max(1, Math.ceil(lv / paso));
-    for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) { const s = i / A, t = j / B; if (s + t > 1.0001) break; marca(a.x + u.x * s + v.x * t + n.x, a.y + u.y * s + v.y * t + n.y, a.z + u.z * s + v.z * t + n.z, val); } };
+    // (DE CADA FILA, SOLO EL TRAMO QUE CAE EN LA REJILLA —2 ene 2027; el autor, en «Tu frontón»: «tarda mucho en cargar»—. El llano de alrededor son triángulos de cientos de metros y la rejilla, el
+    // frontón y dieciséis metros más: se recorrían enteros, punto a punto, para tirar casi todos. Una sola pieza, un segundo con la imagen parada. Sale lo mismo: lo de fuera, marca() lo tiraba. tools/oclusion-llano.mjs)
+    for (let i = 0; i <= A; i++) { const s = i / A; ta = 0; tb = 1.0001 - s;
+      if (!tramo(a.x + u.x * s + n.x, v.x, ox, X1) || !tramo(a.y + u.y * s + n.y, v.y, oy, Y1) || !tramo(a.z + u.z * s + n.z, v.z, oz, Z1)) continue;
+      for (let j = Math.max(0, Math.floor(ta * B)), J = Math.min(B, Math.ceil(tb * B)); j <= J; j++) { const t = j / B; if (s + t > 1.0001) break; marca(a.x + u.x * s + v.x * t + n.x, a.y + u.y * s + v.y * t + n.y, a.z + u.z * s + v.z * t + n.z, val); } } };
   const mallas = [], junta = (o) => { if (escondido(o) || FUERA.test(o.name || '') || DELGADO.test(o.name || '')) return; mallas.push(o); for (const h of o.children) junta(h); };
-  const mira = (o) => {
+  const mira = function* (o) {
     if (o.isMesh && o.geometry?.attributes?.position && !o.isSkinnedMesh) { const G = o.geometry, pos = G.attributes.position, ix = G.index, mats = [].concat(o.material), V = mats.map(q => Math.round(tapa(q) * 255));
       if (V.some(q => q)) { m4.multiplyMatrices(aqui, o.matrixWorld);
         if (o.isInstancedMesh) {   // (lo repetido —butacas, bancos—: cada pieza, por su caja)
           if (!G.boundingBox) G.computeBoundingBox(); const bb = G.boundingBox, val = Math.max(...V);
-          for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, mi); mi.premultiply(m4); const A = Math.max(1, Math.ceil((bb.max.x - bb.min.x) / paso)), B = Math.max(1, Math.ceil((bb.max.y - bb.min.y) / paso)), D = Math.max(1, Math.ceil((bb.max.z - bb.min.z) / paso)); if (A * B * D > 4000) continue;
+          for (let k = 0; k < o.count; k++) { if (toca()) { yield; desde = performance.now(); } o.getMatrixAt(k, mi); mi.premultiply(m4); const A = Math.max(1, Math.ceil((bb.max.x - bb.min.x) / paso)), B = Math.max(1, Math.ceil((bb.max.y - bb.min.y) / paso)), D = Math.max(1, Math.ceil((bb.max.z - bb.min.z) / paso)); if (A * B * D > 4000) continue;
             for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) for (let l = 0; l < D; l++) { a.set(bb.min.x + (bb.max.x - bb.min.x) * (i + 0.5) / A, bb.min.y + (bb.max.y - bb.min.y) * (j + 0.5) / B, bb.min.z + (bb.max.z - bb.min.z) * (l + 0.5) / D).applyMatrix4(mi); marca(a.x, a.y, a.z, val); } } }
         else { const tot = ix ? ix.count : pos.count, gr = G.groups.length && Array.isArray(o.material) ? G.groups : [{ start: 0, count: tot, materialIndex: 0 }];
           const A = o.userData.arbol, copa = A ? o.position.y + A.alto * 0.3 : Infinity;
           for (const q of gr) { const val = V[q.materialIndex ?? 0], alta = A && !q.materialIndex ? RAMAS : val; if (!val) continue; const fin = Math.min(tot, q.start + q.count);
-            for (let i = q.start; i + 2 < fin; i += 3) { a.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(m4); b.fromBufferAttribute(pos, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(m4); c.fromBufferAttribute(pos, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(m4);
+            for (let i = q.start; i + 2 < fin; i += 3) { if (toca()) { yield; desde = performance.now(); } a.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(m4); b.fromBufferAttribute(pos, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(m4); c.fromBufferAttribute(pos, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(m4);
               if (Math.max(a.x, b.x, c.x) < ox || Math.min(a.x, b.x, c.x) > ox + NX * celda || Math.max(a.z, b.z, c.z) < oz || Math.min(a.z, b.z, c.z) > oz + NZ * celda) continue; triangulo(a.y > copa ? alta : val); } } } } } };
-  junta(raiz); for (const o of mallas) { mira(o); yield; }
+  junta(raiz); for (const o of mallas) { yield* mira(o); yield; desde = performance.now(); }
   // --- lo que tapa cada cubo libre pegado a algo
   const R = rayos(NX, NXY, celda), sal = new Uint8Array(N).fill(255), veo = new Uint8Array(N), dentroDe = (i, j, k) => i > 0 && j > 0 && k > 0 && i < NX - 1 && j < NY - 1 && k < NZ - 1;
   // (lo que tapa un suelo llano visto a un cubo: con eso, una superficie abierta queda en su color, sin oscurecer)

@@ -13,6 +13,8 @@
 //  N9 · lo que se toca se ve al instante (30 dic 2026; el autor: «cuando tú seleccionas cualquier cosa, el color de la pared, si está techado de madera, lo que sea, va un poco lento»): cada color, y lo que solo
 //       cambia de aspecto, repinta la cancha que hay, sin montar otra —con techo de madera y cerrado—, y queda igual que montada de nuevas; y lo que pide otra cancha no vuelve a compilar lo que ya
 //       estaba compilado, ni para la imagen haciendo la sombra de los rincones;
+//  N11 · y lo que pide otra cancha, lo justo (2 ene 2027; el autor: «Cuando escoges un acabado, una grada o lo que sea, tarda mucho en cargar… lo he probado en el Mac y aun así va lento»): el pueblo de
+//       alrededor, que es el mismo, no se vuelve a pintar ni a subir a la tarjeta gráfica (lugar.js, lienzo), y no se espera una vuelta por cada material ya compilado (util/compilar.js);
 //  N7 · al salir, el menú, y la hora, la cámara y el jugador, como estaban;
 //  N10 · las pantallas gigantes (30 dic 2026; el autor: «no pintan nada esos marcadores. Como mucho puedes poner pantallas grandes… para ver las repeticiones… Pero el marcador ponlo como está en su sitio
 //       de siempre»): el marcador, en el mismo sitio en el frontón viejo que en el mejor del mundo, y a la vista; las pantallas, por encima de la pared, ponen la repetición —lo mismo que se está viendo, del
@@ -89,6 +91,15 @@ for (const [nom, w, h, ajustes] of CASOS) {
         // (cómo ha quedado la cancha: el color de cada material y, de cada lienzo, cómo se pintó; lo que sale al azar —el grano, las matas— no se mira)
         window.__cuadro = () => { const L = []; window.__mf.c.group.traverse(o => { if (!o.isMesh || !o.visible || o.name === 'matas') return; for (const m of [o.material].flat()) if (m?.color) L.push(`${o.name}|${m.type}|${m.color.getHexString()}|${m.map ? 'l' : ''}|${(m.metalness ?? 0).toFixed(2)}`); if (o.instanceColor) L.push(`${o.name}|${[...o.instanceColor.array].slice(0, 60).map(x => x.toFixed(2)).join()}`); }); return L.sort().join('\n'); }; });
       const X = () => $(() => ({ n: window.__mf.n, prog: window.__rt.renderer.info.programs.length })), abre = async (g, id) => { await toca(`.mf-root [data-g=${g}]`); await toca(`.mf-root .mf-p[data-p=${id}]`); await montado(); };
+      // ---- N11: otros focos, que no tocan el pueblo
+      await abre('edificio', 'focos'); await toca('.mf-root .mf-n[data-n="2"]'); await montado(); await $(() => { const pon = window.setTimeout; window.__vueltas = 0; window.setTimeout = (f, ms, ...a) => { if (!ms) window.__vueltas++; return pon(f, ms, ...a); }; });
+      for (const n of [0, 3]) { const n0 = (await X()).n; await $(() => { window.__vueltas = 0; }); await toca(`.mf-root .mf-n[data-n="${n}"]`); await montado();
+        const r = await $(() => { const u = window.__mf.c.lugar?.userData, M = new Set(); window.__mf.c.group.traverse(o => { for (const m of [o.material].flat()) if (m) M.add(m); }); return { pinta: u?.nt ?? -1, ya: u?.ya ?? 0, vueltas: window.__vueltas, materiales: M.size }; });
+        if ((await X()).n !== n0 + 1) M(`N11: cambiar los focos no monta otra cancha`); if (r.pinta !== 0 || r.ya < 20) M(`N11: al cambiar los focos se vuelven a pintar ${r.pinta} lienzos del pueblo (aprovecha ${r.ya})`);
+        if (r.vueltas > r.materiales / 2) M(`N11: espera ${r.vueltas} vueltas para ${r.materiales} materiales ya compilados`); else bien(`otros focos: pinta ${r.pinta} lienzos del pueblo, aprovecha ${r.ya}; ${r.vueltas} vueltas para ${r.materiales} materiales`); }
+      await toca('.mf-root .pt-atras'); await montado(); await toca('.mf-root .mf-at');
+      // (lo que la vista previa deja para después —dónde se posan los pájaros y la sombra de los rincones: fronton.js, sigue—, ya hecho)
+      const acabada = () => p.waitForFunction(() => !window.__mf.v.sitiosVa && !window.__mf.c.oclusionVa, null, { timeout: 30000 }).catch(() => M('N11: los pájaros o la sombra de los rincones no acaban de salir'));
       for (const techo of [1, 2]) {
         if (techo === 2) { await abre('edificio', 'techo'); await toca('.mf-root .mf-n[data-n="2"]'); await montado(); await toca('.mf-root [data-a=obra]'); await montado(); await toca('.mf-root .mf-at'); }
         for (const [g, id] of [['cancha', 'pared'], ['cancha', 'abajo'], ['cancha', 'arriba'], ['cancha', 'numeros'], ['cancha', 'contra'], ['gente', 'asiento'], ['edificio', 'focos']]) {
@@ -96,7 +107,7 @@ for (const [nom, w, h, ajustes] of CASOS) {
           let a = await X(), v = (await est()).ve; for (const c of [...cs.slice(1), cs[0]]) { await toca(`.mf-root .mf-c[data-c=${c}]`); await montado(); const e = await est(); if (e.ve === v) M(`N9 ${id}: el color «${c}» no llega a la cancha`); v = e.ve; }
           const z = await X(); if (z.n !== a.n) M(`N9 ${techo === 2 ? 'cerrado, ' : ''}${id}: cambiar de color monta otra cancha (${z.n - a.n} en ${cs.length} colores)`); await toca('.mf-root .mf-at'); }
         // (y repintada, igual que montada de nuevas: con los mismos colores)
-        const rep = await $(() => window.__cuadro()), n0 = (await X()).n; await abre('cancha', 'medida'); await toca('.mf-root .mf-n[data-n="0"]'); await montado(); await toca('.mf-root .pt-atras'); await montado(); const nue = await $(() => window.__cuadro());
+        await acabada(); const rep = await $(() => window.__cuadro()), n0 = (await X()).n; await abre('cancha', 'medida'); await toca('.mf-root .mf-n[data-n="0"]'); await montado(); await toca('.mf-root .pt-atras'); await montado(); await acabada(); const nue = await $(() => window.__cuadro());
         if ((await X()).n !== n0 + 2) M(`N9: probar otra medida y volver monta ${(await X()).n - n0} canchas, no 2`); if (rep !== nue) { const A = rep.split('\n'), B = new Set(nue.split('\n')); M(`N9 ${techo === 2 ? 'cerrado: ' : ''}repintada no queda como montada de nuevas: ${A.filter(x => !B.has(x)).slice(0, 4).join(' · ')}`); } await toca('.mf-root .mf-at'); await foto('rapido-' + techo); }
       // (lo ya visto, ya compilado: ir y volver entre dos techos no hace programas nuevos)
       const techo = async (n) => { await toca(`.mf-root .mf-n[data-n="${n}"]`); await montado(); await p.waitForFunction(() => window.__mf.c.superficie?.uOclK.value === 1, null, { timeout: 30000 }).catch(() => { }); await p.waitForTimeout(800); };

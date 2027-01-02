@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GlbChar, loadMeshy, MESHY_GAIT } from './glbChar.js';
 import { offscreen, offscreenCanvas } from '../util/offscreen.js';
 import { QUALITY } from '../util/quality.js';
+import { sueltaImagen } from '../util/freeCanvas.js';
 
 const CW = 96, CH = 144;   // proporción de cada dibujo en la lámina
 // (y su tamaño de verdad según la calidad: en la media y la alta, más grande; a 96 × 144 el público de cerca se veía borroso)
@@ -43,11 +44,25 @@ const SETS = {
     ['joven_chico_rojo', 3.4, 0, 1], ['joven_chica_roja', 3, 0, 1], ['joven_rubia_roja', 3, 0, 1], ['joven_chico_azul', 3.4, 0, 2], ['joven_morena_azul', 3, 0, 2], ['joven_chica_azul', 3, 0, 2]]
     .map(([k, joven, calle, cami]) => ({ meshy: 'publico_' + k, joven, calle, cami })),
 };
+// (EL PÚBLICO DEL MÓVIL QUE YA SE CERRÓ EN UN PARTIDO —2 ene 2027; el autor, con el aviso de Safari «ha generado problemas repetidamente» y
+// el último corte apuntado en «lesaka · pelota · entrada · 22 s»: «Hay que hacer todo lo posible para que el juego no se pare tantas veces»—.
+// El partido aligerado de después de un corte gastaba la misma memoria que el normal —medido: 515 MB frente a 520— y el iPhone volvía a
+// cerrarse al entrar. Cada figura distinta del público son unos 6,5 MB en la tarjeta gráfica —su textura, la de sus colores, la de sus
+// movimientos y su fila de retratos— y otros tantos en la memoria de la página. Aquí, ocho de las catorce: la chica y el chico de quince,
+// la mujer y el hombre de cincuenta, y un chico y una chica de cada cuadrilla. La misma gente en la grada, con sus colores cada uno)
+const LIGEROS = new Set(['chica15', 'chico15', 'mujer50', 'hombre50', 'joven_chico_rojo', 'joven_chica_roja', 'joven_chico_azul', 'joven_chica_azul'].map(k => 'publico_' + k));
+SETS.aficionPilotaLigera = SETS.aficionPilota.filter(f => LIGEROS.has(f.meshy));
+/** El conjunto del público de Herri Pilota: el de siempre o, en el partido aligerado, el de ocho figuras. */
+export const publicoPilota = (ligero) => (ligero ? 'aficionPilotaLigera' : 'aficionPilota');
+/** El número de una figura en su conjunto, por su nombre (los cámaras de la tele: fronton.js). */
+export const numFigura = (set, meshy) => (SETS[set] || []).findIndex(f => f.meshy === meshy);
+/** El alto que se pide para cada retrato del fondo de la grada, si el conjunto tiene el suyo (crowd3d.js, chRetrato). */
+export const altoRetrato = (set) => (set === 'aficionPilotaLigera' ? 160 : 0);
 // (EN HERRI PILOTA NO SE PINTA NINGUNA CAMISETA. El autor, 15 dic 2026: «no quiero que pintes jerseys o sudaderas con el color de la camiseta.
 // Que lleven la camiseta tal cual o que no lleven nada», y de los jóvenes hechos con el cuerpo de los pelotaris y la cabeza de un vecino: «eso
 // elimínalo. Si tienes que generar más vecinos, genera más vecinos o duplicar». Las cuadrillas siguen juntas y animando a su pelotari, cada uno
 // con su ropa —sin colorado ni azul, PAL_ARRIBA—, hasta que haya vecinos de Meshy que lleven de verdad la camiseta puesta)
-const SIN_CAMISETA = new Set(['aficionPilota']);
+const SIN_CAMISETA = new Set(['aficionPilota', 'aficionPilotaLigera']);
 // (LA CABEZA DE LOS JÓVENES DE LAS CUADRILLAS, a la proporción del resto de la grada —16 dic 2026; el autor: «los aficionados de rojo tienen la
 // cabeza muy pequeña y no siguen la identidad visual del resto»—. Medidos de la coronilla a la barbilla, el chico de las cuadrillas mide 6,5
 // cabezas y las chicas 5,7-5,8; los demás adultos de la grada, de 5,3 a 6. Se agranda su hueso de la cabeza, con el pelo, lo justo; sus
@@ -168,9 +183,17 @@ vec3 tinteAf(vec3 c, vec2 uv, float k) { return tinteM(c, texture2D(uTinte, uv).
 // cantidades y no colores; una vez por vecino)
 const TINTE_URL = {}; for (const [p, u] of Object.entries(import.meta.glob('../assets/meshy/lod/*-tinte.webp', { eager: true, query: '?url', import: 'default' }))) TINTE_URL[p.split('/').pop().replace('-tinte.webp', '')] = u;
 const tintes = new Map();
+// (EN EL MÓVIL, A LA MITAD —2 ene 2027, la memoria del partido—: la imagen de las partes solo dice dónde está el pelo, la prenda y el
+// pantalón; a 256 px el borde entre una parte y otra se mueve medio punto de la textura del vecino, que en la pantalla del móvil no llega
+// a un punto. Eran catorce imágenes de 512 px con sus reducciones, 19 MB en la tarjeta gráfica; así son 5. La imagen original se suelta)
+function tinteMovil(tx) {
+  const im = tx.image, w = im?.width, h = im?.height; if (!w || w <= 256) return tx;
+  const c = document.createElement('canvas'); c.width = 256; c.height = Math.max(1, Math.round(h * 256 / w)); const g = c.getContext('2d'); if (!g) return tx;
+  g.drawImage(im, 0, 0, c.width, c.height); tx.image = c; tx.needsUpdate = true; sueltaImagen(im); return tx;
+}
 export function cargaTinte(meshy) {
   if (!TINTE_URL[meshy]) return Promise.resolve(null);
-  if (!tintes.has(meshy)) tintes.set(meshy, new THREE.TextureLoader().loadAsync(TINTE_URL[meshy]).then(tx => { tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.userData.shared = true; return tx; }).catch(e => { console.warn('tinte del público', meshy, e); tintes.delete(meshy); return null; }));
+  if (!tintes.has(meshy)) tintes.set(meshy, new THREE.TextureLoader().loadAsync(TINTE_URL[meshy]).then(tx => { tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.userData.shared = true; return QUALITY === 'low' ? tinteMovil(tx) : tx; }).catch(e => { console.warn('tinte del público', meshy, e); tintes.delete(meshy); return null; }));
   return tintes.get(meshy);
 }
 // (en el de vértices: de los números del espectador, aTinte, a sus colores; −1, sin teñir)

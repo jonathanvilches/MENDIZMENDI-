@@ -10,15 +10,15 @@ import { armSwing, GlbRig, loadMeshy, hasMeshy, loadedMeshy, nitido, avatarIsGir
 import { luzDeSombras } from '../actors/sombraCuerpo.js';
 import { SombraQuieta } from '../actors/sombraQuieta.js';
 import { sillasDe, MIRA_SENTADO, ASIENTO_Y, BOTILLEROS, botilleroDe } from '../pelota/botillero.js';
-import { figure, nFigs } from '../actors/crowdSprites.js';
+import { figure, nFigs, publicoPilota, numFigura } from '../actors/crowdSprites.js';
 import { sharpMap } from '../engine/charLight.js';
 import { retratoBotillero } from '../pelota/botilleroRetrato.js';
 import { encajaBusto } from '../ui/caraAro.js';
 import { PelotaCourt, PelotaMatch, labritExtent } from '../pelota/index.js';
 import { fundeQuietas, referenciadas } from '../world/fundir.js';
-import { trataSuperficies } from '../pelota/superficie.js';
+import { trataSuperficies, avanzaSuperficies } from '../pelota/superficie.js';
 import { ALTO_SALA, FONDO_SALA } from '../pelota/obraPueblo.js';
-import { Pajaros, sitiosDe } from '../pelota/pajaros.js';
+import { Pajaros, tanteaSitios } from '../pelota/pajaros.js';
 import { Reflejo } from '../pelota/reflejo.js';
 import { entornoExtent } from '../pelota/entorno.js';
 import { fold } from '../util/text.js';
@@ -86,7 +86,7 @@ const ALTO_JUEZ = 1.812;
 // entre unos y otros. La única diferencia que hay es si es hombre o mujer…»; investigacion/gente-fronton/LEEME.md)
 const ALTO_JUECES = { juez_pilota: 1.799, jueza_pilota: 1.787 };
 // (el público —vecinos enteros de Meshy, crowdSprites.js, aficionPilota— a su altura de verdad: 1,5 es la escala 1; cada uno, a la de su tipo de cuerpo, glbChar.js MESHY_H)
-const SET_PUBLICO = 'aficionPilota', ALTO_PUBLICO = 1.5;
+const ALTO_PUBLICO = 1.5;
 // (13 dic 2026: en Herri Pilota, el juez y la jueza con el cuerpo de los pelotaris —glbChar.js, NUEVOS_COMO_RIZOS—: andan y miden como ellos.
 // El autor, de los de Meshy: «andan como a trompicones. No me gustan, no los quiero». Aquellos, juez_nuevo y jueza_nueva, ya no están.
 // Desde la noche del 13 dic vuelven, como juez_pilota y jueza_pilota, con los movimientos de los pelotaris: glbChar.js)
@@ -1598,7 +1598,7 @@ function legible(L) {
   }
   return o;
 }
-const PINTURA = { frontis: 1.45, wall: 1.45, contra: 1.45, floor: 1.7 };   // (el suelo, más: le da la luz de arriba de lleno y sale más claro que una pared del mismo color; en Irañeta la pelota no se distinguía de él)
+const PINTURA = { frontis: 1.45, wall: 1.45, contra: 1.45, floor: 1.7 };   // (el suelo, más: le da la luz de arriba de lleno y sale más claro que una pared del mismo color)
 function menosLuz(o, bola) {
   for (const [k, min] of Object.entries(PINTURA)) { const era = o[k]; if (typeof era !== 'string' || era[0] !== '#') continue;
     const c = new THREE.Color(era); let f = 1; while (cociente(bola, c.clone().multiplyScalar(f)) < min && f > 0.5) f *= 0.98;
@@ -1754,9 +1754,18 @@ export class Fronton {
     if (c.pulido && !c.reflejo && QUALITY !== 'low') { let s = null; c.group.traverse(o => { if (o.isMesh && o.material === c.floorMat) s ||= o; }); if (s) { c.reflejo = new Reflejo(THREE, c, s); } }
     trataSuperficies(THREE, this.court, { sol: QUALITY === 'low' ? 0.8 : 0.55, conSol: QUALITY === 'low', aTrozos });
     // (y ahora entra en la escena: al entrar se preparan sus programas en la tarjeta gráfica. Si entrara antes, se prepararían dos veces, sin esto y con esto)
-    // (los pájaros, solo al aire libre: pajaros.js)
-    if (PILOTA && !c.hall && !c.labrit && !c.pajaros) try { c.pajaros = new Pajaros(THREE, c.group, { ...sitiosDe(THREE, c, { W: COURT.W, izq: c.tipo !== 'plaza' }), alto: COURT.FRONT_H, tierra: { atlantica: 'atlantic', pirenaica: 'pyrenean', ribera: 'ribera' }[this.aire], ligero: QUALITY === 'low' }); } catch (e) { console.warn('[lugar] pájaros', e); }
+    // (los pájaros, solo al aire libre: pajaros.js. Dónde se posan se tantea ahora; con la cancha ya a la vista —aTrozos—, después y a ratos: sigue)
+    if (PILOTA && !c.hall && !c.labrit && !c.pajaros) { this.sitiosVa = tanteaSitios(THREE, c, { W: COURT.W, izq: c.tipo !== 'plaza' }); if (!aTrozos) this.sigue(Infinity); }
     if (!c.group.parent) this.mundo.add(c.group); }
+  /** LO QUE trata(aTrozos) DEJA PARA DESPUÉS, con la cancha ya a la vista («Tu frontón»): dónde se posan los pájaros y la sombra de las uniones, a ratos. ms: lo más que puede tardar esta vez; con
+   *  Infinity lo acaba de una vez. (2 ene 2027; el autor: «Cuando escoges un acabado, una grada o lo que sea, tarda mucho en cargar… lo he probado en el Mac y aun así va lento». El tanteo de los
+   *  pájaros —ciento y pico rayos contra el pueblo entero— se hacía en el mismo montaje, con la imagen parada: de un cuarto a más de medio segundo en el ordenador) */
+  sigue(ms, dt = 0) { const c = this.court, fin = performance.now() + ms;
+    if (this.sitiosVa) {
+      try { let p; do p = this.sitiosVa.next(); while (!p.done && performance.now() < fin); if (!p.done) return;
+        c.pajaros = new Pajaros(THREE, c.group, { ...p.value, alto: COURT.FRONT_H, tierra: { atlantica: 'atlantic', pirenaica: 'pyrenean', ribera: 'ribera' }[this.aire], ligero: QUALITY === 'low' }); } catch (e) { console.warn('[lugar] pájaros', e); }
+      this.sitiosVa = null; }
+    avanzaSuperficies(THREE, c, Math.max(0, fin - performance.now()), dt); }
   /** LA PLAZA DE PUEBLO de alrededor del frontón de la calle, solo mientras se juega (pelota/lugarPueblo.js; el autor, 30 nov
    *  2026: «más texturas, más elementos en los partidos que se jueguen en la calle, en el pueblo»): casas, árboles, farolas y
    *  bancos, donde el pueblo deja sitio libre y llano. Se monta la primera vez que hace falta y luego solo se enseña o se
@@ -1802,11 +1811,12 @@ export class Fronton {
   }
   toWorld(lx, lz) { const v = new THREE.Vector3(lx, 0, lz); this.court.group.localToWorld(v); return v; }
   play(G, rival, opts) { return playPelota(G, this, rival, opts); }
-  /** Lo quita del todo: de la escena, de la tarjeta gráfica y sus paredes y su suelo del mundo */
-  dispose() {
-    const g = this.court.group; g.parent?.remove(g);
-    try { this.court.dispose(); } catch (e) { console.warn('frontón', e); }
+  /** Lo quita del todo: de la escena, de la tarjeta gráfica y sus paredes y su suelo del mundo. guarda: lo pintado del lugar se queda para el frontón que se monta detrás, y lo devuelve (court.js, dispose) */
+  dispose(guarda = false) { this.sitiosVa = null;
+    const g = this.court.group; g.parent?.remove(g); let pintado = null;
+    try { pintado = this.court.dispose(guarda); } catch (e) { console.warn('frontón', e); }
     for (const c of this.colls || []) removeCollider(c); if (this.plat) removePlatform(this.plat); this.colls = []; this.plat = null;
+    return pintado;
   }
 }
 
@@ -1895,7 +1905,9 @@ const formaMia = (F) => JSON.stringify([F.lugar, F.tierra, F.pared, F.cubierto, 
 /** aTrozos: se está viendo mientras se monta («Tu frontón»), y la sombra de los rincones se calcula a ratos (superficie.js) */
 export function realVenue(scene, out, F, { aTrozos = false } = {}) {
   if (REAL && REAL.court.group.parent === scene && (REAL.realId === F.id || (F.mio && REAL.forma === formaMia(F) && REAL.court.repinta(lookMio(F, REAL.def))))) { REAL.realId = F.id; mideCancha(F.obra?.largo); return REAL; }
-  if (REAL) { try { REAL.dispose(); } catch (e) { console.warn('frontón', e); } REAL = null; }
+  // (de tu frontón a tu frontón con otra forma —«Tu frontón», cada obra que se prueba—, el pueblo de alrededor es el mismo: lo que ya tiene pintado pasa al que se monta, lugar.js lienzo)
+  let pintado = null;
+  if (REAL) { try { pintado = REAL.dispose(!!(F.mio && REAL.forma)); } catch (e) { console.warn('frontón', e); } REAL = null; }
   // (el de tu pueblo, F.mio: game/miFronton.js. Si el pueblo es de los del juego, con su escudo; y con la misma plaza alrededor le hagas lo que le hagas: su semilla sale del nombre)
   const def = LEVELS.find(l => l.id === F.town || (F.mio && l.name.split(/\s*\/\s*/).some(n => mismoNombre(n, F.lugar)))) || { id: F.mio ? 'mio-' + F.lugar : F.id, name: F.lugar, comarca: F.comarca };
   const W = frontonWall({ ...def, name: F.lugar }); if (F.mio) W.seed = [...F.lugar].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 11) % 9973 + 1;
@@ -1946,7 +1958,7 @@ export function realVenue(scene, out, F, { aTrozos = false } = {}) {
     if (!lugarR && !F.sala) try { lugarR = casasV ? plazaPueblo({ familia: famR, estilo: estiloR, seed: W.seed || 7, fuera: OB ? { ...entornoExtent('plaza', OB.contra, OB.filas ? 1.1 * OB.filas : 2.6), ...(OB.vestuario ? { z0: -6.6 } : {}) } : frontonExtent(estiloR), ligero: QUALITY === 'low' || !!globalThis.matchMedia?.('(pointer: coarse)').matches }) : []; } catch (e) { console.warn('plaza del frontón de verdad', e); lugarR = null; }
     if (F.sala) REAL = new Fronton(scene, at, town, { ...W, wallName: null, shield: null, estilo: 'plaza', look: legible({ ...base, ...F.look, roof: null }), mitico: F.sala, tipo, noClear: true });
     else REAL = new Fronton(scene, at, town, { ...W, ...paredDe(F), estilo: estiloR, casas: casasV && !lugarR, lugar: lugarR, campo: lugarR ? { real: ENTORNO[F.foto] || null, color: ENTORNO[F.foto]?.suelo || CAMPO[F.foto] || tierraR || null, familia: famR, bruma: CAMPO[F.foto] ? '#a9c7c9' : '#b7bfc4' } : null, redPlaza: !!MX.red, adornos: MX.adornos, ...(PILOTA ? { sinGrada: !MX.conGrada, publico: MX.publico, pizarra: MX.pizarra, paredDcha: MX.paredDcha, redX: MX.red } : {}), marcador: MX.marcador || (PILOTA ? 'etxekoa' : undefined), marcadorTitulo: MX.marcador || PILOTA ? town.toUpperCase() : '', look: legible({ ...base, ...(PILOTA ? { } : {}), ...(M0 ? { stone: null, ...M0, ...(MX.aire || {}), cap: (MX.aire || M0).wall || (MX.aire || M0).frontis || base.cap } : {}), roof: null }), tipo, noClear: true,
-      ...(F.mio ? { ...(F.pared ? { wallName: F.pared, wallSub: null } : { wallName: null, wallSub: null, shield: null }), look: lookMio(F, def), obra: OB, sinGrada: !OB.filas, sinBanderitas: OB.filas < 6, marcador: OB.marcador === 'led' ? 'led' : 'etxekoa' } : {}) });
+      ...(F.mio ? { ...(F.pared ? { wallName: F.pared, wallSub: null } : { wallName: null, wallSub: null, shield: null }), look: lookMio(F, def), obra: OB, sinGrada: !OB.filas, sinBanderitas: OB.filas < 6, marcador: OB.marcador === 'led' ? 'led' : 'etxekoa', pintado } : {}) });
     // (el prado, hasta el horizonte: del verde del valle a la bruma azulada de lo lejos, debajo de la plaza; en el Beti Jai,
     // que está en medio de Madrid, el gris de las calles)
     const R = 2600, geo = new THREE.CircleGeometry(R, 48, 0, Math.PI * 2), col = [], cA = new THREE.Color(ENTORNO[F.foto]?.borde || CAMPO[F.foto] || tierraR || (F.sala || casasV ? '#8f8b84' : '#6f9a4a')), cB = new THREE.Color(CAMPO[F.foto] ? '#a9c7c9' : F.sala || casasV ? '#b7bfc4' : '#a9c7c9'), c = new THREE.Color();
@@ -1955,6 +1967,7 @@ export function realVenue(scene, out, F, { aTrozos = false } = {}) {
     const prado = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); prado.rotation.x = -Math.PI / 2; prado.position.set(0, -0.06, 10); prado.receiveShadow = true; prado.name = 'prado';
     REAL.court.group.add(prado);
   }
+  if (pintado) { for (const t of [...pintado.values()].flat()) t.dispose(); pintado.clear(); }   // (lo que el montaje nuevo no ha aprovechado)
   REAL.aire = { atlantic: 'atlantica', pyrenean: 'pirenaica', ribera: 'ribera' }[F.mio ? F.tierra : def.family || FAMILIA_COMARCA[def.comarca || F.comarca]] || 'media';   // (el cielo que le toca: luzCancha)
   REAL.trata(aTrozos); REAL.realId = F.id; if (F.mio) { REAL.forma = formaMia(F); REAL.def = def; } REAL.town = def.id; REAL.townName = town; REAL.realNombre = `${F.nombre} · ${town}`;   // (en el partido, su nombre de verdad)
   return REAL;
@@ -2066,13 +2079,19 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
     // para el partido te conviertes en el pelotari (camiseta, pantalón blanco y tacos en las manos); al acabar vuelves a ser tú
     // (si ya juegas con el pelotari, no hace falta cambiar; los modelos se piden antes, al acercarte al frontón)
     G.pelotaLoading = true;   // (preparándose: si se pierde la memoria gráfica ahora, el pueblo se rehace junto al frontón)
+    // en calidad baja (los móviles), el partido más ligero: el iPhone perdía la imagen a los pocos segundos de empezar
+    // (Lesaka, Irurtzun) con 1,2 millones de triángulos a la vez: el pueblo, el bosque lejano y el público. Sin la silueta
+    // del bosque lejano y con menos público de figura entera; y si en este aparato ya se perdió la imagen en un partido,
+    // además sin nada a más de 60 m del frontón, con menos público de figura entera, menos resolución y ocho figuras
+    // distintas en la grada en vez de catorce (util/diag.js: pelotaLigera; crowdSprites.js: publicoPilota)
+    const ligero = QUALITY === 'low', muyLigero = ligero && pelotaLigera(), SET_PUBLICO = publicoPilota(muyLigero);
     // (y las figuras del público y sus retratos: si no, la grada salía vacía los primeros segundos de la presentación)
     // (sentado, el público animado de crowdAnim.js; de pie en las plazas, el de antes)
     // (con la altura de su asiento, la misma que luego pide crowdAnim: si no, se cocinaban dos veces)
     if (fronton.court?.seated) { const a = fronton.court.asiento, culo = a != null ? (a - 0.02) / (ALTO_PUBLICO / 1.5) : null; cocinaPublico(SET_PUBLICO, culo).catch(() => {});
       // (los retratos, solo si va a haber resto de la grada: con menos asientos que los del público animado —NA, más abajo—, todos van
       // animados y los retratos no se usaban; eran figuras y una imagen grande en la memoria para nada. 17 dic 2026, iPhone)
-      const NAlim = QUALITY === 'low' ? (pelotaLigera() ? 100 : 180) : QUALITY === 'mid' ? 300 : 500;
+      const NAlim = muyLigero ? 100 : ligero ? 180 : QUALITY === 'mid' ? 300 : 500;
       if ((fronton.court.standSpots?.length || 0) > NAlim) preparaPublico(SET_PUBLICO, true, () => posturasRetrato(SET_PUBLICO, culo)); }
     else if (fronton.court?.dePie) cocinaPublico(SET_PUBLICO, 'pie').catch(() => {});   // (sin asientos ni bancadas: de pie, animando)
     else preparaPublico(SET_PUBLICO, false);   // (sentados: también los retratos del resto de la grada)
@@ -2098,11 +2117,6 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
     // el partido anima al jugador y coloca a los dos: el rig del jugador pasa a nuestras manos
     P.rig = { update() { }, doAct() { }, doCheer() { }, doWave() { }, setExpr() { } };
     P.frozen = true; G.mode = 'pelota'; G.ui.hudVisible?.(false); G.ui.setPrompt?.(null);
-    // en calidad baja (los móviles), el partido más ligero: el iPhone perdía la imagen a los pocos segundos de empezar
-    // (Lesaka, Irurtzun) con 1,2 millones de triángulos a la vez: el pueblo, el bosque lejano y el público. Sin la silueta
-    // del bosque lejano y con menos público de figura entera; y si en este aparato ya se perdió la imagen en un partido,
-    // además sin nada a más de 60 m del frontón, con menos público y menos resolución (util/diag.js: pelotaLigera)
-    const ligero = QUALITY === 'low', muyLigero = ligero && pelotaLigera();
     if (G.rt) G.rt.partidoLigero = muyLigero;
     if (ligero) try { G.rt?.nature?.partido(true, muyLigero ? fronton.toWorld(0, COURT.L / 2) : null, 60); } catch (e) { console.warn('frontón ligero', e); apunta('frontón ligero', e); }
     // (y en el partido del pueblo, mientras dura, sin vecinos, animales, bosque ni flores: para jugar a pelota no hacen
@@ -2236,7 +2250,7 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
       // los operadores de las cámaras de la tele (en el Labrit), de pie detrás de ellas: con el público, en el mismo grupo
       if (seated && C.tvCrew?.length) {
         // (un hombre o una mujer de unos cincuenta: crowdSprites.js, aficionPilota, 4 y 5)
-        const crew = crowd3d(C.tvCrew.map(([x, y, z, ry]) => { const v = C.group.localToWorld(new THREE.Vector3(x, y, z)); return [v.x, v.y, v.z, ry + yaw]; }), SET_PUBLICO, ALTO_PUBLICO, { all3d: true, quietos: true, solo: [4, 5] });
+        const crew = crowd3d(C.tvCrew.map(([x, y, z, ry]) => { const v = C.group.localToWorld(new THREE.Vector3(x, y, z)); return [v.x, v.y, v.z, ry + yaw]; }), SET_PUBLICO, ALTO_PUBLICO, { all3d: true, quietos: true, solo: ['publico_mujer50', 'publico_hombre50'].map(n => numFigura(SET_PUBLICO, n)) });
         seated.add(crew); const tick0 = seated.tick, dispose0 = seated.dispose;
         seated.tick = (t, ex, f, cam) => { tick0(t, ex, f, cam); crew.tick(t, 0, f, cam); }; seated.dispose = () => { dispose0(); crew.dispose(); };
       } } catch (e) { console.warn('público del frontón', e); apunta('público del frontón', e); }

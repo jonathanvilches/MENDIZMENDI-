@@ -56,11 +56,12 @@ export function canvasTex(THREE, w, h, draw, repeat) {
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
 }
+// (los grises del grano, ya escritos: componer el color de cada mota —miles por lienzo— era la mitad de lo que se tardaba en pintar una cancha; su transparencia va aparte, una vez)
+const GRISES = Array.from({ length: 256 }, (_, v) => `rgb(${v},${v},${v})`);
 export function grain(g, w, h, n, a, dark = true) {
-  for (let i = 0; i < n; i++) {
-    const v = dark ? (Math.random() * 60) | 0 : 200 + ((Math.random() * 55) | 0);
-    g.fillStyle = `rgba(${v},${v},${v},${a})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 2, 2 + Math.random() * 2);
-  }
+  const antes = g.globalAlpha; g.globalAlpha = antes * a;
+  for (let i = 0; i < n; i++) { g.fillStyle = GRISES[dark ? (Math.random() * 60) | 0 : 200 + ((Math.random() * 55) | 0)]; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 2, 2 + Math.random() * 2); }
+  g.globalAlpha = antes;
 }
 
 // pared de hormigón pintada: juntas de encofrado muy suaves y chorreones de lluvia desde arriba. dry: la cara de dentro
@@ -946,7 +947,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // (y su lugar, pieza a pieza, como en su foto: las casas de al lado con su piedra y su teja, el monte, los árboles: lugar.js)
     // (la cubierta, si la tiene: lo que tapa, para que nada de alrededor se meta debajo ni la atraviese; obstaculos())
     this.techo = th.roof && !HALL && !opts.labrit ? { x0: -W / 2 - 1.2, x1: W / 2 + CONTRA + GRADA_W + 0.6, z0: -1.5, z1: EXT + 1.1 } : null;
-    if (opts.lugar && !HALL && !TRQ) this.lugar = buildLugar(T, M, g, opts.lugar, opts.seed || 7, { obst: this.obstaculos(), campo: opts.campo || null });
+    if (opts.lugar && !HALL && !TRQ) this.lugar = buildLugar(T, M, g, opts.lugar, opts.seed || 7, { obst: this.obstaculos(), campo: opts.campo || null, pintado: opts.pintado || null });
     // (nadie de pie dentro de una casa, de un muro o de un árbol del lugar)
     if (PIE) { const U = this.lugar?.userData || {}, obra = U.obra || [], sueltos = U.sueltos || []; const cont = (opts.adornos || []).flatMap(a => a.tipo === 'muros' ? [[W / 2 + CONTRA + 0.3, W / 2 + CONTRA + GRADA_W + 1.4, -1, 7.2], [-W / 2 - 5.4, -W / 2 - 3.6, -1, 7.2]] : []);
       this.standSpots = this.standSpots.filter(([x, , z]) => !obra.some(o => Math.abs((x - o.cx) * o.ux + (z - o.cz) * o.uz) < o.hl + 0.3 && Math.abs(-(x - o.cx) * o.uz + (z - o.cz) * o.ux) < o.hw + 0.3) && !sueltos.some(q => Math.hypot(q.x - x, q.z - z) < q.r) && !cont.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)); }
@@ -2432,11 +2433,14 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
   }
   /** Le cambia los colores. Devuelve false si lo que cambia no es solo de pintar: hay que montar otra */
   repinta(look) { if (!this.pintura?.cambia({ ...THEMES.plaza, ...look })) return false; this.charcos?.dispose(); this.charcos = null; return true; }
-  dispose() {
+  /** guarda: los lienzos del lugar se quedan sin soltar, para la cancha que se monta detrás (lugar.js, lienzo). Los devuelve: quien los pide suelta después los que no se aprovechen */
+  dispose(guarda = false) {
     this.oclusion?.tex.dispose(); this.oclusion = null; this.reflejo?.dispose(); this.reflejo = null; this.pantallas?.dispose(); this.pantallas = null;
     const mats = new Set(this.materials);
     this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (!o.isSkinnedMesh) for (const m of [].concat(o.material || [])) mats.add(m); });
-    for (const m of mats) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }
+    const pintado = (guarda && this.lugar?.userData.pintado) || null, queda = new Set([...(pintado?.values() || [])].flat());
+    for (const m of mats) { for (const v of Object.values(m)) if (v?.isTexture && !queda.has(v)) v.dispose(); m.dispose(); }
+    return pintado;
   }
 }
 

@@ -225,7 +225,7 @@ export function solSala(court, T, cfg, { W, L, EXT, fw, fl, C, canvasTex }) {
       mat.customProgramCacheKey = () => 'sol-mece'; }
     m.onBeforeRender = () => { const t = performance.now() / 1000, nube = 0.5 + 0.5 * Math.sin(t * (quieto ? 0.05 : 0.13) + 1.7 * Math.sin(t * 0.031));   // (la misma nube para todas las capas: es el mismo sol)
       mat.opacity = k0 * (0.74 + 0.26 * nube); if (mat.userData.sh) mat.userData.sh.uniforms.uT.value = t + fase; };
-    pon(m); m.name = 'sol'; m.renderOrder = 1; g.add(m); };
+    pon(m); m.userData.pleno = k0; m.name = 'sol'; m.renderOrder = 1; g.add(m); };
   // (cada superficie, una capa o una lista de ellas: en la pared de Irañeta, las franjas anchas y, encima, la raya fina)
   const capas = (o, mW, mH, pon) => { for (const x of [].concat(o || [])) capa(x, mW, mH, pon); };
   capas(cfg.pared, EXT, C.LEFT_H, (m) => { m.rotation.y = Math.PI / 2; m.position.set(-W / 2 + 0.02, C.LEFT_H / 2, EXT / 2); });

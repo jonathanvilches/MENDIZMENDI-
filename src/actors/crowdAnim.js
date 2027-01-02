@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { nuevoSimplificador } from '../util/simplificador.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap } from './glbChar.js';
+import { GlbChar, loadMeshy, MESHY_GAIT, sharpMap, sueltaModelos } from './glbChar.js';
 import { figure, nFigs, cabezaPublico, cuadrillaDe, reparte, jovenes, nuevasCuadrillas, pintaCamiseta, CAMI_GLSL, CAMI_COL, camiUniforms, CUADRILLA_PILOTA, TINTE_GLSL, TINTE_VERT, TINTE_VERT_MAIN, tinteUniforms, cargaTinte } from './crowdSprites.js';
 import { crowd3d, pixels, conPiel, LUZ_PROPIA } from './crowd3d.js';
 import { QUALITY } from '../util/quality.js';
@@ -866,12 +866,24 @@ async function cocinaFigura(fig, num = 0, culoObj = null) {
 }
 
 const cocinados = new Map();
+// (EN EL MÓVIL, SOLO LO QUE SE ESTÁ USANDO —2 ene 2027; el autor: «Hay que hacer todo lo posible para que el juego no se pare tantas veces»—.
+// Dos cosas se quedaban en la memoria para nada. Una, los modelos de donde sale cada figura: cocinada la figura, de su modelo solo hace
+// falta la textura; su malla, su esqueleto y sus movimientos seguían guardados en la caché de modelos, catorce vecinos enteros. Otra, las
+// figuras cocinadas para otra altura de asiento: cada frontón con su banco a otra altura dejaba otro juego entero de catorce figuras, y en
+// un campeonato por varios frontones se iban sumando hasta que el iPhone cerraba la página)
+const soloLoQueSeUsa = () => QUALITY === 'low';
+function sueltaCocinadas(F) { for (const f of F) { for (const g of new Set([f.geo, f.medio, f.lejos])) g?.dispose(); f.tex?.dispose(); for (const m of new Set([].concat(f.mat, f.matLejos))) m?.dispose(); } }
 /** Las figuras de un conjunto, con sus movimientos; se cocinan una vez y se guardan. */
 export function cocinaPublico(set = 'aficion', culoObj = null) {
   const clave = culoObj == null ? set : set + '|' + (culoObj === 'pie' ? 'pie' : culoObj.toFixed(3));   // (sentados a una altura de asiento: culoObj, en cocinaFigura)
+  if (soloLoQueSeUsa()) for (const [k, p] of cocinados) if (k !== clave) { cocinados.delete(k); p.then(sueltaCocinadas, () => {}); }
   if (!cocinados.has(clave)) cocinados.set(clave, (async () => {
     const out = []; tomaSimp();
-    try { for (let f = 0; f < nFigs(set); f++) { out.push(await cocinaFigura(figure(set, f), f, culoObj)); await new Promise(r => setTimeout(r)); } }   // (sin bloquear la pantalla)
+    try { for (let f = 0; f < nFigs(set); f++) { const F = await cocinaFigura(figure(set, f), f, culoObj); out.push(F);
+      // (su modelo, fuera en cuanto está cocinada, sin esperar a las demás: así nunca están los catorce a la vez. Su textura sigue en
+      // uso, en los materiales de la figura: sueltaModelos no toca lo que lleva lo que se le enseña)
+      if (soloLoQueSeUsa()) sueltaModelos([F.nombre], { traverse: (ve) => ve({ material: [].concat(F.mat, F.matLejos) }) });
+      await new Promise(r => setTimeout(r)); } }   // (sin bloquear la pantalla)
     finally { dejaSimp(); }
     return out;
   })().catch(e => { cocinados.delete(clave); throw e; }));

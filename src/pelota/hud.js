@@ -833,7 +833,7 @@ export class PelotaHud {
     // (el desplegable de la pelota: se abre y se cierra con su botón, sin parar el partido; se elige y se cierra)
     const bolas = this.abreBolas = (on) => { if (bol.classList.contains('on') === on) return; bol.classList.toggle('on', on); bol.querySelector('.pr-bbtn').setAttribute('aria-expanded', String(on)); };
     const abre = this.abreMenu = (on, mano = true) => {
-      if (m.classList.contains('on') === on || (on && this.panelEl)) return;   // (con una ventana puesta, no: se quedaba abierto y escondido detrás de ella, con el partido parado)
+      if (m.classList.contains('on') === on || (on && (this.panelEl || this.sinMenu?.()))) return;   // (con una ventana puesta, no: se quedaba abierto y escondido detrás de ella, con el partido parado. Ni cuando el partido dice que no: match.js, sinMenu)
       if (on) this.filaBotones(); m.classList.toggle('on', on); m.querySelector('.pm-btn').setAttribute('aria-expanded', String(on));
       if (mano || !on) this.onMenu?.(on, mano);
       if (on) bolas(false);
