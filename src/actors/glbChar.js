@@ -1676,7 +1676,7 @@ function acumulaFirme(accuIndex, weight) {
 function actualizaCon(...x) { this._mixer._quien = this; return THREE.AnimationAction.prototype._update.apply(this, x); }
 const GOLPE_CLIP = /^(Hit|Low|High|Gancho|Volea|Dejada|DejadaBaja|BotePronto|Besagain|SaqueG|Estirada)(L|R)?$/;
 
-// Hasta dónde se estira una pierna para llegar a un sitio que está a «d» (L, lo que mide recta; «suya», lo que la estira su propia animación): los últimos 3 cm, cada vez más
+// Hasta dónde se estira una pierna —o un brazo: manoA— para llegar a un sitio que está a «d» (L, lo que mide recta; «suya», lo que la estira su propia animación): los últimos 3 cm, cada vez más
 // despacio, y por lejos que quede el sitio se para medio centímetro antes de recta —la rodilla, doblada unos 12°—. Si la animación ya la trae más estirada, hasta ahí (28 dic 2026; _anclaPies y _muevePie)
 const ESTIRA = { blanda: 0.03, tope: 0.005 };
 function hastaDonde(d, L, suya) {
@@ -3947,7 +3947,12 @@ export function armSwing(char, get, { windOnly = false } = {}) {
     // (y en el golpe que lo pide —el gancho, SITIO.codo—, alrededor del contacto, más abierto todavía: el brazo largo, como en su golpe, aunque la pelota
     // pase pegada al hombro; la pelota sale de la palma igual —match.js, IMAN—. K.codo, golpeMano)
     const dMin = Math.sqrt(L1 * L1 + L2 * L2 - 2 * L1 * L2 * Math.cos(Math.max(GE ? 40 : 30, K.codo || 0) * Math.PI / 180));
-    const d = Math.min(L1 + L2 - 1e-3, Math.max(Math.min(dMin, dh), dist)), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    // (EL BRAZO TAMPOCO SE BLOQUEA —2 ene 2027; el autor: «revisar todos los movimientos… el mayor realismo absoluto posible»—. Se estiraba hasta un
+    // milímetro de recto, y con el brazo casi recto un centímetro más lejos son quince grados de codo: yendo a por una pelota baja que queda al límite,
+    // el codo se abría de golpe en las dos últimas imágenes —hasta 36° en una, a 60 por segundo— y paraba en seco: 30-47°/imagen², seis o siete veces por
+    // minuto de partido —tools/prueba-tirones.mjs, T1—. Ahora, la misma cuenta que la pierna —hastaDonde—: los últimos 3 cm cada vez más despacio, y se
+    // para medio centímetro antes de recto, con el codo doblado unos 15°; si su movimiento ya lo trae más estirado, hasta ahí. SIN=__codoBloquea: como antes)
+    const dQ = Math.max(Math.min(dMin, dh), dist), d = globalThis.__codoBloquea ? Math.min(L1 + L2 - 1e-3, dQ) : hastaDonde(dQ, L1 + L2, dh), a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     // (con el brazo casi recto no hay plano: manda la bisagra del codo, hacia el lado contrario de la flexura)
     _u.copy(_E).sub(_S); const hL = ejeCodo(K); if (hL) { K.a.getWorldQuaternion(_qa); _maU.copy(_u).divideScalar(L1).cross(_d2.copy(hL).applyQuaternion(_qa)); _u.addScaledVector(_maU, 0.03 * L1); }
     _u.addScaledVector(_d1, -_u.dot(_d1)).applyQuaternion(_qa.setFromUnitVectors(_d1, _n)); _u.addScaledVector(_n, -_u.dot(_n)); if (_u.lengthSq() < 1e-8) _u.set(0, -1, 0).addScaledVector(_n, _n.y); _u.normalize();
