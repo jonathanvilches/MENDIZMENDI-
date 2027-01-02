@@ -904,9 +904,12 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     // publico, el de su modelo: { x, y, desde, hasta, filas, izq }; detrás de un murete, solo donde el muro se acaba, si no están en alto)
     if (PIE) { const Pb = opts.publico || {}, mur = (opts.adornos || []).find(a => a.tipo === 'murete'), z1 = Pb.hasta ?? EXT - 0.8, z0 = Pb.desde ?? (mur && !Pb.y ? Math.min(EXT, mur.largo || 26) + 0.7 : 1.4), y = Pb.y || 0;
       // (sin formar: la fila ondula, hay corros más apretados y algún hueco, como la gente que se para a mirar; «que no sea tan ordenado todo, porque no se asemeja a la realidad»)
-      const fila = (x, a, b, k, ry) => { const s = ry < 0 ? 1 : -1; for (let z = a + (k % 2) * 0.31; z < b; z += 0.6 + 0.09 * (1 + Math.sin(z * 1.9 + k * 2.1))) { if (Math.random() < 0.07) continue; this.standSpots.push([x + s * (0.2 + 0.2 * Math.sin(z * 0.62 + 0.4) + 0.06 * Math.sin(z * 1.7)) + (Math.random() - 0.5) * 0.14, y, z + (Math.random() - 0.5) * 0.12, ry]); } };
+      const fila = (x, a, b, k, ry, en = this.standSpots) => { const s = ry < 0 ? 1 : -1; for (let z = a + (k % 2) * 0.31; z < b; z += 0.6 + 0.09 * (1 + Math.sin(z * 1.9 + k * 2.1))) { if (Math.random() < 0.07) continue; en.push([x + s * (0.2 + 0.2 * Math.sin(z * 0.62 + 0.4) + 0.06 * Math.sin(z * 1.7)) + (Math.random() - 0.5) * 0.14, y, z + (Math.random() - 0.5) * 0.12, ry]); } };
       for (let k = 0; k < (Pb.filas ?? 3); k++) fila(W / 2 + CONTRA + (Pb.x ?? 0.5) + k * 0.64, z0, z1, k, -Math.PI / 2);
       if (PLZ && Pb.izq !== false) for (let k = 0; k < 2; k++) fila(-W / 2 - (Pb.izq || 3.9) - k * 0.64, Pb.izqDesde ?? 4, Pb.izqHasta ?? 27, k, Math.PI / 2);
+      // (y una fila más por detrás, vacía al empezar: la de la gente que va llegando andando desde el pueblo. actors/genteLlega.js)
+      this.sitiosLlegan = []; fila(W / 2 + CONTRA + (Pb.x ?? 0.5) + (Pb.filas ?? 3) * 0.64 + 0.1, z0, z1, 3, -Math.PI / 2, this.sitiosLlegan);
+      if (PLZ && Pb.izq !== false) fila(-W / 2 - (Pb.izq || 3.9) - 2 * 0.64 - 0.1, Pb.izqDesde ?? 4, Pb.izqHasta ?? 27, 2, Math.PI / 2, this.sitiosLlegan);
       this.dePie = true; }
     if (sillas.length) this.butacas(T, M, sillas, ASIENTO, () => th.seat);
     if (banco.length) { const b = new T.Mesh(boxesGeo(T, banco), benchM); b.castShadow = true; b.receiveShadow = true; b.name = 'bancos'; g.add(b); }
@@ -950,7 +953,7 @@ ${glslPoste(PO, K4, K7, nK, C.CUADRO)}` : NS === 'poste' ? `
     if (opts.lugar && !HALL && !TRQ) this.lugar = buildLugar(T, M, g, opts.lugar, opts.seed || 7, { obst: this.obstaculos(), campo: opts.campo || null, pintado: opts.pintado || null });
     // (nadie de pie dentro de una casa, de un muro o de un árbol del lugar)
     if (PIE) { const U = this.lugar?.userData || {}, obra = U.obra || [], sueltos = U.sueltos || []; const cont = (opts.adornos || []).flatMap(a => a.tipo === 'muros' ? [[W / 2 + CONTRA + 0.3, W / 2 + CONTRA + GRADA_W + 1.4, -1, 7.2], [-W / 2 - 5.4, -W / 2 - 3.6, -1, 7.2]] : []);
-      this.standSpots = this.standSpots.filter(([x, , z]) => !obra.some(o => Math.abs((x - o.cx) * o.ux + (z - o.cz) * o.uz) < o.hl + 0.3 && Math.abs(-(x - o.cx) * o.uz + (z - o.cz) * o.ux) < o.hw + 0.3) && !sueltos.some(q => Math.hypot(q.x - x, q.z - z) < q.r) && !cont.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)); }
+      const cabe = ([x, , z]) => !obra.some(o => Math.abs((x - o.cx) * o.ux + (z - o.cz) * o.uz) < o.hl + 0.3 && Math.abs(-(x - o.cx) * o.uz + (z - o.cz) * o.ux) < o.hw + 0.3) && !sueltos.some(q => Math.hypot(q.x - x, q.z - z) < q.r) && !cont.some(([a, b, c, d]) => x > a && x < b && z > c && z < d); this.standSpots = this.standSpots.filter(cabe); this.sitiosLlegan = this.sitiosLlegan.filter(cabe); }
     // (campo: el de alrededor, en los frontones aparte: lugar.js)
     if (opts.casas && !opts.lugar && !HALL && !TRQ) buildEntorno('casas', { T, M, g, th, CONTRA, EXT, roofCol: opts.roofCol || '#a4553c', seed: opts.seed || 7 });
     if (opts.labrit) this.buildLabrit(T, M, th, W, CONTRA, EXT, L, opts);

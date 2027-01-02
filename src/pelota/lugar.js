@@ -18,7 +18,7 @@ import { creaArbol, esqueleto, ESPECIES } from '../world/arbol.js';
 import { TEXA, cargaArboles, HOJA_CARAS, HOJA_REBOTE, hojaLejos } from '../world/texturasArboles.js';
 import { FILL_DECL, useFill } from '../engine/charLight.js';
 import { VIENTO } from '../world/viento.js';
-import { casaDe, TIERRA } from './lugarPueblo.js';
+import { casaDe, huecosCostado, TIERRA } from './lugarPueblo.js';
 import { monte } from './monte.js';
 import { conTierra } from './tierra.js';
 import { matas } from './matas.js';
@@ -701,10 +701,14 @@ function campoReal(T, M, g, p, seed) {
     const mat = M({ roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }), m = new T.Mesh(geo, ai < 2 ? conTierra(T, mat, (ai ? 0.9 : 0.5) / W) : mat); m.position.y = -0.03; m.receiveShadow = ai < 2; m.visible = false; m.userData.espera = true; m.name = 'suelo-real-' + ai; G.add(m);
     new T.TextureLoader().load(D.texturas[ai], (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = Math.min(8, window.__renderer?.capabilities?.getMaxAnisotropy?.() || 4); mat.map = t; mat.needsUpdate = true; m.visible = true; PX += t.image.width * t.image.height; if (!ai) G.parent?.getObjectByName('matas')?.userData.siembra?.(t.image, R); }, undefined, () => { m.visible = false; }); NT++; });
   // --- las casas: las de más cerca, enteras y vestidas a la manera de su tierra; el resto del pueblo, en una pieza
-  const TI = TIERRA[p.familia] || TIERRA.central, CERCA = LIG ? 42 : 80, MAXC = LIG ? 7 : 18, lejos = []; let enteras = 0;
+  // (en el móvil, las siete de más cerca, estén donde estén dentro de esos 80 m: con 42 m, donde las casas pegadas a la cancha ya son piezas hechas a mano
+  // —Marañón, Irurita, Luquin— no quedaba ninguna casa del pueblo entera, y el autor juega en el móvil)
+  const TI = TIERRA[p.familia] || TIERRA.central, CERCA = 80, MAXC = LIG ? 7 : 18, lejos = []; let enteras = 0;
   const rojizo = (hexc) => { const [a, b, c] = rgb(hexc); return a > b * 1.08 && a > c * 1.18; };
   for (const [ax, az, bx, bz, fondo, area, teja] of D.casas) { const d = Math.hypot((ax + bx) / 2 - cx, (az + bz) / 2 - cz), L = Math.hypot(bx - ax, bz - az), caseta = area < 34 || fondo < 4.2 || L < 4.5;
     if (d < CERCA && enteras < MAXC && !caseta) { enteras++; const c = casaDe(TI, r, [ax, az], [bx, bz], { fondo, tres: area > 150 && r() < 0.35 }); c.tejado = { ...c.tejado, color: rojizo(teja) ? mezcla(c.tejado.color, teja, 0.35) : c.tejado.color };
+      // (y el costado que mira a la cancha, con sus ventanas: se quedaba en una pared ciega)
+      const ux = (bx - ax) / L, uz = (bz - az) / L, mx = uz * fondo / 2, mz = -ux * fondo / 2; for (const [lado, x, z, s] of [['huecosIzq', ax, az, -1], ['huecosDer', bx, bz, 1]]) { const vx = cx - x - mx, vz = cz - z - mz; if ((vx * ux + vz * uz) * s > Math.hypot(vx, vz) * 0.3) c[lado] = huecosCostado(TI, r, fondo, c.alto); }
       try { casa(T, M, G, c, seed + enteras * 13); } catch (e) { console.warn('[entorno] casa', e); } }
     else lejos.push({ ax, az, bx, bz, fondo, alto: caseta ? 2.6 + r() * 0.8 : area > 380 ? 6 + r() : (r() < 0.3 ? 8.6 : 6.1) + r() * 0.6, teja, nave: area > 380, caseta }); }
   if (lejos.length) G.add(caserio(T, M, lejos, TI, r));

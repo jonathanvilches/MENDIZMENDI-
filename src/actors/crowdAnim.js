@@ -18,6 +18,7 @@ import { figure, nFigs, cabezaPublico, cuadrillaDe, reparte, jovenes, nuevasCuad
 import { crowd3d, pixels, conPiel, LUZ_PROPIA } from './crowd3d.js';
 import { QUALITY } from '../util/quality.js';
 import { primerChoque, preparaRayos } from '../util/rayoRapido.js';
+import { Llegadas } from './genteLlega.js';
 
 const FPS = 15, FPS_QUIETO = 5;   // cuadros guardados por segundo (entre uno y otro, la mezcla la hace el sombreador)
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -953,7 +954,7 @@ function posada(f, fila) {
  * con .tick(t, ánimo, zFoco, cámara), .cheer(on, lado, segundos), .listo y .dispose, como crowd3d.
  * kc: cuántos van con la figura entera (los más cercanos a la cámara); el resto, con la de lejos, que se mueve igual.
  */
-export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km = null, asiento = null, vecinos = [], pie = false, bajo = null } = {}) {   // (bajo: (sitio) => true para quien tiene el techo encima y de pie no cabe: ese no se levanta nunca)
+export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km = null, asiento = null, vecinos = [], pie = false, bajo = null, llegan = 0 } = {}) {   // (llegan: cuántos, los últimos de spots, no están aún y llegan andando: genteLlega.js. bajo: (sitio) => true para quien tiene el techo encima y de pie no cabe: ese no se levanta nunca)
     // (pie: de pie, sin asientos; ver cocinaFigura)
   const n = spots.length, Q = QUALITY, group = new THREE.Group(), NF = nFigs(set);
   const KC = Math.max(1, kc ?? (Q === 'low' ? 16 : Q === 'mid' ? 40 : 100));
@@ -1003,7 +1004,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   let tardePend = false;
   function llegaTarde() {
     tardePend = false; const tarde = [];
-    for (let i = 0; i < n; i++) { const C = F[figs[i]].clips; if (C.camina && C.subeN && C.dePie && libre(i)) tarde.push(i); }
+    for (let i = 0; i < n; i++) { const C = F[figs[i]].clips; if (!pz[i] && C.camina && C.subeN && C.dePie && libre(i)) tarde.push(i); }   // (el que viene andando del pueblo ya tiene su camino)
     let quedan = Math.min(6, Math.ceil(n * 0.03));
     for (const i of tarde.sort(() => Math.random() - 0.5).slice(0, 30)) { if (quedan <= 0) break; const q = salida(i); if (!q) continue;
       pz[i] = 3; pt0[i] = 0; pdir[i] = q[0]; plar[i] = q[1]; pdur[i] = 8 + Math.random() * 80; lista.push(i); quedan--; }
@@ -1033,7 +1034,7 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     camera.getWorldPosition(cam); camera.updateMatrixWorld(); camU.copy(cam); camera.getWorldDirection(dirU);
     frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const cand = [];
-    for (let i = 0; i < n; i++) { const s = spots[i]; sph.center.set(s[0], s[1] + 0.7, s[2]); if (frustum.intersectsSphere(sph)) cand.push([(s[0] - cam.x) ** 2 + (s[1] - cam.y) ** 2 * 0.5 + (s[2] - cam.z) ** 2, i]); }
+    for (let i = 0; i < n; i++) { if (pz[i] === 5) continue; const s = pz[i] === 6 ? sitio.get(i) : spots[i]; sph.center.set(s[0], s[1] + 0.7, s[2]); if (frustum.intersectsSphere(sph)) cand.push([(s[0] - cam.x) ** 2 + (s[1] - cam.y) ** 2 * 0.5 + (s[2] - cam.z) ** 2, i]); }
     cand.sort((a, b) => a[0] - b[0]);
     let otros = nNear !== cand.length; nNear = cand.length;
     for (let k = 0; k < nNear; k++) { if (near[k] !== cand[k][1]) otros = true; near[k] = cand[k][1]; }
@@ -1098,7 +1099,10 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   // en el que no tiene a nadie: por su propia fila hacia fuera, sin pasar por delante de nadie (el autor: «ten cuidado
   // porque no sé yo si hay mucho espacio para movimiento»); y desaparece cuando ya no se le ve
   const sombraDe = { fuera: new Uint8Array(n), vez: 0, anda: [] }, ahora = new Uint8Array(n);
+  // (LOS QUE LLEGAN DEL PUEBLO —genteLlega.js—: pz 5, aún no ha llegado; 6, viene andando. porLlegar: los que faltan; sitio: dónde está ahora cada uno de ellos)
+  let llegadas = null; const porLlegar = new Set(), sitio = new Map();
   const pz = new Int8Array(n), pt0 = new Float64Array(n), pdir = new Int8Array(n), plar = new Float32Array(n), pdur = new Float32Array(n);
+  if (llegan) { for (let i = n - llegan; i < n; i++) { pz[i] = 5; porLlegar.add(i); sombraDe.fuera[i] = 1; } sombraDe.vez = 1; }
   const pvis = new Float64Array(n).fill(-99);   // (cuándo se le dibujó andando por última vez)
   let proximo = 5 + Math.random() * 6, forzado = null; const lista = [];
   const GIRO = 0.7, DELANTE = 0.1, VEL = 0.85, LARGO = 14, PG = 0.6;   // (PG: el ritmo de los pasos al girarse)
@@ -1128,18 +1132,22 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
   // altura del banco, se para antes. En el Jito Alai, el de la punta de la fila de arriba seguía andando pasado el final de la grada)
   // (cada rayo mira solo las mallas cuya caja toca su recorrido: con todas, el techo —«sierras», «malla-techo»— hacía cada rayo cuatro veces más caro)
   const rc = new THREE.Raycaster(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3(), _p = new THREE.Vector3(), _bS = new THREE.Box3(), ABAJO = new THREE.Vector3(0, -1, 0);
-  let solidos = null, cajas = null, raizS = null;
+  let solidos = null, cajas = null, raizS = null, tapaba = -1;
   const MARGEN = 0.5, PARA_IR = 2.5, LEJOS = 6.5, PASO_SUELO = 0.5;
-  function rayo(o, d, far) {
+  // (basta: para saber solo si hay algo en medio —¿se ve a ese que va a echar a andar?—. Se mira primero lo que tapó el rayo anterior, que casi
+  // siempre es la misma casa, y se deja en el primer choque. Buscando el más cercano en cada rayo, mirar una cuadrilla paraba la imagen 8-30 ms. 2 ene 2027)
+  function rayo(o, d, far, basta = false) {
     _bS.makeEmpty().expandByPoint(o).expandByPoint(_p.copy(o).addScaledVector(d, far)).expandByScalar(0.03);
+    if (basta && tapaba >= 0 && cajas[tapaba].intersectsBox(_bS)) { const h = primerChoque([solidos[tapaba]], o, d, far, rc, true); if (h) return h; }
     const L = []; for (let k = 0; k < solidos.length; k++) if (cajas[k].intersectsBox(_bS)) L.push(solidos[k]);
     // (y de cada malla, solo los triángulos de por donde pasa: util/rayoRapido.js. Antes, todos, y cada salida paraba la imagen 400 ms. 25 dic 2026)
-    return L.length ? primerChoque(L, o, d, far, rc) : null;
+    const h = L.length ? primerChoque(L, o, d, far, rc, basta) : null; if (basta && h) tapaba = solidos.indexOf(h.object);
+    return h;
   }
   // (las mallas contra las que se mira, con su caja; y sus triángulos, repartidos en cajas para los rayos —util/rayoRapido.js—. Se hace al cargar
   // —group.preparaRayos, desde el partido— y no la primera vez que un espectador mira su fila: medido, 85 ms de imagen parada en pleno peloteo. 26 dic 2026)
   function listaSolidos(raiz) {
-    raizS = raiz; const mios = new Set(); group.traverse(o => mios.add(o)); solidos = []; cajas = []; raiz.updateMatrixWorld(true);
+    raizS = raiz; const mios = new Set(); group.traverse(o => mios.add(o)); solidos = []; cajas = []; tapaba = -1; raiz.updateMatrixWorld(true);
     // (lo blando —una mata de hierba, un pájaro: userData.blando— no estorba a nadie, y mirarlo mata por mata paraba la imagen. 30 dic 2026)
     raiz.traverse(o => { if (!o.isMesh || mios.has(o) || o.userData.blando || o.isSkinnedMesh || o.isSprite || o.isPoints || o.isLine) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.transparent && m.opacity < 0.3) return;
@@ -1232,6 +1240,15 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     if (x < eS / BAJA_V) return sube(eS - x * BAJA_V); x -= eS / BAJA_V;
     if (x < MZ) return mezcla(Sb.f0, quieto, x / MZ); return fin();
   }
+  // (el que llega del pueblo: los pasos, con los metros que anda —los pies no resbalan—; al llegar, se queda de pie como los demás y mirando a la cancha)
+  const LLEGA = 0.45, vaA = (i) => VEL * kI[i] * height / 1.5;
+  function llega(i, t) {
+    const C = F[figs[i]].clips, Cm = C.camina, Qc = C.quieto, S = sitio.get(i), v = vaA(i), e = llegadas.va(i, t, S), f = (llegadas.anda / v * Cm.fps + fase[i]) % Cm.n, k = Math.floor(f), y1 = yawI[i], gira = (u) => { S[3] += Math.atan2(Math.sin(y1 - S[3]), Math.cos(y1 - S[3])) * suave(0, 1, u); };
+    if (e === 1) { out[0] = Cm.f0 + k; out[1] = Cm.f0 + (k + 1) % Cm.n; out[2] = f - k; gira(1 - llegadas.queda / 1.4); return; }
+    const x = (t - llegadas.llego) / LLEGA; S[3] = y1;
+    if (x < 1) { out[0] = Cm.f0 + k; out[1] = Qc.f0 + vari[i] * Qc.n + Math.floor((t * FPS_QUIETO + fase[i]) % Qc.n); out[2] = suave(0, 1, x); return; }
+    pz[i] = 0; porLlegar.delete(i); sitio.delete(i); out[0] = fase[i]; out[1] = vari[i]; out[2] = -1;
+  }
   // el cuadro de cada uno en el momento t → (antes, después, mezcla)
   const out = [0, 0, -1];
   function cuadro(i, t) {
@@ -1264,8 +1281,10 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     if (pie && t >= proxRacha && nNear) racha(t);
     // (quiénes se ven se mira cada doce cuadros; pero en un corte de cámara, el plano de dron de la grada, la repetición
     // o los planos del tanto, se mira en ese mismo cuadro: si no, la grada salía vacía hasta que tocaba)
-    if (pick > 1 && (camera.getWorldPosition(camV).distanceToSquared(camU) > 2.25 || camera.getWorldDirection(dirV).dot(dirU) < 0.94)) pick = 0;
-    let otros = false; if ((pick -= 1) <= 0) { pick = 12; otros = elige(camera); }
+    if (pick && (camera.getWorldPosition(camV).distanceToSquared(camU) > 2.25 || camera.getWorldDirection(dirV).dot(dirU) < 0.94)) pick = 0;
+    let otros = false; const corte = pick === 0; if ((pick -= 1) <= 0) { pick = 12;
+      if (porLlegar.size && llegadas?.listo) { if (corte) { frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); llegadas.corte = true; } ponLlegadas(t, camera); }
+      otros = elige(camera); }
     // (todos sentados y tranquilos: su cuadro lo pone el reloj en la tarjeta; no se manda nada)
     if (t >= proximo) { if (t >= hasta + 0.5 && lista.filter(j => pz[j] !== 3).length < 3) paseaUno(t); proximo = t + (forzado ? 0.2 : 14 + Math.random() * 18) / Math.max(1, Math.sqrt(nNear / 60)); }   // (y el que se levanta a estirar las piernas o se va un rato, de tarde en tarde: antes, uno cada 8 s o menos)
     // (el que tiene el asiento vacío vuelve cuando le toca, aunque no se esté redibujando nadie; y mientras nadie anda ni
@@ -1274,7 +1293,8 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
     // «andando» para siempre: ocupaba el sitio de los que se levantan y la grada se recalculaba en cada cuadro)
     for (let k = lista.length - 1; k >= 0; k--) { const i = lista[k]; if (pz[i] === 3 || t - Math.max(pvis[i], pt0[i]) < 0.6) continue;
       if (pz[i] === 2) seVa(i, t, plar[i]); else { pz[i] = 0; lista.splice(k, 1); } }
-    let mueve = false; for (const i of lista) { if (pz[i] === 3 && t - pt0[i] >= pdur[i]) { pz[i] = 4; pt0[i] = t; } if (pz[i] !== 3) mueve = true; }
+    let mueve = false; for (const i of porLlegar) if (pz[i] === 6) { mueve = true; break; }
+    for (const i of lista) { if (pz[i] === 3 && t - pt0[i] >= pdur[i]) { pz[i] = 4; pt0[i] = t; } if (pz[i] !== 3) mueve = true; }
     // (de vez en cuando, uno de los que se ven cambia de manera de estar sentado: se echa hacia delante o hacia atrás, se vuelve a hablar…)
     if (t >= proxManera && nNear) { proxManera = t + (1.5 + Math.random() * 3) / Math.max(1, Math.sqrt(nNear / 40));
       for (let intento = 0; intento < 6; intento++) { const i = near[Math.floor(Math.random() * nNear)]; if (pz[i] || (ini[i] >= 0 && t < fin[i]) || t - variT[i] < 7) continue;
@@ -1287,25 +1307,35 @@ export function crowdAnim(spots, set = 'aficion', height = 1.24, { kc = null, km
       const i = near[k], f = figs[i]; let im = k < KC ? cerca[f] : k < KC + KM ? medio[f] : lejos[f];
       if (im.count >= im.instanceMatrix.count && im !== lejos[f]) im = medio[f].count < medio[f].instanceMatrix.count ? medio[f] : lejos[f];
       if (im.count >= im.instanceMatrix.count) continue;
-      if (pz[i]) { paseo(i, t); if (out[2] === -2) continue; } else cuadro(i, t);
+      if (pz[i] === 6) llega(i, t); else if (pz[i]) { paseo(i, t); if (out[2] === -2) continue; } else cuadro(i, t);
       const a = im.userData.anim.array, j = im.count * 3; a[j] = out[0]; a[j + 1] = out[1]; a[j + 2] = out[2];
       const qe = im.userData.eq.array, je = im.count * 4, ce = pinta ? (F[figs[i]].ropa ? EQC_PILOTA : EQC)[equipo[i]] : null; if (ce) { qe[je] = ce.r; qe[je + 1] = ce.g; qe[je + 2] = ce.b; qe[je + 3] = 1; } else qe[je + 3] = 0;
       { const ta = im.userData.tin.array, jt = im.count * 3; ta[jt] = tin[i * 3]; ta[jt + 1] = tin[i * 3 + 1]; ta[jt + 2] = tin[i * 3 + 2]; }   // (número a número: con subarray, una vista nueva de memoria por espectador y por imagen)
       { const am = im.userData.mir.array, jm = im.count * 2; am[jm] = pz[i] ? 0 : vari[i] === 3 || vari[i] === 4 ? 0.12 : atn[i * 2]; am[jm + 1] = atn[i * 2 + 1]; }   // (el que anda mira por dónde va; el que habla, al de al lado)
       tc.setRGB(luz[i], luz[i], luz[i]); im.setColorAt(im.count, tc);
-      if (pz[i] && (donde[0] || donde[1] || donde[2])) { const s = spots[i], yr = s[3], fx = Math.sin(yr), fz = Math.cos(yr), rx = Math.cos(yr), rz = -Math.sin(yr), y0 = yawI[i] + (yr - yawI[i]) * Math.min(1, Math.abs(donde[2]));   // (por el eje de su fila: ver hueco)
+      if (pz[i] === 6) { const S = sitio.get(i); pv.set(S[0], yI[i] - spots[i][1] + S[1], S[2]); ahora[i] = 1; sombraDe.anda.push(i, pv.x, pv.y, pv.z, S[3]); pq.setFromEuler(pe.set(0, S[3], 0)); ps.setScalar(kI[i] * height / 1.5); m4.compose(pv, pq, ps); }
+      else if (pz[i] && (donde[0] || donde[1] || donde[2])) { const s = spots[i], yr = s[3], fx = Math.sin(yr), fz = Math.cos(yr), rx = Math.cos(yr), rz = -Math.sin(yr), y0 = yawI[i] + (yr - yawI[i]) * Math.min(1, Math.abs(donde[2]));   // (por el eje de su fila: ver hueco)
         pv.set(s[0] + rx * donde[0] + fx * donde[1], yI[i], s[2] + rz * donde[0] + fz * donde[1]);
         if (pz[i] === 2 && Math.abs(donde[0]) > 1.2) { sph.center.set(pv.x, pv.y + 0.7, pv.z); if (!frustum.intersectsSphere(sph)) { seVa(i, t, Math.abs(donde[0])); continue; } } if (pie) { ahora[i] = 1; sombraDe.anda.push(i, pv.x, pv.y, pv.z, y0 + donde[2] * Math.PI / 2); } pq.setFromEuler(pe.set(0, y0 + donde[2] * Math.PI / 2, 0)); ps.setScalar(kI[i] * height / 1.5); m4.compose(pv, pq, ps); }
       else m4.fromArray(mats, i * 16);
       im.setMatrixAt(im.count++, m4);
     }
-    if (pie) { for (const i of lista) if (pz[i] === 3) ahora[i] = 1; if (ahora.some((v, i) => v !== sombraDe.fuera[i])) { sombraDe.fuera.set(ahora); sombraDe.vez++; } }
+    if (pie) { for (const i of lista) if (pz[i] === 3) ahora[i] = 1; for (const i of porLlegar) ahora[i] = 1; if (ahora.some((v, i) => v !== sombraDe.fuera[i])) { sombraDe.fuera.set(ahora); sombraDe.vez++; } }
     for (const capa of [cerca, medio, lejos]) for (const im of capa) { im.visible = im.count > 0; if (im.count) { im.instanceMatrix.needsUpdate = true; im.userData.anim.needsUpdate = true; im.userData.eq.needsUpdate = true; im.userData.tin.needsUpdate = true; im.userData.mir.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
   };
   // (lado: la camiseta del que gana el tanto, 'rojo' o 'azul': los de su bando se levantan; len: cuánto dura, en segundos)
   // (todos: casi toda la grada en pie, en un buen tanto)
   group.cheer = (on, lado = null, len = 1.6, todos = false) => { if (resp) { resp.cheer(on, lado, len); return; } if (on) { pend = Math.max(pend || 0, len); pendTodos ||= todos; if (lado === 'rojo' || lado === 'azul') pendLado = lado; } };
   group.pasea = (tipo = 'va') => { forzado = tipo; proximo = 0; };
+  // (a los que les toca, echan a andar; y dónde está ahora cada uno de los que vienen, aunque no se le vea)
+  function ponLlegadas(t, camera) {
+    if (!F[0]?.clips.camina) return; if (!llegadas.repartido) llegadas.reparte(t); camera.getWorldPosition(cam); llegadas.salen(t, (b) => frustum.intersectsSphere(b), cam);
+    for (const i of porLlegar) { let S = sitio.get(i); if (!S) sitio.set(i, S = [0, 0, 0, 0]); const e = llegadas.va(i, t, S); if (e) pz[i] = 6; if (e === 2 && t - llegadas.llego > LLEGA) { pz[i] = 0; porLlegar.delete(i); sitio.delete(i); } }
+  }
+  /** Busca por dónde puede llegar la gente, a ratos, mientras se carga el partido: con el frontón ya en la escena (los rayos van contra él) */
+  group.preparaLlegadas = async () => { if (!llegan) return; group.preparaRayos(); if (!raizS) return; llegadas = new Llegadas(spots, n - llegan, rayo, vaA); while (!llegadas.prepara(10)) await new Promise(r => setTimeout(r)); };
+  /** (para las pruebas: cuántos faltan por llegar, cuántos vienen andando ahora, los caminos y dónde está cada uno) */
+  group.llegadas = () => llegadas && { faltan: porLlegar.size, andan: [...porLlegar].filter(i => pz[i] === 6).map(i => { const S = [0, 0, 0, 0]; llegadas.va(i, tUlt, S); return [i, ...S]; }), grupos: llegadas.grupos, listo: llegadas.listo, rayo };
   group.preparaRayos = () => { let raiz = group; while (raiz.parent) raiz = raiz.parent; if (raiz !== group && raizS !== raiz) listaSolidos(raiz); };
   // (para las pruebas: cuántos celebran ahora en pie, cuántos de ellos saltando y cuántos aplauden sentados)
   let tUlt = 0; group.celebra = () => { let pie = 0, salta = 0, sent = 0; const enPie = []; for (let i = 0; i < n; i++) if (ini[i] >= 0 && tUlt < fin[i]) { if (tipo[i] === 3) sent++; else { pie++; enPie.push(i); if (tipo[i] === 1) salta++; } } return { n, pie, salta, sent, enPie }; };   // (enPie: quiénes, para mirar si caben: tools/prueba-gradas.mjs)

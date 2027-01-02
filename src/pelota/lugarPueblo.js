@@ -40,6 +40,13 @@ export function casaDe(T, r, a, b, o = {}) {
     huecos: hs, chimeneas: [[L * (0.2 + r() * 0.6), 0.3 + r() * 0.4, 1.1 + r() * 0.4]], tejado: { color: T.teja, alto: T.tejado * (0.9 + r() * 0.25), vuelo: T.vuelo, lado: 0.03, canto: T.canto, bajo: T.canto } };
 }
 
+/** Los huecos de un costado que da a la plaza: dos alturas de ventanas, sin puerta ni balcón (T: su tierra; fondo, lo que mide el costado) */
+export function huecosCostado(T, r, fondo, alto) {
+  const n = Math.max(1, Math.round(fondo / 4.2)), hs = [];
+  for (let i = 0; i < n; i++) { const u = fondo * (i + 0.5) / n; if (r() < 0.75) hs.push([u, 1.1, 0.9, 1.15, 'v', { reja: true }]); hs.push([u, 3.7, 0.95, 1.3]); if (alto > 8) hs.push([u, 6.4, 0.9, 1.2]); }
+  return hs;
+}
+
 /** Las piezas de la plaza (para lugar.js). familia: la de su tierra; estilo: lo que ya rodea al frontón (entorno.js);
  *  fuera: { x0, x1, z0, z1 }, lo que ocupa eso; libre(x0, x1, z0, z1): si ese sitio está vacío en el pueblo; suelo(x, z): lo
  *  que sube o baja allí el terreno respecto al suelo de la cancha; ligero: en el móvil, menos piezas. Medidas de la cancha:

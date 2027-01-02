@@ -2214,7 +2214,9 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
       // (en coordenadas del mundo: el público 3D elige a los que tiene cerca de la cámara)
       C.group.updateMatrixWorld(true); const yaw = new THREE.Euler().setFromQuaternion(C.group.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y;
       const aMundo = (l) => l.map(([x, y, z, ry]) => { const v = C.group.localToWorld(new THREE.Vector3(x, y, z)); return [v.x, v.y, v.z, ry + yaw]; });
-      const wsp = aMundo(spA), wspF = aMundo(spF);
+      // (los sitios de los que llegan, de cuatro en cuatro seguidos —van en cuadrillas— y repartidos por toda la fila)
+      const Lg = dePie ? C.sitiosLlegan || [] : [], llegan = Array.from({ length: Math.ceil(Lg.length / 4) }, (_, k) => [Math.random(), Lg.slice(k * 4, k * 4 + 4)]).sort((a, b) => a[0] - b[0]).flatMap(r => r[1]).slice(0, muyLigero ? 12 : ligero ? 24 : 40),
+         wsp = aMundo([...spA, ...llegan]), wspF = aMundo(spF);
       if (wsp.length) seatedZ = wsp.reduce((a, q) => a + q[2], 0) / wsp.length;
       // (sentados en sus asientos, en todos los frontones: el sitio es el asiento y la figura, algo adelantada y más baja;
       // en cada tanto se levantan los de la camiseta del que lo gana, cada uno a su tiempo, y se vuelven a sentar: la
@@ -2237,7 +2239,7 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
       // (la galería del trinquete: bajo el tejadillo, de pie no se cabe; quien se levantaba a celebrar lo atravesaba con la cabeza y con el puño. 29 dic 2026)
       // (solo ella: la de la izquierda, a ras de cancha; en los balcones de arriba y en la grada de detrás del cristal no hay techo encima)
       const _tb = new THREE.Vector3(), techoBajo = C.tipo === 'trinquete' ? (s) => { const q = C.group.worldToLocal(_tb.set(s[0], s[1], s[2])); return q.x < -COURT.W / 2 && q.y < 1; } : null;
-      if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, SET_PUBLICO, ALTO_PUBLICO, { kc, km, asiento: C.asiento != null ? C.asiento - 0.02 : null, vecinos: wspF2, bajo: techoBajo }) : dePie ? crowdAnim(wsp2, SET_PUBLICO, ALTO_PUBLICO, { kc, km, pie: true }) : crowd3d(wsp2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
+      if (wsp.length && G.scene) { seated = sit ? crowdAnim(wsp2, SET_PUBLICO, ALTO_PUBLICO, { kc, km, asiento: C.asiento != null ? C.asiento - 0.02 : null, vecinos: wspF2, bajo: techoBajo }) : dePie ? crowdAnim(wsp2, SET_PUBLICO, ALTO_PUBLICO, { kc, km, pie: true, llegan: llegan.length }) : crowd3d(wsp2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, figuras: true, kc }); G.scene.add(seated); window.__grada = seated;
         // (y el resto de la grada, con su retrato: en el mismo grupo, con el mismo reloj y las mismas celebraciones)
         if (wspF2.length) { const resto = crowd3d(wspF2, SET_PUBLICO, ALTO_PUBLICO, { sit, all3d: true, kc: 1, sentados: sit, cuadrillas: true, posturas: sit ? () => posturasRetrato(SET_PUBLICO, C.asiento != null ? (C.asiento - 0.02) / (ALTO_PUBLICO / 1.5) : null) : null }); seated.add(resto);
           const t0 = seated.tick, c0 = seated.cheer, d0 = seated.dispose, l0 = seated.listo;
@@ -2326,6 +2328,8 @@ function playPelota(G, fronton, rival, { mode = 'match', target = 5, level, riva
       let hecho = false; seated.listo?.then(() => { hecho = true; }, () => { hecho = true; }); if (!seated.listo) hecho = true;
       const t0 = performance.now();
       while (!(hecho && !seated.userData.espera) && performance.now() - t0 < 6000 && !ended && !G.disposed) await new Promise(r => setTimeout(r, 100));
+      // (y por dónde llega andando la gente que falta, en los frontones donde se está de pie: actors/genteLlega.js)
+      try { await seated.preparaLlegadas?.(); } catch (e) { console.warn('llegadas', e); apunta('llegadas', e); }
       if (G.disposed) { fail(new Error('el pueblo se ha rehecho mientras se sentaba el público')); return; }
     }
     // (si mientras tanto el vigilante del pueblo ha dado el partido por perdido —townGame.js, pelotaStuck—, se cierra limpio:

@@ -70,7 +70,7 @@ void main() { gl_FragColor = enSuelo(texture2D(uTex, vT).rgb); }`;
 const V_ANDA = `${V_SUELO}${CAJA}
 void main() { caja(); alSuelo(vec3(vXZ.x, aB.x, vXZ.y)); }`, F_ANDA = `${F_SUELO}${TAPA}
 void main() { gl_FragColor = enSuelo(tapado()); }`;
-const CUADRO = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], CARAS = [0, 2, 1, 0, 3, 2], SUELO = 0.014, ANDAN = 8;   // (ANDAN: cuántos, como mucho, andando a la vez)
+const CUADRO = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], CARAS = [0, 2, 1, 0, 3, 2], SUELO = 0.014, ANDAN = 40;   // (ANDAN: cuántos, como mucho, andando a la vez)
 const repetida = (n) => { const g = new THREE.InstancedBufferGeometry(), A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CUADRO), 3)); g.setIndex(CARAS); g.setAttribute('aA', A); g.setAttribute('aB', B); g.instanceCount = n; return { g, A, B }; };
 
 export class SombraQuieta {

@@ -174,9 +174,81 @@
   "funciones": 0
  },
  {
+  "fuente": "src/data/entorno/asarta.json",
+  "json": "entorno/asarta.json",
+  "kb": 15,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/fontellas.json",
+  "json": "entorno/fontellas.json",
+  "kb": 19,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/genevilla.json",
+  "json": "entorno/genevilla.json",
+  "kb": 20,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
   "fuente": "src/data/entorno/igal.json",
   "json": "entorno/igal.json",
   "kb": 7,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/irurita.json",
+  "json": "entorno/irurita.json",
+  "kb": 12,
   "exporta": [
    "arboles",
    "borde",
@@ -246,9 +318,63 @@
   "funciones": 0
  },
  {
+  "fuente": "src/data/entorno/luquin.json",
+  "json": "entorno/luquin.json",
+  "kb": 17,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/maranon.json",
+  "json": "entorno/maranon.json",
+  "kb": 14,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/mendaza.json",
+  "json": "entorno/mendaza.json",
+  "kb": 19,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
   "fuente": "src/data/entorno/mirafuentes.json",
   "json": "entorno/mirafuentes.json",
-  "kb": 13,
+  "kb": 14,
   "exporta": [
    "arboles",
    "borde",
@@ -285,6 +411,24 @@
   "fuente": "src/data/entorno/roncal.json",
   "json": "entorno/roncal.json",
   "kb": 15,
+  "exporta": [
+   "arboles",
+   "borde",
+   "casas",
+   "default",
+   "fuente",
+   "id",
+   "niveles",
+   "rumbo",
+   "suelo",
+   "utm"
+  ],
+  "funciones": 0
+ },
+ {
+  "fuente": "src/data/entorno/sartaguda.json",
+  "json": "entorno/sartaguda.json",
+  "kb": 40,
   "exporta": [
    "arboles",
    "borde",
@@ -674,7 +818,7 @@
  {
   "fuente": "src/data/frontonEntorno.js",
   "json": "frontonEntorno.json",
-  "kb": 50,
+  "kb": 129,
   "exporta": [
    "ENTORNO"
   ],

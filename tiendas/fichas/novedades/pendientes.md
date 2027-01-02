@@ -135,3 +135,4 @@ antes ya va dentro.
 - (publicación 261) Para jugar en la tele, el partido se ve limpio: los botones se esconden y siguen funcionando donde están.
 - (publicación 262) El partido gasta menos memoria en el móvil, para que el juego no se cierre solo al entrar a la cancha; y si alguna vez se cierra, los partidos siguientes van más ligeros de verdad, con la grada igual de llena.
 - (publicación 262) «Tu frontón» va mucho más rápido: al elegir un acabado, una grada, los focos o el techo, el cambio se ve enseguida, en el móvil y en el ordenador.
+- (publicación 263) En ocho frontones al aire libre más (Irurita, Mendaza, Asarta, Genevilla, Marañón, Luquin, Sartaguda y Fontellas) se ve alrededor el pueblo de verdad: sus calles, sus casas y sus árboles donde están. Y en los frontones donde el público está de pie, la gente va llegando andando a ver el partido.

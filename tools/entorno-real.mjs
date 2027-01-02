@@ -234,9 +234,15 @@ async function hazlo(id) {
       // (el color del tejado: la media de la ortofoto dentro de la planta, sin el borde)
       const col = [0, 0, 0], t = [0, 0, 0]; let nn = 0; for (let s = -0.6; s <= 0.61; s += 0.3) for (let v = -0.6; v <= 0.61; v += 0.3) { const [e2, n2] = aUTM(x + ux * hl * s - uz * hw * v, z + uz * hl * s + ux * hw * v); muestra(O, MO, e2, n2, t, 0); col[0] += t[0]; col[1] += t[1]; col[2] += t[2]; nn++; }
       casas.push({ x, z, ux, uz, hl, hw, area, lleno: R.lleno, teja: col.map(v => Math.round(v / nn)) }); } }
-  // (las que pisan la cancha del juego —que es más larga que muchas de verdad— o el pasillo de la cámara, fuera)
-  const ZONA = { x0: -7.2, x1: 13.2, z0: -1.8, z1: 51 }, pisa = (c) => { for (const [s, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [-0.5, 0], [0.5, 0]]) { const x = c.x + c.ux * c.hl * s - c.uz * c.hw * v, z = c.z + c.uz * c.hl * s + c.ux * c.hw * v; if (x > ZONA.x0 && x < ZONA.x1 && z > ZONA.z0 && z < ZONA.z1) return true; } return Math.abs(c.x - 3) < 10.2 + c.hw && Math.abs(c.z - 24.6) < 26.4 + c.hw && c.hl > 12; };
-  const quedan = []; for (const c of casas) (pisa(c) ? quitadas : quedan).push(c);
+  // (LAS QUE PISAN LA CANCHA DEL JUEGO —más larga que muchas de verdad— o el pasillo de la cámara, RECORTADAS hasta su borde, por el lado que menos pierde; y fuera si no queda casa.
+  // 2 ene 2027; el autor: «los exteriores que sean iguales a la realidad». Se quitaban enteras, y eran las que más se reconocen: la fila de Genevilla o la casona de Irurita, pegadas a la cancha)
+  const ZONA = { x0: -7.2, x1: 13.2, z0: -1.8, z1: 51 }, MX = (ZONA.x0 + ZONA.x1) / 2, MZ = (ZONA.z0 + ZONA.z1) / 2, LX = (ZONA.x1 - ZONA.x0) / 2, LZ = (ZONA.z1 - ZONA.z0) / 2;
+  const pisa = (c) => { const dx = MX - c.x, dz = MZ - c.z, u = Math.abs(c.ux), v = Math.abs(c.uz); return Math.abs(dx) < LX + c.hl * u + c.hw * v && Math.abs(dz) < LZ + c.hl * v + c.hw * u && Math.abs(dx * c.ux + dz * c.uz) < c.hl + LX * u + LZ * v && Math.abs(dz * c.ux - dx * c.uz) < c.hw + LX * v + LZ * u; };
+  const recorta = (c) => { if (!pisa(c)) return c; let m = null;
+    for (const lado of ['hl', 'hw']) for (const s of [1, -1]) { const ax = lado === 'hl' ? c.ux : -c.uz, az = lado === 'hl' ? c.uz : c.ux, con = (t) => ({ ...c, [lado]: c[lado] - t / 2, x: c.x - ax * s * t / 2, z: c.z - az * s * t / 2 });
+      let a = 0, b = 2 * c[lado]; for (let n = 0; n < 20; n++) { const t = (a + b) / 2; if (pisa(con(t))) a = t; else b = t; } const q = con(b); if (2 * q[lado] > 3.6 && q.hl * q.hw > 7 && (!m || q.hl * q.hw > m.hl * m.hw)) m = q; }
+    if (!m) return null; m.area = c.area * (m.hl * m.hw) / (c.hl * c.hw); return m.hl >= m.hw ? m : { ...m, hl: m.hw, hw: m.hl, ux: -m.uz, uz: m.ux }; };
+  const quedan = []; let recortadas = 0; for (const c of casas) { const q = recorta(c); if (!q) quitadas.push(c); else { if (q !== c) recortadas++; quedan.push(q); } }
   // --- EL ARBOLADO: en la ortofoto, lo verde oscuro; un árbol cada 6 m o más donde la mancha es de copa (no de hierba)
   const esArbol = (e, n) => { const t = [0, 0, 0]; muestra(O, MO, e, n, t, 0); const [r, g, b] = t, luz = (r + g + b) / 3; return g > r * 1.03 && g >= b * 0.97 && luz < 108 && luz > 18; };   // (también el verde azulado de los pinos)
   const enCasa = (x, z, m = 1.2) => casas.some(c => Math.abs((x - c.x) * c.ux + (z - c.z) * c.uz) < c.hl + m && Math.abs(-(x - c.x) * c.uz + (z - c.z) * c.ux) < c.hw + m);
@@ -284,7 +290,7 @@ async function hazlo(id) {
     return [r1(a[0]), r1(a[1]), r1(b[0]), r1(b[1]), r1(c.hw * 2), Math.round(c.area), hex(c.teja)]; }).sort((p, q) => Math.hypot((p[0] + p[2]) / 2 - CX, (p[1] + p[3]) / 2 - CZ) - Math.hypot((q[0] + q[2]) / 2 - CX, (q[1] + q[3]) / 2 - CZ));
   const datos = { id, utm: [Math.round(E * 10) / 10, Math.round(N * 10) / 10], rumbo: az, suelo: hex(suelo), borde: hex(borde), niveles: NIVELES.map(q => q[0]), casas: lista, arboles, fuente: 'IGN-Base y PNOA máxima actualidad, © Instituto Geográfico Nacional de España, CC BY 4.0 (scne.es)' };
   fs.writeFileSync(path.join(SAL_D, `${id}.json`), JSON.stringify(datos).replace(/\],\[/g, '],\n[') + '\n');
-  console.log(`  ${lista.length} casas (${quitadas.length} quitadas por pisar la cancha), ${arboles.length} árboles, suelo ${hex(suelo)}, texturas ${pesos.join(' + ')} KB`);
+  console.log(`  ${lista.length} casas (${recortadas} recortadas y ${quitadas.length} quitadas por pisar la cancha), ${arboles.length} árboles, suelo ${hex(suelo)}, texturas ${pesos.join(' + ')} KB`);
 }
 
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CONF).filter(k => CONF[k].E);

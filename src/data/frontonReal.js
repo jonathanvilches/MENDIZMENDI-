@@ -310,12 +310,15 @@ export const lugaresReales = ({ vecina, lejos, VIEJA, L }) => ({
   // roja y los balcones; a la derecha, la otra casa blanca de ventanas con marco granate; por el hueco, los prados)
   irurita: [
     { t: 'casa', a: [-22, -13], b: [-3.5, -13], fondo: 9, alto: 9, muro: '#efece6', marco: '#6e4a42', carp: '#4a2e28', contras: '#4a2e28', huecos: [[2.6, 6.4, 1, 1.2], [7, 6.4, 1, 1.2], [11.4, 6.4, 1, 1.2], [15.8, 6.4, 1, 1.2], [2.6, 3.3, 1, 2, 'b', { balcon: 16.5, bu: 9.2 }], [7, 3.3, 1, 2, 'b', { balcon: false }], [11.4, 3.3, 1, 2, 'b', { balcon: false }], [15.8, 3.3, 1, 2, 'b', { balcon: false }]], tejado: { color: '#b5553c', alto: 2.2, vuelo: 0.9 } },
-    { t: 'casa', a: [-15.5, 12], b: [-15.5, -2.5], fondo: 11, alto: 10.6, muro: '#f0eee8', zocalo: [1, ['sillar', 'roja', 0.3]], esquinas: '#7c4a40', marco: ['sillar', '#7c4a40'], carp: '#4a2e24', contras: '#4a2e24',
+    { t: 'casa', a: [-15.5, 12], b: [-15.5, -2.5], fondo: 21, alto: 10.6, muro: '#f0eee8', zocalo: [1, ['sillar', 'roja', 0.3]], esquinas: '#7c4a40', marco: ['sillar', '#7c4a40'], carp: '#4a2e24', contras: '#4a2e24',
+      huecosIzq: [3, 7.5, 12, 16.5].flatMap(u => [[u, 7.4, 1, 1.4], [u, 4.1, 1, 1.4], [u, 1, 1, 1.3]]),
       huecos: [[3, 7.4, 1, 1.4], [7.2, 7.2, 1.1, 2.1, 'b', { balcon: 5, hierro: '#3a2a24' }], [11.5, 7.4, 1, 1.4], [3, 4.1, 1, 1.4], [7.2, 3.9, 1.1, 2.1, 'b', { balcon: 5, hierro: '#3a2a24' }], [11.5, 4.1, 1, 1.4], [3, 1, 1, 1.3], [7.2, 0, 1.6, 2.6, 'a', { puerta: '#4a2e24', dovela: '#7c4a40' }]], tejado: { tipo: 'pinon', color: TEJA, alto: 2.4, vuelo: 1.3, canto: '#3a2418', bajo: '#3a2418' } },
     { t: 'farola', tipo: 'clasica', x: -10.5, z: 0.6, alto: 4 },
-    { t: 'casa', a: [15.5, 0], b: [15.5, 13], fondo: 11, alto: 10.4, muro: '#f0eee8', zocalo: [0.9, ['sillar', 'roja', 0.3]], esquinas: '#7c4a40', marco: ['sillar', '#7c4a40'], carp: '#4a2e24', contras: '#6a3a30',
-      huecos: [[2.6, 7.3, 1, 1.3], [6.5, 7.3, 1, 1.3], [10.4, 7.3, 1, 1.3], [2.6, 4, 1, 1.4], [6.5, 4, 1, 1.4], [10.4, 4, 1, 1.4], [2.6, 1, 1, 1.3], [6.5, 0, 1.6, 2.6, 'a', { puerta: '#4a2e24', dovela: '#7c4a40' }], [10.4, 1, 1, 1.3]], tejado: { tipo: 'pinon', color: TEJA, alto: 2.4, vuelo: 1.3, canto: '#3a2418', bajo: '#3a2418' } },
-    vecina([15.5, 16], [15.5, 30], { alto: 7.4, muro: '#f0eee8', esquinas: '#7c4a40', marco: ['sillar', '#7c4a40'], contras: '#3f6a4a', tejado: { color: TEJA, alto: 2.2, vuelo: 1.1 } }),
+    { t: 'muro', a: [-13, -0.5], b: [-5.4, -0.5], alto: 5.6, grosor: 0.9, muro: ['piedra', 'oscura'] }, { t: 'muro', a: [5.4, -0.5], b: [13, -0.5], alto: 5.6, grosor: 0.9, muro: ['piedra', 'oscura'] },
+    { t: 'casa', a: [-12.6, 54], b: [-12.6, 33], fondo: 10, alto: 6.4, muro: '#f0eee8', esquinas: '#7c4a40', carp: '#4a2e24', huecos: [[3, 3.6, 1, 1.2], [7.5, 3.6, 1, 1.2], [13.5, 3.6, 1, 1.2], [18, 3.6, 1, 1.2], [5, 0, 2.2, 2.6, 'p'], [10.5, 0, 2.2, 2.6, 'p'], [16, 0, 2.2, 2.6, 'p']], tejado: { color: TEJA, alto: 2.2, vuelo: 1.1, canto: '#3a2418' } },
+    { t: 'casa', a: [14, 0], b: [14, 25], fondo: 14, alto: 10.4, muro: '#f0eee8', zocalo: [0.9, ['sillar', 'roja', 0.3]], esquinas: '#7c4a40', marco: ['sillar', '#7c4a40'], carp: '#4a2e24', contras: '#6a3a30',
+      huecos: [...[2.6, 6.6, 10.6, 14.6, 18.6, 22.6].flatMap(u => [[u, 7.3, 1, 1.3], [u, 4, 1, 1.4]]), [2.6, 1, 1, 1.3], [6.6, 1, 1, 1.3], [12.6, 0, 1.6, 2.6, 'a', { puerta: '#4a2e24', dovela: '#7c4a40' }], [18.6, 1, 1, 1.3], [22.6, 1, 1, 1.3]], tejado: { tipo: 'pinon', color: TEJA, alto: 2.4, vuelo: 1.3, canto: '#3a2418', bajo: '#3a2418' } },
+    vecina([15.5, 31], [15.5, 45], { alto: 7.4, muro: '#f0eee8', esquinas: '#7c4a40', marco: ['sillar', '#7c4a40'], contras: '#3f6a4a', tejado: { color: TEJA, alto: 2.2, vuelo: 1.1 } }),
     vecina([-17, 30], [-17, 16], { alto: 7.2, muro: '#f0eee8', esquinas: '#7c4a40', marco: ['sillar', '#7c4a40'], contras: '#6a3a30', tejado: { color: TEJA, alto: 2.2, vuelo: 1.1 } }),
     vecina([13, 52], [-1, 52], { alto: 7.2, muro: '#f0eee8', esquinas: '#7c4a40', marco: ['sillar', '#7c4a40'], tejado: { color: TEJA, alto: 2.2, vuelo: 1.1 } }),
     { t: 'monte', desde: -180, hasta: 180, dist: 200, alto: 70, fondo: 260, tipo: 'prado', color: '#6fa044', color2: '#4f7f3a', bosque: '#3f6a34' },
@@ -333,6 +336,25 @@ export const lugaresReales = ({ vecina, lejos, VIEJA, L }) => ({
     vecina([13, 52], [-1, 52], { alto: 8, muro: '#f0eee8', contras: '#5a3a2e', tejado: { color: '#a8503a', alto: 2.2, vuelo: 1 } }),
     { t: 'monte', desde: -180, hasta: 180, dist: 170, alto: 110, fondo: 280, tipo: 'prado', color: '#6f9a44', color2: '#4f7a3a', bosque: '#3f6a34' },
   ],
+  // SEIS PUEBLOS MÁS CON SU PLANO DE VERDAD ALREDEDOR (2 ene 2027; el autor: «los exteriores que sean iguales a la realidad»). Las casas de siempre, las hechas a mano, se quedan con
+  // su fachada, pero puestas donde están en la foto aérea, para que no pisen a las calcadas. Se hace aquí y no en frontonLugar.js, que es también de Herriz Herri: allí el pueblo sigue
+  // como estaba (tools/frontones-datos.mjs, D6).
+  // (Mendaza: la casa amarilla de la izquierda, a la altura del frontis; y el murete y el árbol de la derecha, solo hasta la calle)
+  mendaza: L.mendaza.flatMap(q => q.t === 'casa' && q.a[1] === -11 ? { ...q, a: [-27, 0], b: [-14.5, 0], fondo: 12 } : q.t === 'muro' && q.a[0] === 12.8 ? { ...q, a: [12.8, -1], b: [12.8, 7] } : q.t === 'arbol' && q.x === 16 ? { ...q, z: 4 } : q.t === 'arbol' && q.x === 16.5 ? [] : q),
+  // (Asarta: la casa de detrás del frontis, con todo su fondo; y la de piedra gris, más a la izquierda)
+  asarta: L.asarta.map(q => q.t === 'casa' && q.a[0] === -2.9 ? { ...q, fondo: 20 } : q.t === 'casa' && q.a[0] === -23 ? { ...q, a: [-37.5, -1.5], b: [-27, -1.5], fondo: 11 } : q),
+  // (Marañón: la caseta rosada y su farol, pegados a la izquierda de la cancha y mirándola)
+  maranon: L.maranon.map(q => q.t === 'casa' && q.a[0] === -25 ? { ...q, a: [-9.2, 17], b: [-9.2, 8.2], fondo: 5 } : q.t === 'farola' ? { ...q, x: -8.9, z: 7 } : q),
+  // (Sartaguda: la casa amarilla de detrás coge todo el ancho del frontis; la fila de árboles de la izquierda, más cerca y desde el frontis; y el parque, al fondo)
+  sartaguda: L.sartaguda.flatMap(q => q.t === 'casa' && q.a[0] === 5.4 ? { ...q, a: [-5, -1.3], fondo: 16, huecos: [[14, 6.5, 1.1, 1.5], [14, 3.7, 1.1, 1.5], [13.8, 1.1, 1.5, 1.4, 'c', { color: '#4a7a9a' }]] }
+    : q.t === 'arbol' && q.x === -10.6 ? (q.z === 21 ? [7, 14, 21] : [q.z]).map(z => ({ ...q, x: -8.6, z })) : q.t === 'parque' ? { ...q, x: 3, z: 57 } : q),
+  // (Luquin: la casa blanca de la derecha empieza antes del frontis; la nave de la izquierda, pegada a la cancha; y la vecina, más atrás)
+  luquin: L.luquin.map(q => q.t === 'casa' && q.a[1] === 1.5 ? { ...q, a: [12.2, -6], b: [12.2, 21.5], huecos: [3, 7.3, 11.6, 15.9, 20.2, 24.5].flatMap(u => [[u, 4.7, 0.95, 1.6], [u, 1.3, 0.95, 1.4]]) }
+    : q.t === 'casa' && q.a[0] === -16 ? { ...q, a: [-7.6, 12], b: [-7.6, -2.5], fondo: 9.5 } : q.t === 'casa' && q.a[1] === -14 ? { ...q, a: [12.2, -21], b: [12.2, -8] } : q),
+  // (Fontellas: sin la carretera de la derecha; la casa rosada, a la izquierda de la cancha y con las ventanas de su costado; y dos arbolitos detrás del frontis)
+  fontellas: L.fontellas.flatMap(q => q.t === 'suelo' && q.tipo === 'asfalto' && q.x0 === 12 ? []
+    : q.t === 'casa' && q.a[1] === -6 ? { ...q, a: [-9.8, 19.6], b: [-9.8, 9.4], fondo: 8.6, alto: 6.4, huecos: [[2.4, 3.8, 1, 1.3], [7.8, 3.8, 1, 1.3], [2.4, 1, 1, 1.3], [7.2, 0, 2.2, 2.6, 'p']], huecosDer: [[2.2, 4.4, 0.8, 1], [5.2, 4.4, 0.8, 1], [2.2, 2.4, 0.8, 1], [5.2, 2.4, 0.8, 1]] }
+    : q.t === 'arbol' && q.alto === 2.6 ? (q.x === -8.5 ? { ...q, x: 1.5, z: -3.4 } : q.x === -11.5 ? { ...q, x: 5.5, z: -3.6 } : []) : q),
 });
 
 /** LOS MÍTICOS, MIRADOS OTRA VEZ CON SUS FOTOS POR DENTRO (28 dic 2026). Lo que se cambia de cada uno (data/frontonesMiticos.js lo pone encima, por partes). El Atano III, el
