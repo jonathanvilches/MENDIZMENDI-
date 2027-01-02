@@ -1676,11 +1676,32 @@ function acumulaFirme(accuIndex, weight) {
 function actualizaCon(...x) { this._mixer._quien = this; return THREE.AnimationAction.prototype._update.apply(this, x); }
 const GOLPE_CLIP = /^(Hit|Low|High|Gancho|Volea|Dejada|DejadaBaja|BotePronto|Besagain|SaqueG|Estirada)(L|R)?$/;
 
+// (LA RODILLA NO SE DOBLA DE GOLPE —2 ene 2027; el autor: «tenemos que conseguir el mayor realismo absoluto posible». Al salir corriendo después de pegar —el
+// pelotari arranca a 11-21 m/s²—, el pie plantado se queda atrás con la pierna recta, arrastrada, y cuando su sitio vuelve a estar al alcance la rodilla pasa
+// de recta a doblada en una imagen: con la pierna casi recta, un centímetro de alcance son 17° de rodilla, vaya el pie lo despacio que vaya. Medido en partido,
+// tools/prueba-tirones.mjs, T2: 25-36°/imagen² una vez cada cinco o seis segundos. Una rodilla de verdad tiene masa: aquí no cambia de velocidad más deprisa
+// que RODILLA_ACEL, y mientras no le haga falta más va exactamente donde le piden —el pie, en su sitio—; cuando le hace falta, llega unas imágenes después,
+// frenando a tiempo. R: lo que recuerda cada pierna —doblez, velocidad e imágenes vistas—; D: lo que tendría que medir de cadera a tobillo; l1, l2: muslo y
+// espinilla; tope: lo más que se puede estirar (hastaEstirada). Devuelve lo que mide. SIN=__rodillaDeGolpe: como antes)
+const RODILLA_ACEL = 500;   // (rad/s²: 8°/imagen² a 60 por segundo)
+// (lo estirada que tiene que ir la pierna hacia su pie plantado —de su largo— para que ese pie se levante sin esperar turno: _anclaPies)
+const PIE_TIRA = 0.9;
+function rodillaConMasa(R, D, l1, l2, tope, dt) {
+  const dobla = (d) => Math.acos(Math.max(-1, Math.min(1, (d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2)))), pide = dobla(D);   // (lo doblada que va con ese largo: 0, recta)
+  if (!(dt > 0) || R.n < 2) { R.om = R.n ? (pide - R.th) / Math.max(dt, 1e-3) : 0; R.th = pide; R.n = (R.n || 0) + 1; return D; }
+  // (lo deprisa que puede ir para llegar parada a lo que falta; y hacia recta, para llegar parada al tope: sin eso se pasaba de largo al frenar y la pierna
+  // se quedaba recta del todo —2 ene 2027, prueba-ritmo R18—)
+  const a = RODILLA_ACEL * dt, puede = (q) => Math.sqrt(a * a / 4 + 2 * RODILLA_ACEL * Math.max(0, q)) - a / 2, menos = Math.min(pide, dobla(tope));
+  const falta = pide - R.th, va = Math.sign(falta) * Math.min(Math.abs(falta) / dt, puede(Math.abs(falta)));
+  R.om = Math.max(-puede(R.th - menos), R.om - a, Math.min(R.om + a, va)); R.th = Math.max(menos, Math.min(Math.PI, R.th + R.om * dt));
+  return Math.sqrt(Math.max(0, l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(R.th)));
+}
 // Hasta dónde se estira una pierna —o un brazo: manoA— para llegar a un sitio que está a «d» (L, lo que mide recta; «suya», lo que la estira su propia animación): los últimos 3 cm, cada vez más
 // despacio, y por lejos que quede el sitio se para medio centímetro antes de recta —la rodilla, doblada unos 12°—. Si la animación ya la trae más estirada, hasta ahí (28 dic 2026; _anclaPies y _muevePie)
 const ESTIRA = { blanda: 0.03, tope: 0.005 };
+const hastaEstirada = (L, suya) => Math.max(L - ESTIRA.tope, Math.min(L - 1e-3, suya));
 function hastaDonde(d, L, suya) {
-  const fin = Math.max(L - ESTIRA.tope, Math.min(L - 1e-3, suya)), b = Math.max(L - ESTIRA.blanda, Math.min(fin, suya)), queda = fin - b;
+  const fin = hastaEstirada(L, suya), b = Math.max(L - ESTIRA.blanda, Math.min(fin, suya)), queda = fin - b;
   return d <= b ? d : queda < 1e-5 ? b : b + queda * (1 - Math.exp(-(d - b) / queda));
 }
 
@@ -2328,7 +2349,7 @@ export class GlbChar {
     // (donde los pone la animación y hacia dónde apunta cada pie, solo el giro alrededor de la vertical)
     const yawDe = (q) => { const f = A.e.set(0, 0, 1).applyQuaternion(q); return Math.atan2(f.x, f.z); };
     const anim = A.pies.map(B => ({ P: B.Foot.getWorldPosition(new THREE.Vector3()), H: B.Foot.getWorldPosition(new THREE.Vector3()), Q: B.Foot.getWorldQuaternion(new THREE.Quaternion()) }));
-    if (A.w < 0.01 || salto || !A.hay) { for (let i = 0; i < 2; i++) { A.P[i].copy(anim[i].P); A.Q[i].copy(anim[i].Q); A.paso[i] = null; } A.hay = true; A.polo = null; if (A.w < 0.01) return; }   // (A.polo: hacia dónde doblaba cada rodilla; sin anclar, se olvida)
+    if (A.w < 0.01 || salto || !A.hay) { for (let i = 0; i < 2; i++) { A.P[i].copy(anim[i].P); A.Q[i].copy(anim[i].Q); A.paso[i] = null; } A.hay = true; A.polo = null; A.rod = null; if (A.w < 0.01) return; }   // (A.polo: hacia dónde doblaba cada rodilla; sin anclar, se olvida)
     if (recoge >= 0 && !salto) for (let i = 0; i < 2; i++) { A.P[i].lerpVectors(anim[i].P, A.P[i], recoge); A.Q[i].slerpQuaternions(anim[i].Q, A.Q[i], recoge); A.paso[i] = null; }
     // (¿hace falta un paso? el pie que más se ha torcido, si el otro está apoyado)
     // (pegando, a su sitio del golpe, no a donde vaya llevando el cuerpo: _pieMeta; y tocando la pelota, los dos quietos)
@@ -2338,15 +2359,25 @@ export class GlbChar {
       return { d: Math.hypot(dx, dz), g: Math.abs(dy) }; });
     // (y con prisa —menos de tres décimas para pegar—, el segundo pie sale cuando el primero va por la mitad: el saltito con que un pelotari se asienta. Si no,
     // decidido el golpe tarde, al segundo no le daba tiempo y uno de cada diez golpes se daba con los pies juntos; tools/prueba-posturas.mjs, P4)
+    const daPaso = (i, dur, bajo) => { A.paso[i] = { t: 0, dur, P0: A.P[i].clone(), Q0: A.Q[i].clone(), P1: anim[i].P.clone(), Q1: (anim[i].Qm || anim[i].Q).clone(), suave: enGolpe > 0.05, bajo }; };
     const libre = !A.paso[0] && !A.paso[1], medio = !libre && MP && MP.tc < 0.3 ? [0, 1].find(i => A.paso[i] && !A.paso[1 - i] && A.paso[i].t / A.paso[i].dur >= 0.5) : undefined;
     if ((libre || medio !== undefined) && !quietos) {
       const malo = (libre ? [0, 1] : [1 - medio]).filter(i => err[i].d > (MP ? 0.08 : 0.11) || err[i].g > 0.44).sort((i, j) => (err[j].d + err[j].g * 0.25) - (err[i].d + err[i].g * 0.25))[0];
-      if (malo != null) A.paso[malo] = { t: 0, dur: MP ? Math.max(0.1, Math.min(0.22, MP.tc * 0.42)) :   /* (con prisa, pasos cortos de tiempo: que a los dos pies les dé tiempo antes de pegar) */ (0.26 + Math.min(0.12, err[malo].d * 0.4)) * (1 - 0.35 * enGolpe), P0: A.P[malo].clone(), Q0: A.Q[malo].clone(), P1: anim[malo].P.clone(), Q1: (anim[malo].Qm || anim[malo].Q).clone(), suave: enGolpe > 0.05,
+      if (malo != null) daPaso(malo, MP ? Math.max(0.1, Math.min(0.22, MP.tc * 0.42)) :   /* (con prisa, pasos cortos de tiempo: que a los dos pies les dé tiempo antes de pegar) */ (0.26 + Math.min(0.12, err[malo].d * 0.4)) * (1 - 0.35 * enGolpe),
         // (EL SEGUNDO PIE, A RAS DE SUELO —24 dic 2026, tools/prueba-posturas.mjs P10—: si sale con el primero aún en el aire y sube lo mismo, a media zancada los
         // dos van a 4 o 5 cm del suelo a la vez, y con pocas imágenes por segundo —un móvil lento, la máquina de pruebas cargada— uno de cada veinte golpes se
         // daba así, sin pisar. Sale arrastrándose: 2 cm como mucho, y siempre hay un pie que no pasa de ahí)
-        bajo: medio !== undefined };
+        medio !== undefined);
     }
+    // (EL PIE AL QUE LA PIERNA YA NO LLEGA SE LEVANTA SIN ESPERAR SU TURNO —2 ene 2027; el autor: «tenemos que conseguir el mayor realismo absoluto posible».
+    // Al salir corriendo después de pegar, los pasos iban de uno en uno: mientras un pie daba el suyo, el otro seguía clavado, el cuerpo se iba —a 3-4 m/s,
+    // medio metro en lo que dura un paso— y la pierna iba recta, arrastrada, diez imágenes; al tocarle su turno, la rodilla saltaba de recta a doblada: 25-36°
+    // por imagen², una vez cada cinco o seis segundos de partido (tools/prueba-tirones.mjs, T2). Nadie corre así: el pie de atrás empuja y se levanta cuando la
+    // pierna se acaba, esté el otro en el aire o no, y más deprisa cuanto más deprisa se va el cuerpo. Solo después de pegar o parado: los pasos de antes del
+    // golpe —MP— siguen su cuenta. SIN=__pieEsperaTurno: como antes)
+    if (!quietos && !MP && !globalThis.__pieEsperaTurno) for (let i = 0; i < 2; i++) if (!A.paso[i] && err[i].d > 0.11) {
+      const B = A.pies[i], Sc = B.UpLeg.getWorldPosition(A.c), Kr = B.Leg.getWorldPosition(A.d), larga = Sc.distanceTo(Kr) + Kr.distanceTo(anim[i].H), va = A.b.copy(A.P[i]); va.y = anim[i].P.y; va.lerp(anim[i].H, 1 - A.w);
+      if (va.distanceTo(Sc) > PIE_TIRA * larga) daPaso(i, (0.26 + Math.min(0.12, err[i].d * 0.4)) * (1 - 0.35 * enGolpe) * Math.max(0.45, Math.min(1, 1.6 / Math.max(0.1, v))), false); }
     for (let i = 0; i < 2; i++) {
       const B = A.pies[i], an = anim[i]; let alto = 0;
       const T = A.b, QT = A.q;
@@ -2375,7 +2406,9 @@ export class GlbChar {
       // de lo que da la pierna; se estiraba del todo y, un centímetro más cerca, la rodilla salía cinco centímetros de golpe —cerca de recta, lo que asoma la rodilla va con la
       // raíz de lo que falta—: doblar, estirar y volver a doblar en tres imágenes al acabar el golpe. Ahora, en los últimos centímetros se estira cada vez más despacio y
       // no llega a bloquearse; hasta donde la estira la propia animación, tal cual. SIN=__piernaBloquea)
-      const dv = A.e.subVectors(T, S), D = globalThis.__piernaBloquea ? Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, dv.length())) : Math.max(Math.abs(l1 - l2) + 1e-3, hastaDonde(dv.length(), l1 + l2, S.distanceTo(H))); dv.normalize();
+      const dv = A.e.subVectors(T, S), D0 = globalThis.__piernaBloquea ? Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, dv.length())) : Math.max(Math.abs(l1 - l2) + 1e-3, hastaDonde(dv.length(), l1 + l2, S.distanceTo(H))); dv.normalize();
+      // (la rodilla, con masa; y con el anclaje ya casi suelto —el pie va donde la animación—, cada vez menos: al soltarse del todo no queda nada que saltar)
+      const D = globalThis.__rodillaDeGolpe ? D0 : D0 + (rodillaConMasa((A.rod ||= [{ n: 0 }, { n: 0 }])[i], D0, l1, l2, hastaEstirada(l1 + l2, S.distanceTo(H)), dt) - D0) * Math.min(1, A.w * 4);
       const polo = new THREE.Vector3().subVectors(K, S); const hs = new THREE.Vector3().subVectors(H, S).normalize(); polo.addScaledVector(hs, -polo.dot(hs));
       // (LA RODILLA NO SALTA CON LA PIERNA RECTA —24 dic 2026, tools/prueba-ritmo.mjs R4 y R5—: hacia dónde dobla la rodilla se sacaba de la postura de la
       // animación —lo que la rodilla se aparta de la línea de la cadera al pie—. Con la pierna de la animación casi recta, eso mide milímetros y su dirección
