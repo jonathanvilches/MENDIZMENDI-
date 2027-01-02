@@ -138,3 +138,4 @@ antes ya va dentro.
 - (publicación 263) En ocho frontones al aire libre más (Irurita, Mendaza, Asarta, Genevilla, Marañón, Luquin, Sartaguda y Fontellas) se ve alrededor el pueblo de verdad: sus calles, sus casas y sus árboles donde están. Y en los frontones donde el público está de pie, la gente va llegando andando a ver el partido.
 - (publicación 264) Los pelotaris van a por las pelotas bajas con más naturalidad: el brazo se estira poco a poco, sin abrirse de golpe justo antes de pegar.
 - (publicación 265) Después de pegar, los pelotaris salen corriendo con más naturalidad: empujan con la pierna de atrás y la rodilla ya no se dobla de golpe.
+- (publicación 266) Las manos de los pelotaris se mueven con más naturalidad: giran poco a poco hacia la pelota, la acompañan después de pegar y, al pasarla antes del saque, el brazo balancea sin tirones.

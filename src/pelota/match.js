@@ -1207,17 +1207,19 @@ export class PelotaMatch {
     const T = this.T, g = this.game, R = side.rig?.char?.root; if (!R || !this.court?.group) return;
     const B = (this.paseB ||= {})[who] ||= (() => { const o = {}; R.traverse(b => { if (b.isBone) for (const n of ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'RightHandIndex1', 'RightHandMiddle1', 'RightHandPinky1']) if (!o[n] && new RegExp(n + '$').test(b.name)) o[n] = b; }); return o; })();
     const { RightArm: arm, RightForeArm: fore, RightHand: hand } = B; if (!arm || !fore || !hand) return;
-    const F = RP.r, G = Math.PI / 180, ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+    const F = RP.r, G = Math.PI / 180, tope = (k) => Math.max(0, Math.min(1, k)), ease = (k) => { k = tope(k); return k * k * (3 - 2 * k); };
     // (el ángulo del brazo, sobre la horizontal hacia el que saca —negativo, hacia abajo—, y cuánto manda sobre la animación)
     let ang, w;
     if (F.fase === 'balancea') { const s = F.s;
       // (como un péndulo: de colgando —-85°— atrás y abajo —-125°— y adelante, cada vez más deprisa, hasta soltarla a -38°, delante de la
       // cadera, a la altura de la cintura)
       ang = s < 0.4 ? (-85 - 40 * ease(s / 0.4)) * G : (-125 + 87 * Math.pow(ease((s - 0.4) / 0.6), 1.25)) * G;
-      w = ease(s / 0.25); }
-    else { const q = F.q; ang = (-38 + 30 * ease(q / 0.3)) * G; w = 1 - ease((q - 0.12) / 0.3); }   // (el brazo sigue hasta casi la horizontal y se suelta)
+      // (entra en casi un cuarto de segundo —2 ene 2027; tools/prueba-tirones.mjs, T4—: entraba en una décima y con la entrada suavizada dos veces,
+      // aquí y al girar el brazo, que la hace brusca: el antebrazo daba un tirón de 15° en cada pase. Aquí, la cuenta; se suaviza abajo, una vez)
+      w = tope(s / 0.45); }
+    else { const q = F.q; ang = (-38 + 30 * ease(q / 0.3)) * G; w = 1 - tope((q - 0.12) / 0.3); }   // (el brazo sigue hasta casi la horizontal y se suelta)
     // (el giro de la palma se deshace más despacio que el balanceo: la mano se queda abierta hacia arriba un momento y vuelve mientras baja el brazo)
-    const wT = F.fase === 'balancea' ? w : 1 - ease((F.q - 0.2) / 0.5);
+    const wT = F.fase === 'balancea' ? w : 1 - tope((F.q - 0.2) / 0.5);
     if (!(w > 0.01) && !(wT > 0.01)) return;
     const V = this.paseV2 ||= { a: new T.Vector3(), b: new T.Vector3(), h: new T.Vector3(), d: new T.Vector3(), l: new T.Vector3(), q: new T.Quaternion(), q2: new T.Quaternion(), q3: new T.Quaternion(), I: new T.Quaternion() };
     // (hacia el que saca, en horizontal y en el mundo)
